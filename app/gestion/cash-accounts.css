@@ -39,7 +39,7 @@
   line-height: 1.45;
 }
 .cash-overview .cash-available {
-  background: #1c1c1e;
+  background: var(--graphite);
   color: #fff;
 }
 .cash-available > span {

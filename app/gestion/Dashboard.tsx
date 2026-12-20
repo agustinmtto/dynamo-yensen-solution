@@ -75,18 +75,20 @@ function SalesChart({ data }: { data: Data }) {
                         style={{ height: (month.total / scale) * 100 + "%" }}
                       >
                         <span className="operational-bar-value">
-                          {fmt(month.total)}
+                          <CountUp value={month.total} />
                         </span>
-                        {month.mandates > 0 && (
+                        <div className="operational-bar-stack">
+                          {month.mandates > 0 && (
+                            <div
+                              className="dashboard-teal"
+                              style={{ flex: month.mandates }}
+                            />
+                          )}
                           <div
-                            className="dashboard-teal"
-                            style={{ flex: month.mandates }}
+                            className="dashboard-gold"
+                            style={{ flex: month.own }}
                           />
-                        )}
-                        <div
-                          className="dashboard-gold"
-                          style={{ flex: month.own }}
-                        />
+                        </div>
                       </div>
                     )}
                   </div>

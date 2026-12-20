@@ -9,27 +9,47 @@
   color: #56575d;
 }
 .finance-period-options {
-  display: flex;
-  gap: 3px;
-  background: #e9e9eb;
-  border: 1px solid #e2e2e4;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #eaeae8;
+  border: 1px solid #e2e2df;
   border-radius: 12px;
   padding: 4px;
+}
+.finance-period-options::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 8px;
+  background: white;
+  box-shadow:
+    0 1px 4px #17171918,
+    0 3px 8px -3px #17171912;
+  transition: transform 260ms var(--ease-out);
+}
+.finance-period-options:has(button:nth-child(2)[aria-pressed="true"])::before {
+  transform: translateX(100%);
+}
+.finance-period-options:has(button:nth-child(3)[aria-pressed="true"])::before {
+  transform: translateX(200%);
 }
 .finance-period-options button {
   min-height: 36px;
   border-radius: 8px;
-  padding: 7px 14px;
+  padding: 7px 10px;
   font-size: 12px;
   font-weight: 650;
   line-height: 1.3;
   color: #525258;
   white-space: nowrap;
 }
-.finance-period-options button[aria-pressed="true"] {
-  background: #fff;
+.finance-period-options button:is(:hover, [aria-pressed="true"]) {
+  opacity: 1;
   color: var(--ink);
-  box-shadow: 0 1px 4px #17171913;
 }
 
 .finance-dashboard {
@@ -175,8 +195,8 @@
     align-items: stretch;
   }
   .finance-period-options button {
-    flex: 1;
-    padding-inline: 6px;
+    min-height: 44px;
+    padding-inline: 3px;
     white-space: normal;
   }
   .finance-period-kpis {

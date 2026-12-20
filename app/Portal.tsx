@@ -273,6 +273,7 @@ export default function Home({ initial }: { initial: Car[] }) {
                   {featured.map(({ unit: c }, i) => (
                     <button
                       className={current === i ? "active" : ""}
+                      aria-pressed={current === i}
                       key={c.id}
                       aria-label={"Mostrar " + c.name}
                       onClick={() => setSlide(i)}
@@ -357,6 +358,7 @@ export default function Home({ initial }: { initial: Car[] }) {
               ].map((t) => (
                 <button
                   className={filters.condition === t ? "chosen" : ""}
+                  aria-pressed={filters.condition === t}
                   key={t}
                   onClick={() => change({ condition: t })}
                 >

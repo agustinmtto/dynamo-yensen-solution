@@ -27,6 +27,7 @@ export function CountUp({
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
+      node.textContent = format(0);
       const start = performance.now() + 80;
       const duration = Math.abs(value) < 10 ? 520 : 780;
       const tick = (now: number) => {
@@ -47,7 +48,6 @@ export function CountUp({
       motion.removeEventListener("change", finish);
       node.textContent = "";
     };
-    node.textContent = format(0);
     observer.observe(node);
     motion.addEventListener("change", finish);
     return finish;

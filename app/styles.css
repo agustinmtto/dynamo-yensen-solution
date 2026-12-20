@@ -7,6 +7,14 @@
   --line: #e4e4e5;
   --muted: #636369;
   --display: "Manrope Variable", sans-serif;
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --ease-control: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --gold-finish: linear-gradient(115deg, #ffe393, var(--gold) 55%, #f4bd37);
+  --graphite:
+    radial-gradient(ellipse at 100% 0%, #48433755, transparent 62%),
+    linear-gradient(135deg, #242529, #161719 80%);
+  --surface-shadow: 0 1px 2px #221d1405, 0 5px 18px -10px #221d1414;
+  --lift-shadow: 0 3px 6px -4px #211c1514, 0 12px 28px -12px #211c1524;
 }
 html {
   scroll-behavior: smooth;
@@ -55,7 +63,11 @@ textarea {
 button,
 a {
   cursor: pointer;
-  transition: 0.22s ease;
+  transition-property:
+    color, background-color, border-color, box-shadow, opacity, transform,
+    translate, scale;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-control);
   background: none;
   border: 0;
   padding: 0;
@@ -70,9 +82,14 @@ a {
   outline: 3px solid #3588f6;
   outline-offset: 3px;
 }
-button:hover,
-a:hover {
-  opacity: 0.76;
+@media (hover: hover) {
+  button:where(:enabled):hover,
+  a:hover {
+    opacity: 0.82;
+  }
+}
+button:disabled {
+  cursor: default;
 }
 svg {
   flex-shrink: 0;
@@ -226,11 +243,27 @@ header .row {
   color: #171613;
   gap: 10px;
 }
-.btn:hover,
-.tabs .chosen:hover {
-  opacity: 1;
-  background: #ffdc70;
-  transform: translateY(-2px);
+.btn:not(.secondary, .outline, :disabled) {
+  background: var(--gold-finish);
+  box-shadow:
+    inset 0 1px 0 #ffffff75,
+    0 2px 4px #22140012;
+}
+@media (hover: hover) {
+  .btn:not(:disabled):hover,
+  .tabs button:hover,
+  .circle:hover {
+    opacity: 1;
+  }
+  .btn:not(.secondary, .outline, :disabled):hover {
+    box-shadow:
+      inset 0 1px 0 #ffffffb3,
+      0 5px 18px -5px #c78f1b73;
+  }
+  .tabs button:not(.chosen):hover {
+    color: var(--ink);
+    background: #e7e7e9;
+  }
 }
 .contact {
   min-height: 43px;
@@ -400,9 +433,6 @@ h1 {
   background: var(--ink);
   color: white;
 }
-.tabs .chosen:hover {
-  color: var(--ink);
-}
 .secondary {
   background: white;
   border: 1px solid #dcdcdf;
@@ -453,9 +483,6 @@ h1 {
 }
 .cardButton:hover {
   opacity: 1;
-}
-.cardButton:hover .photo {
-  transform: scale(1.05);
 }
 .card .circle,
 .label,
@@ -580,7 +607,8 @@ dialog {
   max-height: 90dvh;
   max-width: 94vw;
   color: inherit;
-  animation: up 0.24s ease;
+  animation: up 300ms var(--ease-out);
+  box-shadow: 0 30px 90px #07080940;
 }
 dialog::backdrop {
   background: #0a0a0db3;
@@ -906,8 +934,74 @@ small {
     width: 32px;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+      .btn,
+      .circle,
+      .quick,
+      .portal,
+      .pick,
+      .cardButton,
+      .sectionTitle,
+      .dashboard-icon-link,
+      .dashboard-kpi-head,
+      .bar button
+    )
+    svg {
+    transition: transform 250ms var(--ease-out);
+  }
+  :is(
+      .btn,
+      .circle,
+      .quick,
+      .tabs button,
+      .wishlist,
+      .mobile,
+      .portal,
+      .subtabs a,
+      .sideNav a,
+      .dashboard-icon-link,
+      .finance-period-options button,
+      .reserveIcon,
+      .sellIcon,
+      .bar button,
+      .back
+    ):not(:disabled):active {
+    scale: 0.96;
+    translate: 0 1px;
+    transition-duration: 85ms;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.btn, .circle, .quick):not(:disabled):hover:not(:active) {
+      translate: 0 -2px;
+    }
+    :is(
+        .btn,
+        .portal,
+        .dashboard-icon-link,
+        .dashboard-kpi,
+        .cardButton,
+        .pick > button
+      ):is(:hover, :focus-visible)
+      .lucide-arrow-up-right {
+      transform: translate(2px, -2px);
+    }
+    :is(.controls button, .btn, .sectionTitle a):hover
+      :is(.lucide-arrow-right, .lucide-move-right) {
+      transform: translateX(3px);
+    }
+    .controls button:hover .lucide-arrow-left {
+      transform: translateX(-3px);
+    }
+    .wa:hover svg {
+      transform: scale(1.09);
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
+  *::before,
+  *::after,
   html {
     animation: none !important;
     transition: none !important;

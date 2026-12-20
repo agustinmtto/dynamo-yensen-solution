@@ -237,7 +237,10 @@ test("Inicio reúne las ventas y solo propone tareas comerciales", () => {
     html,
     /Datos para revisar|Revisar datos|#revision|sin clasificar|Ventas cerradas este mes|Acciones operativas/i,
   );
-  assert.match(html, /class="operational-bar-value">2</);
+  assert.match(
+    html,
+    /class="operational-bar-value"><data class="count-up" value="2"/,
+  );
   assert.match(html, /Clientes por contactar.*Ana.*Ver contacto/);
   assert.match(html, /Eva.*Vence el.*Gestionar mandato/);
 });
