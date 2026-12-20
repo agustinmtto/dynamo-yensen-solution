@@ -20,6 +20,7 @@ import {
 import { clean, dateLabel, fmt } from "../model";
 import { cashAccountsData, type CashSummary } from "./cashAccountsData";
 import { validDate } from "./dashboardData";
+import { CountUp } from "./CountUp";
 
 const money = (value: number) =>
   Number.isFinite(value)
@@ -43,7 +44,11 @@ function BalanceOverview({
           <Wallet size={18} /> Disponible de Yensen
         </span>
         <strong>
-          {allocationPending ? "Por confirmar" : money(summary.available)}
+          {allocationPending ? (
+            "Por confirmar"
+          ) : (
+            <CountUp value={summary.available} format={money} />
+          )}
         </strong>
         <p>
           {allocationPending
@@ -58,14 +63,14 @@ function BalanceOverview({
       <div className="cash-overview-detail">
         <span>Saldo total en caja y bancos</span>
         <strong className={summary.net < 0 ? "cash-negative" : ""}>
-          {money(summary.net)}
+          <CountUp value={summary.net} format={money} />
         </strong>
         <p>Dinero según los movimientos registrados.</p>
       </div>
       <div className="cash-overview-detail">
         <span>Fondos de titulares</span>
         <strong>
-          {money(summary.held)}
+          <CountUp value={summary.held} format={money} />
           {allocationPending && " *"}
         </strong>
         <p>Dinero recibido que corresponde a los titulares.</p>

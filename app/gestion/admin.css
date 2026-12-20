@@ -1,3 +1,27 @@
+.count-up {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  vertical-align: top;
+}
+.count-up > [aria-hidden] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .count-up > [aria-hidden]:not(:empty) + span {
+    opacity: 0;
+  }
+}
+@media print, (prefers-reduced-motion: reduce) {
+  .count-up > [aria-hidden] {
+    display: none;
+  }
+}
 .admin {
   min-height: 100dvh;
   background: #f6f6f7;

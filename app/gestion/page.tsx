@@ -74,6 +74,7 @@ import {
 } from "../finance";
 import { SaleWizard, SaleDetails } from "./Sales";
 import { Dashboard } from "./Dashboard";
+import { CountUp } from "./CountUp";
 import { tracksClient } from "./dashboardData";
 import { FinanceDashboard } from "./FinanceDashboard";
 import { CashAccounts } from "./CashAccounts";
@@ -2315,7 +2316,9 @@ export default function Admin() {
                   onClick={() => filterBy(i && filter !== label ? label : "")}
                 >
                   <div>{label}</div>
-                  <strong>{value}</strong>
+                  <strong>
+                    <CountUp value={value} />
+                  </strong>
                   <small>{hint}</small>
                 </button>
               ))}
@@ -2403,15 +2406,19 @@ export default function Admin() {
                           {k} · {group.length}
                         </small>
                         <strong>
-                          {amounts.length
-                            ? page === "cuotas"
-                              ? signedLabel(
-                                  sum(amounts),
-                                  "en cobros netos",
-                                  "en cargos netos",
-                                )
-                              : amountLabel(sum(amounts))
-                            : "Sin importes"}
+                          {amounts.length ? (
+                            page === "cuotas" ? (
+                              signedLabel(
+                                sum(amounts),
+                                "en cobros netos",
+                                "en cargos netos",
+                              )
+                            ) : (
+                              <CountUp value={sum(amounts)} />
+                            )
+                          ) : (
+                            "Sin importes"
+                          )}
                         </strong>
                         <small>
                           {amounts.length} importes numéricos

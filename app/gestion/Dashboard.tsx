@@ -9,6 +9,7 @@ import {
 import { byId, due, title, type Item } from "../business";
 import { dateLabel, fmt } from "../model";
 import { ReportTasks } from "./ReportTasks";
+import { CountUp } from "./CountUp";
 import { dashboardData, validDate } from "./dashboardData";
 
 type Data = ReturnType<typeof dashboardData>;
@@ -158,7 +159,9 @@ export function Dashboard({
               </span>
               <ArrowUpRight size={17} />
             </div>
-            <strong>{fmt(stock.total)}</strong>
+            <strong>
+              <CountUp value={stock.total} />
+            </strong>
             <dl className="operational-metric-breakdown">
               <dt>Disponibles</dt>
               <dd>{fmt(stock.available)}</dd>
@@ -175,7 +178,9 @@ export function Dashboard({
               </span>
               <ArrowUpRight size={17} />
             </div>
-            <strong>{fmt(mandates.active)}</strong>
+            <strong>
+              <CountUp value={mandates.active} />
+            </strong>
           </a>
         </div>
       </div>

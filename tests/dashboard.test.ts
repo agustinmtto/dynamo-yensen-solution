@@ -6,6 +6,7 @@ import type { Fields, Item } from "../app/business";
 import { day } from "../app/model";
 import { cashRows } from "../app/finance";
 import { Dashboard } from "../app/gestion/Dashboard";
+import { CountUp } from "../app/gestion/CountUp";
 import { FinanceDashboard } from "../app/gestion/FinanceDashboard";
 import { dashboardData } from "../app/gestion/dashboardData";
 
@@ -16,6 +17,23 @@ const item = (id: string, kind: string, v: Fields): Item => ({
   rev: 1,
   issue: "",
   suggest: "",
+});
+
+test("Los indicadores conservan el importe exacto y accesible sin animación", () => {
+  for (const [value, expected] of [
+    [-10342.45, "$ -10.342,45"],
+    [0, "$ 0"],
+    [1250000, "$ 1.250.000"],
+  ] as const) {
+    const html = renderToStaticMarkup(
+      createElement(CountUp, {
+        value,
+        format: (n) => "$ " + n.toLocaleString("es-AR"),
+      }),
+    );
+    assert.ok(html.includes('<span aria-hidden="true"></span>'));
+    assert.equal(html.replace(/<[^>]*>/g, ""), expected);
+  }
 });
 
 test("Inicio cuenta unidades cerradas de cada tipo, por mes y hasta hoy", () => {
@@ -254,7 +272,10 @@ test("El resumen de Finanzas separa importes confirmados, parciales y ausentes",
     /999|Revisar|por confirmar|sin fecha|por validar|sin medio informado/i,
   );
   assert.match(html, /123.*Gestionar cheque/);
-  assert.match(html, /Gastos generales.*\$ 100 \(parcial\)/);
+  assert.match(
+    html.replace(/<[^>]*>/g, ""),
+    /Gastos generales.*\$ 100 \(parcial\)/,
+  );
   assert.match(html, /Cobros acreditados.*aria-label="Sin datos"/);
   assert.match(html, /Cheques por cobrar.*\$ 0/);
   assert.match(html, /Desglose del período.*Gastos por categoría.*Fijo/);

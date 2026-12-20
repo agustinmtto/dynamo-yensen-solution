@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { amountLabel, byId, due, title, type Item } from "../business";
 import { ReportTasks } from "./ReportTasks";
+import { CountUp } from "./CountUp";
 import { chequeType } from "../finance";
 import { dateLabel } from "../model";
 import {
@@ -36,17 +37,18 @@ const ranges: [FinancePeriod, string][] = [
   ["year", "Este año"],
 ];
 
+type Figure = { value: number | null; partial?: boolean };
 function Card({
   label,
   icon: Icon,
   href,
   value,
+  partial,
   children,
-}: {
+}: Figure & {
   label: string;
   icon: LucideIcon;
   href: string;
-  value: string;
   children?: ReactNode;
 }) {
   return (
@@ -60,8 +62,9 @@ function Card({
         </span>
         <ArrowUpRight size={17} />
       </div>
-      <strong aria-label={value === "—" ? "Sin datos" : undefined}>
-        {value}
+      <strong aria-label={value === null ? "Sin datos" : undefined}>
+        {value === null ? "—" : <CountUp value={value} format={money} />}
+        {partial && value !== null && <small> (parcial)</small>}
       </strong>
       {children}
     </a>
@@ -78,11 +81,17 @@ function Breakdown({ label, value }: { label: ReactNode; value: ReactNode }) {
 }
 
 // Current balances are independent of the period selected for revenue and expenses.
-const outstanding = (data: Amounts) =>
-  data.count || data.missing ? amount(data) : money(0);
+const periodFigure = (data: Amounts): Figure => ({
+  value: data.count ? data.total : null,
+  partial: data.missing > 0,
+});
+const outstanding = (data: Amounts): Figure =>
+  data.count || data.missing ? periodFigure(data) : { value: 0 };
 
-const balanceLabel = (value: number, incomplete: boolean) =>
-  incomplete ? (value ? money(value) + " (parcial)" : "—") : money(value);
+const balanceFigure = (value: number, incomplete: boolean): Figure => ({
+  value: incomplete && !value ? null : value,
+  partial: incomplete,
+});
 
 function CurrentBalances({ data }: { data: Data }) {
   const {
@@ -101,7 +110,7 @@ function CurrentBalances({ data }: { data: Data }) {
           label="Caja y bancos"
           icon={Landmark}
           href="#cuentas"
-          value={money(cash.net)}
+          value={cash.net}
         >
           <p>Saldo total registrado</p>
           <div className="finance-card-breakdown">
@@ -116,10 +125,10 @@ function CurrentBalances({ data }: { data: Data }) {
               {owners.held > 0 && (
                 <Breakdown
                   label="Fondos de titulares"
-                  value={balanceLabel(
-                    owners.held,
-                    owners.unallocatedReceipts > 0,
-                  )}
+                  value={
+                    money(owners.held) +
+                    (owners.unallocatedReceipts ? " (parcial)" : "")
+                  }
                 />
               )}
               <Breakdown
@@ -133,37 +142,37 @@ function CurrentBalances({ data }: { data: Data }) {
           label="Por cobrar a clientes"
           icon={HandCoins}
           href="#clientes"
-          value={balanceLabel(receivables.total, receivables.unknownPlans > 0)}
+          {...balanceFigure(receivables.total, receivables.unknownPlans > 0)}
         />
         <Card
           label="Créditos por pagar"
           icon={CreditCard}
           href="#creditos"
-          value={balanceLabel(credits.total, credits.unknown > 0)}
+          {...balanceFigure(credits.total, credits.unknown > 0)}
         />
         <Card
           label="Cheques por cobrar"
           icon={ReceiptText}
           href="#cheques"
-          value={outstanding(cheques.received)}
+          {...outstanding(cheques.received)}
         />
         <Card
           label="Cheques por debitar"
           icon={ReceiptText}
           href="#cheques"
-          value={outstanding(cheques.own)}
+          {...outstanding(cheques.own)}
         />
         <Card
           label="Por liquidar a titulares"
           icon={Wallet}
           href="#ventas"
-          value={balanceLabel(owners.pending, owners.unconfirmed > 0)}
+          {...balanceFigure(owners.pending, owners.unconfirmed > 0)}
         />
         <Card
           label="Gastos por pagar"
           icon={ReceiptText}
           href="#gastos"
-          value={outstanding(pendingExpenses)}
+          {...outstanding(pendingExpenses)}
         />
       </div>
     </section>
@@ -178,19 +187,19 @@ function PeriodMetrics({ data }: { data: Data }) {
         label="Ventas propias y comisiones"
         icon={TrendingUp}
         href="#ventas"
-        value={amount(sales.revenue)}
+        {...periodFigure(sales.revenue)}
       />
       <Card
         label="Cobros acreditados"
         icon={HandCoins}
         href="#cuentas"
-        value={amount(collected)}
+        {...periodFigure(collected)}
       />
       <Card
         label="Gastos generales"
         icon={ReceiptText}
         href="#gastos"
-        value={amount(expenses)}
+        {...periodFigure(expenses)}
       />
     </div>
   );
