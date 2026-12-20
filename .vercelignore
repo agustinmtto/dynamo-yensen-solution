@@ -1,0 +1,12 @@
+studio/
+Catalogo Yensen/
+docs/
+*.zip
+Yensen - Panorama.html
+*.log
+
+Excels Del Negocio/
+*.xlsx
+*.sqlite*
+.local/
+

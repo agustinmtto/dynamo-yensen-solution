@@ -1,0 +1,626 @@
+/* The frame is the width of the phone. Position it between the title and the actions. */
+.showroom.cinema {
+  background: #0e1012;
+}
+.showroom.cinema:before {
+  display: none;
+}
+.cinema header,
+.cinema .controls {
+  z-index: 2;
+}
+.cinema .intro {
+  animation: none;
+  position: static;
+}
+.cinema .intro > :not(.film) {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+}
+.film {
+  position: absolute;
+  right: 0;
+  width: 66%;
+  top: 50%;
+  transform: translateY(-50%);
+  isolation: isolate;
+}
+.film video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 26%),
+    linear-gradient(transparent, #000 22%, #000 85%, transparent);
+  mask-composite: intersect;
+}
+.cinema .playback {
+  position: absolute;
+  right: 9%;
+  top: 18%;
+  background: #0e101270;
+  width: 40px;
+  height: 40px;
+  color: white;
+  border-color: #ffffff58;
+}
+.cinema .playback:hover {
+  color: var(--gold);
+  background: #111a;
+}
+.cinema h1 {
+  font-size: clamp(48px, 5.55vw, 98px);
+}
+.showroom .outline {
+  border: 1px solid #ffffff73;
+  background: #12121255;
+  color: white;
+  min-height: 52px;
+}
+.showroom .outline:hover {
+  background: white;
+  color: #101010;
+}
+.showroom .intro .row {
+  gap: 11px;
+}
+.showroom .primary {
+  padding-inline: 23px;
+  gap: 17px;
+}
+.selection {
+  padding: clamp(36px, 3.7vw, 65px) 0;
+}
+.sectionTitle,
+.priceRow,
+.makes,
+.makes > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sectionTitle {
+  margin-bottom: 26px;
+  gap: 12px;
+}
+.sectionTitle a {
+  font-weight: 610;
+  font-size: 14px;
+}
+.picks {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pick {
+  border-radius: 18px;
+  background: #101113;
+  overflow: hidden;
+}
+.previewFilm video,
+.film video {
+  cursor: pointer;
+}
+.previewFilm {
+  position: relative;
+  aspect-ratio: 16/9;
+}
+.previewFilm video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.previewFilm .playback {
+  position: absolute;
+  inset: 12px 12px auto auto;
+  width: 44px;
+  height: 44px;
+  background: #10111388;
+  border-color: #ffffff80;
+  color: white;
+}
+.pick > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: white;
+  text-align: left;
+  width: 100%;
+  padding: 18px 6% 21px;
+}
+.pick > button:hover {
+  opacity: 1;
+}
+.pick button:focus-visible {
+  outline-offset: -4px;
+}
+.pickCopy {
+  display: grid;
+  gap: 4px;
+}
+.pickCopy span {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--gold);
+}
+.pickCopy strong {
+  font: 750 clamp(20px, 1.85vw, 32px)/1.15 var(--display);
+  letter-spacing: -0.04em;
+}
+.pick .circle {
+  border-color: #ffffff88;
+}
+.pick > button:hover .circle,
+.previewFilm .playback:hover {
+  background: var(--gold);
+  color: #171717;
+  border-color: var(--gold);
+}
+.noFeature .intro .primary {
+  margin-top: 20px;
+}
+.makes {
+  gap: 32px;
+  padding: 34px 0;
+  border-block: 1px solid var(--line);
+}
+.makes h3 {
+  font-size: 19px;
+  white-space: nowrap;
+}
+.makes > div {
+  width: 80%;
+  gap: 20px;
+}
+.makes a {
+  font-weight: 600;
+  font-size: 14px;
+  gap: 10px;
+  min-height: 44px;
+}
+.makes a:hover {
+  color: #87630d;
+}
+.priceRow {
+  padding: 0 3px;
+  gap: 6px;
+  margin-top: -12px;
+}
+.priceRow strong {
+  font-size: clamp(16px, 1.41vw, 23px);
+  letter-spacing: -0.04em;
+}
+.wa.quick {
+  border-radius: 30px;
+  border: 1px solid #d6d6d6;
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 590;
+}
+.wa.quick:hover {
+  border-color: var(--gold);
+  background: var(--gold);
+  opacity: 1;
+}
+.formLink {
+  font-size: 13px;
+  color: #555;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  justify-content: flex-start;
+}
+.detail .wa {
+  padding: 0 15px;
+  font-size: 13px;
+}
+.detail .row {
+  gap: 8px;
+}
+@media (min-width: 801px) and (max-width: 1170px) {
+  .showroom .intro .heart {
+    display: none;
+  }
+  .showroom .intro .btn {
+    min-height: 46px;
+    font-size: 13px;
+    gap: 9px;
+    padding: 0 17px;
+  }
+  .cinema h1 {
+    font-size: 5.6vw;
+  }
+  .showroom.cinema {
+    height: clamp(455px, 49vw, 548px);
+  }
+
+  .showroom .intro .specs {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    gap: 11px 20px;
+    margin: 21px 0 28px;
+  }
+  .showroom .intro .specs span {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  .picks {
+    gap: 14px;
+  }
+  .pick .circle {
+    width: 34px;
+    height: 34px;
+  }
+  .makes {
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 0;
+  }
+  .makes > div {
+    width: 100%;
+  }
+  .wa.quick {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .showroom {
+    height: auto;
+    min-height: 0;
+    background: #0e0e0f;
+  }
+
+  .showroom .intro {
+    position: static;
+    margin: clamp(22px, 3.5svh, 40px) auto 0;
+    text-align: center;
+    animation: none;
+  }
+  .showroom .intro > :not(.film) {
+    margin-inline: auto;
+  }
+  .showroom .intro .eyebrow {
+    justify-content: center;
+    font-size: 10px;
+    gap: 10px;
+  }
+  .showroom .eyebrow:after,
+  .showroom .eyebrow:before {
+    content: "";
+    background: currentColor;
+    width: 25px;
+    height: 1px;
+  }
+  .showroom .intro h1 {
+    font-size: clamp(41px, 11.65vw, 68px);
+    margin: 11px auto 5px;
+    letter-spacing: -0.055em;
+  }
+  .showroom .intro .smaller {
+    font-size: min(9.75vw, 60px);
+  }
+  .showroom .intro p {
+    font-size: clamp(16px, 4.4vw, 21px);
+    letter-spacing: 0.015em;
+    color: #d9d9da;
+  }
+  .film {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: 111.11%;
+    left: 50%;
+    transform: translateX(-50%);
+    aspect-ratio: 16/9;
+    margin: 6px 0 0;
+    overflow: hidden;
+  }
+  .film video {
+    height: 100%;
+    mask-image: linear-gradient(transparent, #000 15%, #000 88%, transparent);
+    object-position: 50% 50%;
+  }
+  .cinema .playback {
+    height: 40px;
+    width: 40px;
+    right: 5.5%;
+    top: 3%;
+    background: #14141444;
+  }
+  .showroom .intro .specs {
+    display: flex;
+    gap: 0;
+    justify-content: center;
+    align-items: center;
+    margin: 14px auto 23px;
+    flex-wrap: nowrap;
+    font-weight: 500;
+    font-size: clamp(11px, 3.1vw, 14px);
+    width: 100%;
+  }
+  .showroom .intro .specs span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .showroom .intro .specs span + span {
+    padding-left: 2vw;
+    margin-left: 2vw;
+    border-left: 1px solid #ffffff40;
+  }
+  .showroom .intro .specs svg {
+    width: 15px;
+  }
+  .showroom .intro .row {
+    justify-content: center;
+    margin: auto;
+    width: 100%;
+    max-width: 460px;
+    gap: 10px;
+  }
+  .showroom .intro .btn {
+    flex: 1;
+    min-height: 49px;
+    padding: 0 9px;
+    gap: 9px;
+    font-size: 14px;
+  }
+  .showroom .intro .heart {
+    display: none;
+  }
+  .showroom .controls {
+    justify-content: center;
+    gap: 20px;
+    margin: 16px auto 20px;
+  }
+  .showroom .counter {
+    margin: 0;
+    font-size: 12px;
+    gap: 12px;
+  }
+  .showroom .controls > button:nth-child(2) {
+    order: 3;
+  }
+  .showroom .controls .circle {
+    border-color: #ffffff2e;
+  }
+  .showroom .counter button {
+    width: clamp(28px, 9vw, 52px);
+    height: 44px;
+  }
+  .showroom .wishlist,
+  .showroom .mobile {
+    width: 44px;
+    height: 44px;
+  }
+  .showroom header .row {
+    gap: 4px;
+  }
+
+  .selection {
+    padding: 32px 0 22px;
+  }
+  .sectionTitle h2,
+  .stockTop h2 {
+    font-size: clamp(23px, 6.65vw, 31px);
+  }
+  .sectionTitle a {
+    font-size: 12px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .sectionTitle {
+    margin-bottom: 19px;
+    gap: 6px;
+  }
+  .picks,
+  .makes > div {
+    display: flex;
+    margin-inline: -5.55%;
+    padding-inline: 5vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 5vw;
+    gap: 13px;
+    overscroll-behavior-inline: contain;
+    width: auto;
+  }
+  .pick {
+    flex: 0 0 min(79vw, 375px);
+    scroll-snap-align: start;
+  }
+  .pickCopy strong {
+    font-size: 22px;
+  }
+  .makes {
+    display: block;
+    padding: 24px 0 20px;
+  }
+  .makes h3 {
+    margin-bottom: 19px;
+    font-size: 21px;
+  }
+  .makes > div {
+    display: grid;
+    margin: 0;
+    gap: 4px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0;
+  }
+  .makes a {
+    flex-direction: column;
+    font-size: clamp(10px, 2.47vw, 13px);
+    gap: 9px;
+    letter-spacing: -0.035em;
+    min-height: 64px;
+    scroll-snap-align: start;
+  }
+  .makes svg {
+    height: 29px;
+    width: 35px;
+  }
+  .priceRow strong {
+    font-size: 19px;
+  }
+  .wa.quick {
+    min-height: 44px;
+  }
+  .detail .btn {
+    padding-inline: 12px;
+  }
+  .detail .specs span + span {
+    margin-left: 0;
+    padding-left: 0;
+  }
+}
+@media (max-width: 380px) {
+  .sectionTitle a {
+    font-size: 0;
+  }
+  .sectionTitle a svg {
+    width: 22px;
+  }
+  .showroom .intro .specs span + span {
+    padding-left: 1.6vw;
+    margin-left: 1.6vw;
+  }
+  .showroom .intro .specs span {
+    gap: 4px;
+  }
+  .showroom .intro .specs svg {
+    width: 13px;
+  }
+  .showroom .intro .btn {
+    font-size: 13px;
+  }
+  .detail .wa {
+    font-size: 12px;
+  }
+}
+@media (max-width: 345px) {
+  .showroom .intro .specs {
+    font-size: 10px;
+  }
+  .showroom .intro .specs span + span {
+    padding-left: 1.4vw;
+    margin-left: 1.4vw;
+  }
+  .makes > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 580px) and (max-width: 800px) {
+  .film {
+    max-width: 735px;
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 8%,
+      #000 92%,
+      transparent
+    );
+  }
+}
+
+.makes svg,
+.wa svg {
+  stroke-width: 0;
+}
+.pick .circle {
+  display: grid;
+  place-items: center;
+}
+.makes > div {
+  flex-wrap: wrap;
+}
+.cinema header {
+  z-index: auto;
+}
+.cinema .playback {
+  height: 44px;
+  width: 44px;
+}
+
+.showroom .intro h1 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .noFeature .intro p {
+    margin-bottom: 30px;
+  }
+  .showroom .eyebrow {
+    line-height: 1.4;
+  }
+  .sectionTitle a {
+    min-height: 40px;
+  }
+  .detail .formLink {
+    min-height: 32px;
+  }
+}
+@media (max-width: 350px) {
+  .detail .row {
+    flex-wrap: wrap;
+  }
+  .detail .row .wa {
+    font-size: 11px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .detail .row .heart {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+.showroom .counter button {
+  width: clamp(26px, 3.25vw, 60px);
+}
+@media (min-width: 801px) {
+  .makes {
+    gap: 25px;
+  }
+  .makes > div {
+    width: auto;
+    justify-content: flex-end;
+    gap: 16px 26px;
+  }
+  .makes a {
+    flex-direction: column;
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .cinema .playback {
+    top: 3%;
+    right: 4%;
+    width: 42px;
+    height: 42px;
+  }
+  .makes > div {
+    row-gap: 14px;
+  }
+  .showroom .counter button {
+    width: clamp(20px, 7vw, 48px);
+  }
+  .showroom .intro .specs {
+    min-height: 18px;
+  }
+}
+@media (max-width: 380px) {
+  .showroom .controls {
+    gap: 10px;
+  }
+  .priceRow strong {
+    font-size: 16px;
+  }
+}

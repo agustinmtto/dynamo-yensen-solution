@@ -1,0 +1,401 @@
+import { useState } from "react";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  Landmark,
+  Search,
+  Wallet,
+} from "lucide-react";
+import {
+  byId,
+  operationFor,
+  searchable,
+  signedAmount,
+  title,
+  type Item,
+} from "../business";
+import { clean, dateLabel, fmt } from "../model";
+import { cashAccountsData, type CashSummary } from "./cashAccountsData";
+import { validDate } from "./dashboardData";
+
+const money = (value: number) =>
+  Number.isFinite(value)
+    ? (value < 0 ? "−" : "") + "$ " + fmt(Math.abs(value))
+    : "Por confirmar";
+const unassignedAccount = "__sin_cuenta__";
+type Direction = "" | "Ingreso" | "Egreso";
+
+function BalanceOverview({
+  summary,
+  withoutInitial,
+}: {
+  summary: CashSummary;
+  withoutInitial: number;
+}) {
+  const allocationPending = summary.unallocatedMandateReceipts > 0;
+  return (
+    <section className="cash-overview" aria-label="Dinero en caja y bancos">
+      <div className="cash-available">
+        <span>
+          <Wallet size={18} /> Disponible de Yensen
+        </span>
+        <strong>
+          {allocationPending ? "Por confirmar" : money(summary.available)}
+        </strong>
+        <p>
+          {allocationPending
+            ? "Hay cobros de mandatos sin comisión definida."
+            : summary.available < 0
+              ? withoutInitial > 0
+                ? "Saldo negativo registrado · Faltan saldos iniciales"
+                : "Saldo propio registrado negativo"
+              : "Saldo total menos los fondos de titulares"}
+        </p>
+      </div>
+      <div className="cash-overview-detail">
+        <span>Saldo total en caja y bancos</span>
+        <strong className={summary.net < 0 ? "cash-negative" : ""}>
+          {money(summary.net)}
+        </strong>
+        <p>Dinero según los movimientos registrados.</p>
+      </div>
+      <div className="cash-overview-detail">
+        <span>Fondos de titulares</span>
+        <strong>
+          {money(summary.held)}
+          {allocationPending && " *"}
+        </strong>
+        <p>Dinero recibido que corresponde a los titulares.</p>
+        <a href="#finanzas">
+          Ver liquidaciones <ArrowRight size={13} />
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function AccountList({
+  accounts,
+  selected,
+  select,
+}: {
+  accounts: ReturnType<typeof cashAccountsData>["accounts"];
+  selected: string;
+  select: (name: string) => void;
+}) {
+  const [showEmpty, setShowEmpty] = useState(false);
+  const relevant = accounts.filter(
+    (account) =>
+      clean(account.name) === "caja" ||
+      account.movements.length > 0 ||
+      account.name === selected,
+  );
+  const empty = accounts.filter((account) => !relevant.includes(account));
+  const visible = showEmpty ? [...relevant, ...empty] : relevant;
+  return (
+    <section className="cash-panel" aria-label="Saldos por cuenta">
+      <div className="cash-panel-heading">
+        <div>
+          <h3>Cuentas</h3>
+          <p>Ingresos y egresos acumulados por cuenta.</p>
+        </div>
+      </div>
+      <div className="cash-account-columns" aria-hidden="true">
+        <span>Cuenta</span>
+        <span>Ingresos</span>
+        <span>Egresos</span>
+        <span>Saldo registrado</span>
+        <span />
+      </div>
+      {visible.map((account) => {
+        const Icon = clean(account.name) === "caja" ? Wallet : Landmark;
+        const recorded = account.movements.length > 0;
+        return (
+          <button
+            key={account.name}
+            type="button"
+            className="cash-account-row"
+            aria-pressed={selected === account.name}
+            aria-controls="cash-movements"
+            onClick={() =>
+              select(selected === account.name ? "" : account.name)
+            }
+          >
+            <span className="cash-account-name">
+              <span className="cash-account-icon">
+                <Icon size={19} />
+              </span>
+              <span>
+                <b>{account.name}</b>
+                <small>
+                  {account.hasInitial
+                    ? "Saldo inicial " + money(account.initial)
+                    : recorded
+                      ? "Sin saldo inicial registrado"
+                      : "Sin movimientos registrados"}
+                </small>
+              </span>
+            </span>
+            <span className="cash-account-figure">
+              <small>Ingresos</small>
+              <b className="cash-positive">
+                {recorded ? money(account.income) : "—"}
+              </b>
+            </span>
+            <span className="cash-account-figure">
+              <small>Egresos</small>
+              <b>{recorded ? money(account.expenses) : "—"}</b>
+            </span>
+            <span className="cash-account-figure">
+              <small>Saldo</small>
+              <b className={account.net < 0 ? "cash-negative" : ""}>
+                {recorded ? money(account.net) : "—"}
+              </b>
+            </span>
+            <ChevronRight size={17} />
+          </button>
+        );
+      })}
+      {empty.length > 0 && (
+        <button
+          className="cash-empty-accounts"
+          type="button"
+          aria-expanded={showEmpty}
+          onClick={() => setShowEmpty(!showEmpty)}
+        >
+          {showEmpty ? "Ocultar" : "Ver"} {empty.length}{" "}
+          {empty.length === 1
+            ? "cuenta sin movimientos"
+            : "cuentas sin movimientos"}
+          <ChevronDown size={16} />
+        </button>
+      )}
+    </section>
+  );
+}
+
+function MovementRow({
+  record,
+  account,
+  index,
+  open,
+}: {
+  record: Item;
+  account: string;
+  index: Map<string, Item>;
+  open: (row: Item) => void;
+}) {
+  const incoming = operationFor(record) === "Ingreso";
+  const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
+  const source = index.get(String(record.v.operationId));
+  const sale = index.get(String(record.v.sale));
+  const related = sale || source;
+  const name = String(
+    record.v.name || record.v.category || title(record, index),
+  );
+  const description =
+    related && related.id !== record.id ? title(related, index) : "";
+  const amount = signedAmount(record);
+  const date = validDate(record.v.date)
+    ? dateLabel(record.v.date)
+    : "Sin fecha";
+  return (
+    <button
+      className="entry cash-movement-row"
+      type="button"
+      onClick={() => open(record)}
+    >
+      <span
+        className={"cash-movement-icon " + (incoming ? "cash-in" : "cash-out")}
+      >
+        <Icon size={20} />
+      </span>
+      <span className="cash-movement-date">{date}</span>
+      <span className="cash-movement-name">
+        <b>{name}</b>
+        <small>
+          {[
+            account,
+            description && description !== name ? description : "",
+            record.v.category && record.v.category !== name
+              ? record.v.category
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+        <small className="cash-mobile-date">{date}</small>
+        {(record.issue || record.suggest) && (
+          <small className="cash-movement-review">Datos a revisar</small>
+        )}
+      </span>
+      <span className="cash-movement-value">
+        <b className={incoming ? "cash-positive" : "cash-negative"}>
+          {record.v.amount == null || !Number.isFinite(amount)
+            ? "Sin importe"
+            : (incoming && amount > 0 ? "+" : "") + money(amount)}
+        </b>
+        <small>{incoming ? "Ingreso" : "Egreso"}</small>
+      </span>
+      <ChevronRight size={16} />
+    </button>
+  );
+}
+
+export function CashAccounts({
+  summary,
+  rows,
+  open,
+}: {
+  summary: CashSummary;
+  rows: Item[];
+  open: (row: Item) => void;
+}) {
+  const [selected, select] = useState("");
+  const [direction, setDirection] = useState<Direction>("");
+  const [query, setQuery] = useState("");
+  const data = cashAccountsData(summary);
+  const index = byId(rows);
+  const accountNames = new Map(
+    data.accounts.map((a) => [clean(a.name), a.name]),
+  );
+  const accountFor = (record: Item) =>
+    accountNames.get(clean(String(record.v.account || ""))) ||
+    unassignedAccount;
+  const selectedExists =
+    selected === unassignedAccount
+      ? data.unassigned.length > 0
+      : data.accounts.some((a) => a.name === selected);
+  const current = selectedExists ? selected : "";
+  const search = clean(query);
+  const movements = summary.ledger
+    .filter((record) => {
+      if (current && current !== accountFor(record)) return false;
+      if (direction && operationFor(record) !== direction) return false;
+      if (!search) return true;
+      if (search.startsWith("#")) return clean("#" + record.id) === search;
+      const source = index.get(String(record.v.operationId));
+      return (
+        searchable(record, index).includes(search) ||
+        (!!source && searchable(source, index).includes(search))
+      );
+    })
+    .sort((a, b) =>
+      String(b.v.date || "").localeCompare(String(a.v.date || "")),
+    );
+  return (
+    <div className="cash-accounts">
+      <BalanceOverview summary={summary} withoutInitial={data.withoutInitial} />
+      <p className="cash-data-note">
+        Saldos calculados con los movimientos cargados.
+        {data.withoutInitial > 0 &&
+          " " +
+            data.withoutInitial +
+            (data.withoutInitial === 1
+              ? " cuenta sin saldo inicial registrado."
+              : " cuentas sin saldo inicial registrado.")}
+        {data.review > 0 &&
+          " " +
+            data.review +
+            (data.review === 1
+              ? " movimiento con datos a validar."
+              : " movimientos con datos a validar.")}
+        {data.unassigned.length > 0 &&
+          " " +
+            data.unassigned.length +
+            " movimientos sin cuenta asignada, pendientes de asociar."}
+        {summary.unallocatedMandateReceipts > 0 &&
+          " * Fondos de titulares calculados parcialmente."}
+      </p>
+      <AccountList
+        accounts={data.accounts}
+        selected={current}
+        select={select}
+      />
+      <section className="cash-panel cash-movements" id="cash-movements">
+        <div className="cash-panel-heading">
+          <div>
+            <h3>Movimientos</h3>
+            <p>
+              {current && current !== unassignedAccount
+                ? current
+                : current === unassignedAccount
+                  ? "Sin cuenta asignada"
+                  : "Todas las cuentas"}{" "}
+              · {movements.length}{" "}
+              {movements.length === 1 ? "movimiento" : "movimientos"}
+            </p>
+          </div>
+        </div>
+        <div className="cash-movement-tools">
+          <div className="find">
+            <Search size={17} />
+            <input
+              aria-label="Buscar movimiento"
+              placeholder="Buscar movimiento"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <select
+            aria-label="Cuenta de los movimientos"
+            value={current}
+            onChange={(e) => select(e.target.value)}
+          >
+            <option value="">Todas las cuentas</option>
+            {data.accounts.map((a) => (
+              <option key={a.name} value={a.name}>
+                {a.name}
+              </option>
+            ))}
+            {data.unassigned.length > 0 && (
+              <option value={unassignedAccount}>Sin cuenta asignada</option>
+            )}
+          </select>
+          <div
+            className="cash-direction"
+            role="group"
+            aria-label="Tipo de movimiento"
+          >
+            {(
+              [
+                ["", "Todos"],
+                ["Ingreso", "Ingresos"],
+                ["Egreso", "Egresos"],
+              ] as [Direction, string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === direction}
+                onClick={() => setDirection(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {movements.length ? (
+          movements.map((record) => (
+            <MovementRow
+              record={record}
+              key={record.id}
+              account={
+                accountFor(record) === unassignedAccount
+                  ? "Sin cuenta asignada"
+                  : accountFor(record)
+              }
+              index={index}
+              open={open}
+            />
+          ))
+        ) : (
+          <p className="cash-empty">Sin movimientos para esta selección.</p>
+        )}
+      </section>
+    </div>
+  );
+}

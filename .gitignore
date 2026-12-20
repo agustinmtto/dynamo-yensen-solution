@@ -1,0 +1,54 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+*.log
+
+studio/frames/
+studio/test*.png
+studio/*.blend1
+
+studio/gt.mp4
+studio/qa/*.jpg
+studio/*.html
+studio/dam.js
+studio/urls.json
+studio/vid.json
+studio/list.m3u8
+studio/gt-sheet*.jpg
+studio/t*.jpg
+studio/rev*.jpg
+studio/*.png
+studio/archivo/
+Catalogo Yensen/
+
+
+studio/*-tv.*
+studio/*-sheet.jpg
+studio/*-proof.jpg
+studio/cronos*.jpg
+studio/titano*.jpg
+studio/tit*.jpg
+studio/titano.json
+studio/titano.m3u8
+
+Excels Del Negocio/
+*.xlsx
+*.sqlite*
+.local/
+
+# Archivos de entrega, material de trabajo y datos privados
+*.zip
+*.blend
+*.xls
+*.xlsm
+Acceso.txt
+YensenLocal/
+/Yensen - Panorama.html
+/docs/*.jpg
+/docs/*.mp4
+/docs/panorama.html
+/studio/vproof.jpg
+

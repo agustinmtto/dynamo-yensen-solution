@@ -1,0 +1,411 @@
+.cash-accounts {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cash-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.cash-overview > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 23px 20px;
+}
+.cash-overview span {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.cash-overview strong {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(23px, 2.1vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.cash-overview p {
+  color: #626367;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cash-overview .cash-available {
+  background: #1c1c1e;
+  color: #fff;
+}
+.cash-available span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cash-overview .cash-available strong {
+  color: var(--gold);
+  font-size: clamp(27px, 2.6vw, 38px);
+}
+.cash-overview .cash-available p {
+  color: #dedee0;
+}
+.cash-overview-detail + .cash-overview-detail {
+  border-left: 1px solid var(--line);
+}
+.cash-overview-detail a {
+  align-self: flex-start;
+  gap: 5px;
+  font-size: 12px;
+  color: #896114;
+  font-weight: 650;
+}
+.cash-data-note {
+  color: #646468;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: -4px;
+}
+.cash-panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+.cash-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  gap: 12px;
+}
+.cash-panel-heading p {
+  color: #66676c;
+  font-size: 12px;
+  margin-top: 5px;
+  line-height: 1.4;
+}
+.cash-account-columns,
+.cash-account-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr)) 20px;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 20px;
+  width: 100%;
+  text-align: left;
+}
+.cash-account-columns {
+  background: #f6f6f7;
+  color: #68686c;
+  padding-block: 11px;
+  font-size: 11px;
+  font-weight: 600;
+  border-block: 1px solid #ededee;
+}
+.cash-account-columns span:not(:first-child) {
+  text-align: right;
+}
+.cash-account-row + .cash-account-row {
+  border-top: 1px solid #ededee;
+}
+.cash-account-row:hover {
+  opacity: 1;
+  background: #fafafa;
+}
+.cash-account-row[aria-pressed="true"] {
+  background: #fff6db;
+  box-shadow: inset 3px 0 #deb235;
+}
+.cash-account-name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.cash-account-name > span:last-child {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.cash-account-name b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cash-account-name small {
+  font-size: 11px;
+  color: #6a6a6e;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.cash-account-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #69696e;
+  background: #f1f1f3;
+}
+.cash-account-figure {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cash-account-figure b {
+  font-weight: 650;
+  font-size: 14px;
+}
+.cash-account-figure:last-of-type b {
+  font-weight: 750;
+}
+.cash-account-figure small {
+  display: none;
+}
+.cash-account-row > svg {
+  justify-self: end;
+  color: #8b8b90;
+}
+.cash-empty-accounts {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  border-top: 1px solid #ededee;
+  padding: 13px 20px;
+  font-size: 12px;
+  color: #66676c;
+  font-weight: 550;
+}
+.cash-empty-accounts[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.cash-positive {
+  color: #23734f;
+}
+.cash-negative {
+  color: #af3d2e;
+}
+.cash-movement-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 210px) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px 14px;
+}
+.cash-movement-tools .find {
+  min-width: 0;
+  max-width: none;
+  padding: 0 13px;
+}
+.cash-movement-tools input {
+  min-width: 0;
+}
+.cash-movement-tools select {
+  min-width: 0;
+  font-size: 13px;
+}
+.cash-direction {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  background: #f0f0f2;
+  padding: 3px;
+  border: 1px solid #e9e9eb;
+  border-radius: 10px;
+}
+.cash-direction button {
+  padding: 9px 11px;
+  font-weight: 600;
+  color: #626267;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.cash-direction button[aria-pressed="true"] {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 3px #17171917;
+}
+.cash-movement-row {
+  display: grid;
+  grid-template-columns: 36px 90px minmax(0, 1fr) minmax(110px, auto) 16px;
+  gap: 13px;
+  padding: 13px 20px;
+  align-items: center;
+  width: 100%;
+}
+.cash-movement-row:focus-visible,
+.cash-account-row:focus-visible {
+  outline-offset: -3px;
+}
+.cash-movement-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  width: 35px;
+  height: 35px;
+}
+.cash-movement-icon.cash-in {
+  background: #e4f4eb;
+  color: #23734f;
+}
+.cash-movement-icon.cash-out {
+  background: #faebe6;
+  color: #ab3a2a;
+}
+.cash-movement-date,
+.cash-movement-row .cash-mobile-date {
+  font-size: 12px;
+  color: #64646a;
+  font-weight: 450;
+}
+.cash-movement-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cash-movement-name b {
+  font-weight: 650;
+  line-height: 1.4;
+}
+.cash-movement-row small {
+  font-size: 11px;
+  color: #6a6a6e;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.cash-movement-row .cash-movement-review {
+  color: #91600c;
+}
+.cash-movement-row .cash-mobile-date {
+  display: none;
+}
+.cash-movement-value {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cash-movement-value b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.cash-movement-row > svg:last-child {
+  color: #89898d;
+}
+.cash-empty {
+  padding: 20px;
+  color: #6b6b70;
+  border-top: 1px solid #ededee;
+}
+@media (max-width: 760px) {
+  .cash-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-overview .cash-available {
+    grid-column: 1/-1;
+  }
+  .cash-overview > div {
+    gap: 9px;
+    padding: 18px 14px;
+  }
+  .cash-overview span {
+    font-size: 12px;
+  }
+  .cash-overview-detail strong {
+    font-size: clamp(19px, 5vw, 25px);
+  }
+  .cash-overview p {
+    font-size: 11px;
+  }
+  .cash-panel-heading {
+    padding: 17px 15px;
+  }
+  .cash-empty-accounts {
+    padding-inline: 15px;
+  }
+  .cash-movement-tools {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0 15px 13px;
+  }
+  .cash-movement-tools .find {
+    grid-column: 1/-1;
+  }
+  .cash-movement-row {
+    gap: 8px;
+    padding: 13px 15px;
+  }
+}
+@media (max-width: 620px) {
+  .cash-account-columns {
+    display: none;
+  }
+  .cash-account-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 14px;
+    gap: 13px 7px;
+    padding: 14px 15px;
+    border-top: 1px solid #ededee;
+  }
+  .cash-account-name {
+    grid-column: 1/4;
+    grid-row: 1;
+  }
+  .cash-account-row > svg {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .cash-account-figure {
+    text-align: left;
+    grid-row: 2;
+  }
+  .cash-account-figure:nth-of-type(4) {
+    grid-column: 3/5;
+    text-align: right;
+  }
+  .cash-account-figure small {
+    display: block;
+    font-size: 10px;
+    color: #68686e;
+    margin-bottom: 5px;
+  }
+  .cash-account-figure b {
+    font-size: 13px;
+  }
+  .cash-movement-row {
+    grid-template-columns: 30px minmax(0, 1fr) minmax(85px, 0.8fr) 12px;
+    min-height: 65px;
+  }
+  .cash-movement-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .cash-movement-icon svg {
+    width: 17px;
+  }
+  .cash-movement-date {
+    display: none;
+  }
+  .cash-movement-row .cash-mobile-date {
+    display: block;
+  }
+  .cash-movement-value b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 430px) {
+  .cash-movement-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cash-direction button {
+    flex: 1;
+  }
+  .cash-account-figure b {
+    font-size: 12px;
+  }
+}
