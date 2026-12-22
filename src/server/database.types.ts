@@ -23,6 +23,7 @@ export type Database = {
         Args: { codigo_permiso: string; conceder: boolean; destino: string };
         Returns: undefined;
       };
+      contactos_stock: { Args: { buscar: string }; Returns: Json };
       equipo: { Args: Record<PropertyKey, never>; Returns: Json };
       guardar_persona: {
         Args: { accion: string; clave_peticion: string; datos: Json };
@@ -30,6 +31,14 @@ export type Database = {
       };
       listar_personas: {
         Args: { pagina: number; papelera: boolean };
+        Returns: Json;
+      };
+      listar_stock: {
+        Args: { buscar: string; pagina: number; vista: string };
+        Returns: Json;
+      };
+      operar_stock: {
+        Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
       };
       suspender_usuario: {
