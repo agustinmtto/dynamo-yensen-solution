@@ -63,8 +63,6 @@ import {
 } from "../business";
 import {
   financeSummary,
-  accountsList,
-  existingAccount,
   chequeType,
   operationKinds,
   cashOperationKinds,
@@ -267,6 +265,17 @@ const getCaption = (kind: string) =>
           ? "Saldo pendiente del crédito"
           : "Saldo según movimientos";
 type History = { time: string; previous: Item | null; current: Item };
+function chequeStates(r: Item, category: Fields[string]) {
+  if (!r.id) return [category === "Propio" ? "Emitido" : "En cartera"];
+  const status = String(r.v.status);
+  const next: Record<string, string[]> = {
+    "En cartera": ["Depositado", "Anulado"],
+    Emitido: ["Entregado", "Anulado"],
+    Depositado: ["Cobrado"],
+    Entregado: ["Debitado"],
+  };
+  return [status, ...(next[status] ?? [])];
+}
 function Editor({
   r,
   store,
@@ -294,8 +303,19 @@ function Editor({
     unlinkedCheque?: Item,
   ) => void;
 }) {
+  const available = store.accounts ?? [];
+  const cash = available.filter((a) => a.tipo === "caja");
+  const defaultCash = cash.length === 1 ? cash[0].id : "";
+  const expensePayment =
+    r.kind === "gastos" && !!r.id && Number(r.v.outstanding) > 0;
+  const confirmed =
+    !!r.id &&
+    (["cuentas", "trabajos", "movimientos"].includes(r.kind) ||
+      (r.kind === "gastos" && !expensePayment) ||
+      (["cuotas", "vencimientos"].includes(r.kind) &&
+        r.v.status === "Registrado"));
   const [paidMethod, setPaidMethod] = useState("Efectivo"),
-    [paidAccount, setPaidAccount] = useState("Caja"),
+    [paidAccount, setPaidAccount] = useState(defaultCash),
     [paidCheck, setPaidCheck] = useState("");
   const [billHistorical, setBillHistorical] = useState(false),
     [paidNow, setPaidNow] = useState(false);
@@ -307,6 +327,14 @@ function Editor({
     [addingAccount, setAddingAccount] = useState(false),
     [draft, setDraft] = useState<Fields>({
       ...r.v,
+      ...(expensePayment
+        ? {
+            amount: r.v.outstanding,
+            date: day(),
+            method: "Efectivo",
+            account: defaultCash,
+          }
+        : {}),
       ...(r.kind === "cheques" && operationOrigin(r, store.rows)
         ? { operationId: operationOrigin(r, store.rows)!.id }
         : {}),
@@ -316,7 +344,10 @@ function Editor({
             state: "En preparación",
             status: r.kind === "mandatos" ? "Activo" : "Por confirmar",
             ...(["gastos", "movimientos"].includes(r.kind)
-              ? { method: r.v.check ? "Cheque" : "Efectivo", account: "Caja" }
+              ? {
+                  method: r.v.check ? "Cheque" : "Efectivo",
+                  account: defaultCash,
+                }
               : {}),
           }
         : {}),
@@ -444,6 +475,15 @@ function Editor({
           v[k] = n;
         } else if (val) v[k] = numeric.includes(k) ? Number(val) : val;
       }
+      if (r.kind === "cuentas" && !r.id) {
+        if (addingAccount) {
+          v.accountType = get("accountType");
+          if (v.accountType === "banco") v.bank = get("bank");
+        } else {
+          v.accountId = v.account;
+          delete v.account;
+        }
+      }
       if (r.kind === "clientes") {
         for (const f of [
           "car",
@@ -537,6 +577,12 @@ function Editor({
       <Modal wide={!!r.id} title={sections[r.kind]} close={close}>
         <div className={"columns editor" + (!r.id ? " singleForm" : "")}>
           <form className="pad" onSubmit={submit}>
+            {expensePayment && (
+              <p>
+                Importe original {amountLabel(r.v.amount, "$")} · Pendiente{" "}
+                {amountLabel(r.v.outstanding, "$")}
+              </p>
+            )}
             {back && (
               <button type="button" className="back" onClick={back}>
                 ← Volver al registro anterior
@@ -767,7 +813,9 @@ function Editor({
             <div className="split fields">
               {fields(r.kind).map((f) => {
                 if (r.kind === "cuentas" && !r.id && f === "account") {
-                  const account = existingAccount(rows, draft.account);
+                  const account = available.find(
+                    (a) => a.id === draft.account,
+                  )?.id;
                   return (
                     <div className="adjustmentAccount" key={f}>
                       <label>
@@ -795,31 +843,57 @@ function Editor({
                           }}
                         >
                           <option value="">Seleccionar cuenta</option>
-                          {accountsList(rows).map((a) => (
-                            <option key={a} value={"existing:" + a}>
-                              {a}
+                          {available.map((a) => (
+                            <option key={a.id} value={"existing:" + a.id}>
+                              {a.nombre}
                             </option>
                           ))}
                           <option value="new">Añadir nueva cuenta</option>
                         </select>
                       </label>
                       {addingAccount ? (
-                        <label>
-                          Nombre de la nueva cuenta
-                          <input
-                            name="account"
-                            required
-                            maxLength={2500}
-                            value={draft.account || ""}
-                            onChange={(e) =>
-                              setDraft((d) => ({
-                                ...d,
-                                account: e.target.value,
-                              }))
-                            }
-                            placeholder="Nombre de la cuenta"
-                          />
-                        </label>
+                        <>
+                          <label>
+                            Tipo de cuenta
+                            <select
+                              name="accountType"
+                              required
+                              value={draft.accountType || ""}
+                              onChange={(e) =>
+                                setDraft({
+                                  ...draft,
+                                  accountType: e.target.value,
+                                })
+                              }
+                            >
+                              <option value="">Seleccionar</option>
+                              <option value="caja">Caja</option>
+                              <option value="banco">Banco</option>
+                            </select>
+                          </label>
+                          {draft.accountType === "banco" && (
+                            <label>
+                              Banco
+                              <input name="bank" required />
+                            </label>
+                          )}
+                          <label>
+                            Nombre de la nueva cuenta
+                            <input
+                              name="account"
+                              required
+                              maxLength={2500}
+                              value={draft.account || ""}
+                              onChange={(e) =>
+                                setDraft((d) => ({
+                                  ...d,
+                                  account: e.target.value,
+                                }))
+                              }
+                              placeholder="Nombre de la cuenta"
+                            />
+                          </label>
+                        </>
                       ) : (
                         <input
                           type="hidden"
@@ -857,6 +931,18 @@ function Editor({
                 }
                 if (isCashSource) {
                   if (
+                    ["cuotas", "vencimientos"].includes(r.kind) &&
+                    String(draft.operation).startsWith("Cargo") &&
+                    [
+                      "method",
+                      "account",
+                      "check",
+                      "destination",
+                      "allocation",
+                    ].includes(f)
+                  )
+                    return null;
+                  if (
                     [
                       "method",
                       "account",
@@ -892,7 +978,20 @@ function Editor({
                   ["received", "beneficiary", "operationId"].includes(f)
                 )
                   return null;
-                if (isWork && f === "supplier") return null;
+                if (isWork && ["supplier", "invoice"].includes(f)) return null;
+                if (
+                  f === "note" &&
+                  [
+                    "trabajos",
+                    "gastos",
+                    "cuentas",
+                    "cheques",
+                    "cuotas",
+                    "movimientos",
+                    "vencimientos",
+                  ].includes(r.kind)
+                )
+                  return null;
                 if (
                   isPayment &&
                   ((f === "work" && (selected.charge || r.v.charge)) ||
@@ -954,31 +1053,23 @@ function Editor({
                   opts0 = options(r.kind, f),
                   opts =
                     r.kind === "cheques" && f === "status"
-                      ? opts0?.filter((o) =>
-                          draft.category === "Propio"
-                            ? [
-                                "Por confirmar",
-                                "Emitido",
-                                "Entregado",
-                                "Debitado",
-                                "Rechazado",
-                                "Anulado",
-                              ].includes(o)
-                            : [
-                                "Por confirmar",
-                                "En cartera",
-                                "Entregado",
-                                "Depositado",
-                                "Cobrado",
-                                "Rechazado",
-                                "Anulado",
-                              ].includes(o),
-                        )
-                      : f === "method" && r.kind !== "gastos"
+                      ? chequeStates(r, draft.category)
+                      : f === "method" &&
+                          (r.kind !== "gastos" || expensePayment)
                         ? opts0?.filter((o) => o !== "Pendiente")
                         : opts0,
                   target = links[f],
                   locked =
+                    confirmed ||
+                    (expensePayment && ["name", "category"].includes(f)) ||
+                    (r.kind === "cheques" &&
+                      !!r.id &&
+                      ![
+                        "status",
+                        "settlementAccount",
+                        "settlementDate",
+                        "bankMovement",
+                      ].includes(f)) ||
                     (f === "operationId" && !!chequeOrigin) ||
                     (!!r.v[f] &&
                       (f === "car" ||
@@ -1133,12 +1224,18 @@ function Editor({
                             ...d,
                             [f]: e.target.value,
                             ...(f === "category" && r.kind === "cheques"
-                              ? { status: "Por confirmar" }
+                              ? {
+                                  status:
+                                    e.target.value === "Propio"
+                                      ? "Emitido"
+                                      : "En cartera",
+                                  account: "",
+                                }
                               : f === "method"
                                 ? {
                                     account:
                                       e.target.value === "Efectivo"
-                                        ? "Caja"
+                                        ? defaultCash
                                         : "",
                                   }
                                 : {}),
@@ -1173,43 +1270,32 @@ function Editor({
                           </option>
                         ))}
                       </select>
-                    ) : f === "account" &&
-                      isCashSource &&
-                      method === "Efectivo" ? (
-                      <>
-                        <div className="lockedField">Caja</div>
-                        <input type="hidden" name={f} value="Caja" />
-                      </>
                     ) : ["account", "settlementAccount"].includes(f) ? (
                       <select
                         name={f}
-                        value={
-                          existingAccount(
-                            rows,
-                            draft[f],
-                            isCashSource && method === "Transferencia",
-                          ) || ""
-                        }
-                        onChange={(e) =>
-                          setDraft((d) => ({ ...d, [f]: e.target.value }))
-                        }
                         required={
-                          required(f) ||
-                          f === "settlementAccount" ||
-                          (r.kind === "cheques" &&
-                            draft.category === "Propio") ||
-                          (isCashSource && method === "Transferencia")
+                          required(f) || isCashSource || r.kind === "cheques"
+                        }
+                        value={draft[f] || ""}
+                        onChange={(e) =>
+                          setDraft({ ...draft, [f]: e.target.value })
                         }
                       >
                         <option value="">Seleccionar cuenta</option>
-                        {accountsList(
-                          rows,
-                          isCashSource && method === "Transferencia",
-                        ).map((a) => (
-                          <option key={a} value={a}>
-                            {a}
-                          </option>
-                        ))}
+                        {available
+                          .filter(
+                            (a) =>
+                              r.kind === "creditos" ||
+                              a.tipo ===
+                                (method === "Efectivo" && isCashSource
+                                  ? "caja"
+                                  : "banco"),
+                          )
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.nombre}
+                            </option>
+                          ))}
                       </select>
                     ) : text ? (
                       <textarea
@@ -1302,7 +1388,7 @@ function Editor({
                     onChange={(e) => {
                       setPaidMethod(e.target.value);
                       setPaidAccount(
-                        e.target.value === "Efectivo" ? "Caja" : "",
+                        e.target.value === "Efectivo" ? defaultCash : "",
                       );
                     }}
                   >
@@ -1332,22 +1418,24 @@ function Editor({
                 ) : (
                   <label>
                     Cuenta *
-                    {paidMethod === "Efectivo" ? (
-                      <div className="lockedField">Caja</div>
-                    ) : (
-                      <select
-                        required
-                        value={paidAccount}
-                        onChange={(e) => setPaidAccount(e.target.value)}
-                      >
-                        <option value="">Seleccionar cuenta bancaria</option>
-                        {accountsList(rows, true).map((a) => (
-                          <option key={a} value={a}>
-                            {a}
+                    <select
+                      required
+                      value={paidAccount}
+                      onChange={(e) => setPaidAccount(e.target.value)}
+                    >
+                      <option value="">Seleccionar cuenta</option>
+                      {available
+                        .filter(
+                          (a) =>
+                            a.tipo ===
+                            (paidMethod === "Efectivo" ? "caja" : "banco"),
+                        )
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.nombre}
                           </option>
                         ))}
-                      </select>
-                    )}
+                    </select>
                   </label>
                 )}
               </div>
@@ -1452,11 +1540,17 @@ function Editor({
                 {error}
               </p>
             )}
-            <div className="editorSubmit">
-              <button className="btn" disabled={busy}>
-                {busy ? "Guardando…" : "Guardar cambios"}
-              </button>
-            </div>
+            {!confirmed && (
+              <div className="editorSubmit">
+                <button className="btn" disabled={busy}>
+                  {busy
+                    ? "Guardando…"
+                    : expensePayment
+                      ? "Registrar pago de gasto"
+                      : "Guardar cambios"}
+                </button>
+              </div>
+            )}
           </form>
           {r.id && (
             <div className="history pad">

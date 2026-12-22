@@ -1,0 +1,248 @@
+import { test, expect } from "@playwright/test";
+import type { Store } from "../../app/business";
+import { book } from "../../src/modules/treasury/application/contracts";
+import { commercialUser } from "./commercial-user";
+
+async function setup(page: import("@playwright/test").Page) {
+  const { api, patente, hoy, run, email, password } =
+    await commercialUser(page);
+  const cash = await run("operar_caja", "cuenta", {
+    nombre: "Efectivo " + patente,
+    tipo: "caja",
+  });
+  const bank = await run("operar_caja", "cuenta", {
+    nombre: "Cuenta " + patente,
+    tipo: "banco",
+    banco: "Prueba",
+  });
+  const login = await page.request.post("/api/panel", {
+    data: { action: "login", email, key: password },
+  });
+  expect(login.status()).toBe(200);
+  const panel = async (): Promise<Store> => {
+    const r = await page.request.get("/api/panel");
+    expect(r.ok()).toBeTruthy();
+    return r.json();
+  };
+  const balance = async (id: string) =>
+    Number(
+      book
+        .parse((await api.rpc("listar_caja", {})).data)
+        .cuentas.find((c) => c.id === id)?.saldo,
+    );
+  const go = async (section: string) => {
+    await page.goto("/gestion#" + section);
+    await page.reload();
+    await expect(page.locator(".sideNav")).toBeVisible();
+  };
+  const dialog = page.getByRole("dialog");
+  const field = (name: string) => dialog.locator('[name="' + name + '"]');
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const open = async (section: string, id: string) => {
+    await go(section);
+    await page.getByPlaceholder("Buscar en esta sección").fill("#" + id);
+    await page.locator("button.record-entry").click();
+  };
+  const save = async (name = "Guardar cambios", status = 200) => {
+    const response = page.waitForResponse(
+      (r) => r.url().endsWith("/api/panel") && r.request().method() === "POST",
+      { timeout: 12000 },
+    );
+    await dialog.getByRole("button", { name, exact: true }).click();
+    const res = await response;
+    expect(res.status(), res.ok() ? "" : await res.text()).toBe(status);
+    return (await res.json()).row;
+  };
+  return {
+    api,
+    run,
+    patente,
+    hoy,
+    cash,
+    bank,
+    balance,
+    go,
+    open,
+    field,
+    button,
+    save,
+    panel,
+    dialog,
+  };
+}
+test("Gestión registra caja, gastos y taller sin duplicar saldos", async ({
+  page,
+}) => {
+  const {
+    run,
+    patente,
+    hoy,
+    cash,
+    balance,
+    go,
+    open,
+    field,
+    button,
+    save,
+    panel,
+    dialog,
+  } = await setup(page);
+  await test.step("Apertura única en la cuenta seleccionada", async () => {
+    await go("cuentas");
+    for (const expected of [200, 409]) {
+      await button("Saldo inicial o ajuste").click();
+      await dialog
+        .locator(".adjustmentAccount select")
+        .selectOption("existing:" + cash.id);
+      await field("category").selectOption({ label: "Saldo inicial" });
+      await field("operation").selectOption({ label: "Ingreso" });
+      await field("name").fill("Apertura de prueba");
+      await field("amount").fill("500000");
+      await save(undefined, expected);
+      expect(await balance(cash.id)).toBe(500000);
+    }
+  });
+  await test.step("Gasto pendiente, pagos parciales y rechazo de sobrepago", async () => {
+    await go("gastos");
+    await button("Nuevo gasto").click();
+    await field("category").selectOption({ label: "Fijo" });
+    await field("name").fill("Servicio " + patente);
+    await field("date").fill(hoy);
+    await field("amount").fill("1500");
+    await field("method").selectOption({ label: "Pendiente" });
+    const expense = await save();
+    expect(await balance(cash.id)).toBe(500000);
+    for (const [amount, status, left] of [
+      [500, 200, 1000],
+      [1001, 409, 1000],
+      [1000, 200, 0],
+    ]) {
+      await open("gastos", expense.id);
+      await field("amount").fill(String(amount));
+      await field("account").selectOption(cash.id);
+      await save("Registrar pago de gasto", status);
+      expect(await balance(cash.id)).toBe(498500 + left);
+      expect(
+        (await panel()).rows.find((r) => r.id === expense.id)?.v.outstanding,
+      ).toBe(left);
+    }
+  });
+  const car = await run("operar_stock", "ingresar", {
+    marca: "Ford",
+    modelo: "Focus",
+    patente,
+    fecha_ingreso: hoy,
+    tipo: "propio",
+  });
+  const shop = await run("guardar_persona", "crear", {
+    nombre: "Taller " + patente,
+    tipo: "humana",
+    roles: ["taller"],
+  });
+  await test.step("Dos arreglos y dos pagos parciales para el primero", async () => {
+    for (const amount of ["100000", "40000"]) {
+      await open("vehiculos", car.id);
+      await button("Nuevo arreglo").click();
+      await field("shop").selectOption(shop.id);
+      await field("name").fill("Reparación " + amount);
+      await field("date").fill(hoy);
+      await field("amount").fill(amount);
+      await save();
+    }
+    const works = (await panel()).rows.filter(
+      (r) => r.kind === "trabajos" && r.v.car === car.id,
+    );
+    expect(works.reduce((n, r) => n + Number(r.v.amount), 0)).toBe(140000);
+    const first = works.find((r) => r.v.amount === 100000)!;
+    for (const amount of ["30000", "20000"]) {
+      await open("trabajos", first.id);
+      await button("Registrar pago a taller").click();
+      await field("amount").fill(amount);
+      await field("account").selectOption(cash.id);
+      await save();
+    }
+    expect(await balance(cash.id)).toBe(448500);
+    await open("trabajos", first.id);
+    await expect(dialog.locator(".balance")).toContainText("50.000");
+  });
+});
+test("Gestión cobra con cheque y acredita una sola vez", async ({ page }) => {
+  const {
+    run,
+    patente,
+    hoy,
+    cash,
+    bank,
+    balance,
+    go,
+    open,
+    field,
+    button,
+    save,
+    panel,
+    dialog,
+  } = await setup(page);
+  const car = await run("operar_stock", "ingresar", {
+    marca: "Ford",
+    modelo: "Focus",
+    patente,
+    fecha_ingreso: hoy,
+    tipo: "propio",
+  });
+  await test.step("Cobro de cuota con cheque, depósito y conciliación", async () => {
+    await go("cheques");
+    await button("Nuevo cheque").click();
+    await field("category").selectOption("Tercero");
+    await field("name").fill(patente);
+    await field("amount").fill("2500");
+    await field("due").fill(hoy);
+    await field("bank").fill("Banco de prueba");
+    await field("issuer").fill("Librador de prueba");
+    const check = await save();
+    expect(check.v.status).toBe("En cartera");
+    const unit = await run("operar_stock", "disponible", car);
+    const sale = await run("operar_comercio", "venta", {
+      ingreso_id: car.id,
+      version: unit.version,
+      nuevo_comprador: "Cliente " + patente,
+      fecha: hoy,
+      precio_base: "5000",
+      cantidad_cuotas: 2,
+      primer_vencimiento: hoy,
+      anticipos: [],
+    });
+    const plan = (await panel()).rows.find(
+      (r) => r.kind === "planes" && r.v.sale === sale.id,
+    )!;
+    await open("clientes", String(plan.v.client));
+    await dialog
+      .locator(".relation.payment")
+      .filter({ hasText: "Cuota 1" })
+      .click();
+    await field("status").selectOption({ label: "Registrado" });
+    await field("date").fill(hoy);
+    await field("method").selectOption({ label: "Cheque" });
+    await field("check").selectOption(check.id);
+    await save();
+    expect(
+      (await panel()).rows.filter(
+        (r) =>
+          r.kind === "cuotas" &&
+          r.v.plan === plan.id &&
+          r.v.status === "Programado",
+      ),
+    ).toHaveLength(1);
+    await open("cheques", check.id);
+    await field("status").selectOption({ label: "Depositado" });
+    await save();
+    expect(await balance(bank.id)).toBe(0);
+    await open("cheques", check.id);
+    await field("status").selectOption({ label: "Cobrado" });
+    await field("settlementAccount").selectOption(bank.id);
+    await field("settlementDate").fill(hoy);
+    await save();
+    expect(await balance(bank.id)).toBe(2500);
+    expect(await balance(cash.id)).toBe(0);
+  });
+});

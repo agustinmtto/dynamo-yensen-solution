@@ -229,12 +229,7 @@ export async function POST(req: Request) {
       ].includes(d.kind ?? "")
     ) {
       const accounts = await activeAccounts(c);
-      const account = (name: unknown) =>
-        accounts.find((a) => a.nombre === name)?.id ??
-        (name === "Caja" &&
-        accounts.filter((a) => a.tipo === "caja").length === 1
-          ? accounts.find((a) => a.tipo === "caja")?.id
-          : undefined);
+      const account = (id: unknown) => accounts.find((a) => a.id === id)?.id;
       if (!d.action) {
         const fecha =
           optional(v.date) ??
@@ -242,14 +237,20 @@ export async function POST(req: Request) {
             timeZone: "America/Argentina/Buenos_Aires",
           }).format(new Date());
         const importe = amount(v.amount);
-        const method = d.paidNow ? d.paidMethod : v.method;
+        const method = d.paidNow
+          ? d.paidMethod
+          : d.kind === "creditos" && v.account
+            ? accounts.find((a) => a.id === v.account)?.tipo === "caja"
+              ? "Efectivo"
+              : "Transferencia"
+            : v.method;
         const medio = String(method ?? "Transferencia").toLowerCase();
         const pago = {
           medio,
           cuenta_id:
             medio === "cheque" || v.destination === "Titular"
               ? undefined
-              : account((d.paidNow ? d.paidAccount : v.account) || "Caja"),
+              : account(d.paidNow ? d.paidAccount : v.account),
           cheque_id: medio === "cheque" ? d.paidCheck || v.check : undefined,
         };
         if (d.kind === "cheques" && d.id && original?.kind === "cheques") {
@@ -299,7 +300,10 @@ export async function POST(req: Request) {
               "operar_comercio",
               args("conciliar", {
                 ...base,
-                cuenta_id: account(v.settlementAccount || v.account),
+                cuenta_id:
+                  previous.category === "Propio"
+                    ? accounts.find((a) => a.nombre === previous.account)?.id
+                    : account(v.settlementAccount),
                 fecha: v.settlementDate,
                 movimiento_id: optional(v.bankMovement),
               }),
@@ -352,6 +356,17 @@ export async function POST(req: Request) {
             }),
           );
         }
+        if (
+          d.kind === "gastos" &&
+          d.id &&
+          original?.kind === "gastos" &&
+          importe &&
+          medio !== "pendiente"
+        )
+          return c.rpc(
+            "operar_comercio",
+            args("pagar_gasto", { id: d.id, fecha, importe, ...pago }),
+          );
         if (d.kind === "movimientos" && !d.id && v.work)
           return c.rpc(
             "operar_comercio",
@@ -381,6 +396,12 @@ export async function POST(req: Request) {
                 importe,
                 ...pago,
                 destino: v.destination === "Titular" ? "titular" : "yensen",
+                imputacion:
+                  v.allocation === "Comisión"
+                    ? "comision"
+                    : v.allocation === "Fondos del titular"
+                      ? "titular"
+                      : "automatica",
               },
             ),
           );
@@ -535,7 +556,8 @@ export async function POST(req: Request) {
     );
   const updated = await read(client);
   if (!updated) return error("Actualizá el panel antes de continuar.");
-  const id = (result.data as { id: string }).id;
+  const id =
+    d.kind === "gastos" && d.id ? d.id : (result.data as { id: string }).id;
   if (!d.action && !updated.rows.some((x) => x.id === id))
     return error("Actualizá para consultar el movimiento.");
   return reply({

@@ -306,7 +306,11 @@ export const choices: Record<string, string[]> = {
   method: ["Efectivo", "Transferencia", "Cheque", "Pendiente"],
   destination: ["Yensen", "Titular"],
   allocation: ["Automática", "Comisión", "Fondos del titular"],
-  "cuentas.category": ["Saldo inicial", "Ajuste excepcional"],
+  "cuentas.category": [
+    "Saldo inicial",
+    "Ajuste excepcional",
+    "Movimiento bancario",
+  ],
   "gastos.category": ["Fijo", "Variable", "Inversión", "Comisión"],
 };
 
