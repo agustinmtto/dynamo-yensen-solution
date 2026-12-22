@@ -444,6 +444,10 @@ function Editor({
       x.v.car === r.id &&
       x.v.status !== "Por confirmar",
   );
+  const photoRequired =
+    draft.state === "Disponible" &&
+    r.v.state !== "Disponible" &&
+    !Number(r.v.photoCount);
   const inlineMandate =
     r.kind === "vehiculos" &&
     !r.id &&
@@ -878,17 +882,21 @@ function Editor({
                 <h3>Datos del cliente</h3>
               </div>
             )}
+            {r.kind === "vehiculos" && Number(r.v.photoCount) > 0 && (
+              <p>
+                Fotos guardadas en Publicaciones: {r.v.photoCount}.
+                {!r.v.photo && " La portada se verá cuando el anuncio esté visible."}
+              </p>
+            )}
             {r.kind === "vehiculos" &&
               (r.id && publicCar(r).photo ? (
                 <Gallery car={publicCar(r)} />
               ) : (
                 <label>
-                  Foto de publicación{" "}
-                  {draft.state === "Disponible" && r.v.state !== "Disponible" && (
-                    <span className="requiredMark">*</span>
-                  )}
+                  {Number(r.v.photoCount) > 0 ? "Agregar otra foto" : "Foto de publicación"}{" "}
+                  {photoRequired && <span className="requiredMark">*</span>}
                   <input
-                    required={draft.state === "Disponible" && r.v.state !== "Disponible"}
+                    required={photoRequired}
                     type="file"
                     name="photo"
                     accept="image/png,image/jpeg,image/webp"
