@@ -23,7 +23,12 @@ async function activeAccounts(client: Client) {
 async function read(client: Client) {
   const { data, error } = await client.rpc("panel");
   if (error || !data) return null;
-  const store = data as unknown as Store;
+  const { vinculos, ...store } = data as unknown as Store & {
+    vinculos: unknown;
+  };
+  const relations = z
+    .record(z.uuid(), z.record(z.string(), z.union([z.string(), z.number()])))
+    .parse(vinculos);
   const files = await client.rpc("archivos_panel");
   const meta = z
     .object({
@@ -38,6 +43,8 @@ async function read(client: Client) {
         .parse((await client.rpc("cheques_panel")).data)
     : {};
   for (const row of store.rows) {
+    if (row.kind === "cheques" || row.kind === "cuentas")
+      Object.assign(row.v, relations[row.id]);
     if (row.kind === "cheques") Object.assign(row.v, checks[row.id]);
     const photo = meta.data.fotos?.[row.id],
       pdf = meta.data.documentos?.[row.id];
@@ -207,6 +214,21 @@ export async function POST(req: Request) {
     x === "" || x == null ? undefined : String(x);
   const amount = (x: unknown) => (Number(x) > 0 ? String(x) : undefined);
   async function command(c: Client) {
+    if (
+      d.action === "reverse" &&
+      original?.kind === "cuentas" &&
+      original.v.reversible === 1 &&
+      typeof v.reason === "string" &&
+      v.reason.trim()
+    )
+      return c.rpc(
+        "operar_caja",
+        args("revertir", {
+          id: original.id,
+          fecha: v.date,
+          motivo: v.reason.trim(),
+        }),
+      );
     if (d.action === "reserve" && original)
       return c.rpc(
         "operar_stock",
@@ -302,7 +324,7 @@ export async function POST(req: Request) {
                 ...base,
                 cuenta_id:
                   previous.category === "Propio"
-                    ? accounts.find((a) => a.nombre === previous.account)?.id
+                    ? account(previous.accountId)
                     : account(v.settlementAccount),
                 fecha: v.settlementDate,
                 movimiento_id: optional(v.bankMovement),
@@ -552,7 +574,13 @@ export async function POST(req: Request) {
     return error(
       result.error.code === "42501"
         ? "Sin permiso para esta operación."
-        : "Revisá los datos, el estado y las cuentas de la operación.",
+        : result.error.message === "sobrepago"
+          ? "El importe supera el saldo pendiente."
+          : result.error.message === "apertura_tardia"
+            ? "La cuenta ya tiene actividad. No admite otro saldo inicial."
+            : result.error.message === "seleccionar_movimiento"
+              ? "Seleccioná el movimiento bancario coincidente."
+              : "Revisá los datos, el estado y las cuentas de la operación.",
     );
   const updated = await read(client);
   if (!updated) return error("Actualizá el panel antes de continuar.");

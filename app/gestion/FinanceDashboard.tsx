@@ -11,7 +11,14 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { amountLabel, byId, due, title, type Item } from "../business";
+import {
+  amountLabel,
+  byId,
+  due,
+  title,
+  type Item,
+  type PanelAccount,
+} from "../business";
 import { ReportTasks } from "./ReportTasks";
 import { CountUp } from "./CountUp";
 import { chequeType } from "../finance";
@@ -507,16 +514,18 @@ function Attention({
   );
 }
 export function FinanceDashboard({
+  accounts,
   rows,
   ledger,
   open,
 }: {
   rows: Item[];
   ledger: Item[];
+  accounts?: PanelAccount[];
   open: (row: Item) => void;
 }) {
   const [period, setPeriod] = useState<FinancePeriod>("month");
-  const data = financeDashboardData(rows, period, undefined, ledger);
+  const data = financeDashboardData(rows, period, undefined, ledger, accounts);
   return (
     <div className="dashboard finance-dashboard">
       <CurrentBalances data={data} />

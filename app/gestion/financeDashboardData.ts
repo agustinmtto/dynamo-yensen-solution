@@ -5,6 +5,7 @@ import {
   due,
   operationFor,
   type Item,
+  type PanelAccount,
 } from "../business";
 import {
   accountBalances,
@@ -222,6 +223,7 @@ export function financeDashboardData(
   selection: FinancePeriod,
   today = day(),
   ledger = cashRows(rows),
+  accounts?: PanelAccount[],
 ) {
   const monthCount =
     selection === "year"
@@ -309,7 +311,7 @@ export function financeDashboardData(
     .filter((s) => s.commission == null || s.pending > 0)
     .sort((a, b) => b.held - a.held || b.pending - a.pending);
 
-  const cash = accountBalances(rows, ledger);
+  const cash = accountBalances(rows, ledger, accounts);
   const held = roundMoney(
     pendingSettlements.reduce((sum, s) => sum + s.held, 0),
   );

@@ -112,3 +112,55 @@ test("El dinero disponible queda pendiente de confirmación cuando una comisión
   assert.equal(data.review, 1);
   assert.equal(data.accounts[0].net, 800);
 });
+
+test("Gestión agrupa por identificador, conserva cuentas vacías y separa apertura de ingresos", () => {
+  const accountRows = [
+    item("opening", "cuentas", {
+      account: "Salón",
+      accountId: "1",
+      category: "Saldo inicial",
+      operation: "Ingreso",
+      amount: 100.1,
+      date: "2026-12-01",
+    }),
+    item("debit", "cuentas", {
+      account: "Salón",
+      accountId: "1",
+      category: "Ajuste excepcional",
+      operation: "Egreso",
+      amount: 0.2,
+      date: "2026-12-01",
+    }),
+    item("deposit", "cuentas", {
+      account: "Salon",
+      accountId: "2",
+      category: "Movimiento bancario",
+      operation: "Ingreso",
+      amount: 20.3,
+      date: "2026-12-01",
+    }),
+  ];
+  const summary = financeSummary(accountRows, [
+    { id: "1", nombre: "Salón", tipo: "caja" },
+    { id: "2", nombre: "Salon", tipo: "banco" },
+    { id: "3", nombre: "Nueva", tipo: "caja" },
+  ]);
+  assert.equal(summary.net, 120.2);
+  const { accounts, unassigned } = cashAccountsData(summary);
+  assert.equal(unassigned.length, 0);
+  assert.deepEqual(
+    accounts.map((a) => [
+      a.name,
+      a.cash,
+      a.initial,
+      a.income,
+      a.expenses,
+      a.net,
+    ]),
+    [
+      ["Salón", true, 100.1, 0, 0.2, 99.9],
+      ["Salon", false, 0, 20.3, 0, 20.3],
+      ["Nueva", true, 0, 0, 0, 0],
+    ],
+  );
+});

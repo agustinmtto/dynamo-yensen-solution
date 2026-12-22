@@ -1,5 +1,11 @@
 import { clean } from "./model";
-import { operationFor, signedAmount, type Item, type Fields } from "./business";
+import {
+  operationFor,
+  signedAmount,
+  type Item,
+  type Fields,
+  type PanelAccount,
+} from "./business";
 
 export const chequeType = (value: unknown) =>
   value === "Tercero"
@@ -343,7 +349,25 @@ export function saleSettlement(sale: Item, rows: Item[]) {
       : 0,
   };
 }
-export function accountBalances(rows: Item[], ledger = cashRows(rows)) {
+function sumLedger(entries: Item[]) {
+  return (
+    entries.reduce((sum, x) => sum + Math.round(signedAmount(x) * 100), 0) / 100
+  );
+}
+export function accountBalances(
+  rows: Item[],
+  ledger = cashRows(rows),
+  accounts?: PanelAccount[],
+) {
+  if (accounts) {
+    const totals = accounts.map((a) => ({
+      id: a.id,
+      name: a.nombre,
+      type: a.tipo,
+      net: sumLedger(ledger.filter((x) => x.v.accountId === a.id)),
+    }));
+    return { accountTotals: totals, net: sumLedger(ledger) };
+  }
   const accountTotals = accountsList(rows).map((name) => ({
     name,
     net: roundMoney(
@@ -355,9 +379,9 @@ export function accountBalances(rows: Item[], ledger = cashRows(rows)) {
   const net = roundMoney(accountTotals.reduce((t, x) => t + x.net, 0));
   return { accountTotals, net };
 }
-export function financeSummary(rows: Item[]) {
+export function financeSummary(rows: Item[], accounts?: PanelAccount[]) {
   const ledger = cashRows(rows);
-  const { accountTotals, net } = accountBalances(rows, ledger);
+  const { accountTotals, net } = accountBalances(rows, ledger, accounts);
   const sales = rows
     .filter((x) => x.kind === "ventas")
     .map((x) => saleSettlement(x, rows));

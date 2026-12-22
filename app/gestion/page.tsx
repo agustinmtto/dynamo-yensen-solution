@@ -274,7 +274,16 @@ function chequeStates(r: Item, category: Fields[string]) {
     Depositado: ["Cobrado"],
     Entregado: ["Debitado"],
   };
-  return [status, ...(next[status] ?? [])];
+  return [
+    status,
+    ...(next[status] ?? []).filter((s) =>
+      s === "Anulado"
+        ? !r.v.assigned
+        : ["Cobrado", "Debitado"].includes(s)
+          ? !!r.v.assigned
+          : true,
+    ),
+  ];
 }
 function Editor({
   r,
@@ -308,9 +317,11 @@ function Editor({
   const defaultCash = cash.length === 1 ? cash[0].id : "";
   const expensePayment =
     r.kind === "gastos" && !!r.id && Number(r.v.outstanding) > 0;
+  const reverse = r.kind === "cuentas" && r.v.reversible === 1;
   const confirmed =
     !!r.id &&
-    (["cuentas", "trabajos", "movimientos"].includes(r.kind) ||
+    ((r.kind === "cheques" && chequeStates(r, r.v.category).length === 1) ||
+      ["cuentas", "trabajos", "movimientos"].includes(r.kind) ||
       (r.kind === "gastos" && !expensePayment) ||
       (["cuotas", "vencimientos"].includes(r.kind) &&
         r.v.status === "Registrado"));
@@ -342,7 +353,12 @@ function Editor({
         ? {
             entryType: "Propio",
             state: "En preparación",
-            status: r.kind === "mandatos" ? "Activo" : "Por confirmar",
+            status:
+              r.kind === "mandatos"
+                ? "Activo"
+                : r.kind === "cheques"
+                  ? chequeStates(r, r.v.category)[0]
+                  : "Por confirmar",
             ...(["gastos", "movimientos"].includes(r.kind)
               ? {
                   method: r.v.check ? "Cheque" : "Efectivo",
@@ -464,6 +480,15 @@ function Editor({
     fail("");
     wait(true);
     try {
+      if (reverse) {
+        const result = await request({
+          action: "reverse",
+          id: r.id,
+          v: { date: day(), reason: get("reason") },
+        });
+        save(result.row);
+        return;
+      }
       for (const k of fields(r.kind)) {
         const val = get(k);
         if (val && moneyFields.includes(k)) {
@@ -906,6 +931,7 @@ function Editor({
                 }
                 if (r.kind === "vehiculos" && f === "entryType") return null;
                 if (r.kind === "cheques") {
+                  if (f === "operationId" && !chequeOrigin) return null;
                   if (
                     ["bank", "received", "issuer"].includes(f) &&
                     draft.category !== "Tercero"
@@ -1192,6 +1218,24 @@ function Editor({
                           .filter(
                             (x) =>
                               x.kind === target &&
+                              (f !== "check" ||
+                                (!x.v.assigned &&
+                                  x.v.status ===
+                                    (r.kind === "cuotas"
+                                      ? "En cartera"
+                                      : "Emitido"))) &&
+                              (f !== "bankMovement" ||
+                                (x.v.category === "Movimiento bancario" &&
+                                  x.v.reversible === 1 &&
+                                  x.v.amount === r.v.amount &&
+                                  x.v.operation ===
+                                    (r.v.category === "Propio"
+                                      ? "Egreso"
+                                      : "Ingreso") &&
+                                  x.v.accountId ===
+                                    (r.v.category === "Propio"
+                                      ? r.v.accountId
+                                      : draft.settlementAccount))) &&
                               (!isPayment ||
                                 !["work", "charge"].includes(f) ||
                                 ((!currentShop || x.v.shop === currentShop) &&
@@ -1407,7 +1451,12 @@ function Editor({
                     >
                       <option value="">Seleccionar cheque</option>
                       {rows
-                        .filter((x) => x.kind === "cheques")
+                        .filter(
+                          (x) =>
+                            x.kind === "cheques" &&
+                            !x.v.assigned &&
+                            x.v.status === "Emitido",
+                        )
                         .map((x) => (
                           <option key={x.id} value={x.id}>
                             {title(x, index)}
@@ -1540,14 +1589,22 @@ function Editor({
                 {error}
               </p>
             )}
-            {!confirmed && (
+            {reverse && (
+              <label>
+                Motivo de reversión
+                <input required name="reason" maxLength={300} />
+              </label>
+            )}
+            {(!confirmed || reverse) && (
               <div className="editorSubmit">
                 <button className="btn" disabled={busy}>
                   {busy
                     ? "Guardando…"
-                    : expensePayment
-                      ? "Registrar pago de gasto"
-                      : "Guardar cambios"}
+                    : reverse
+                      ? "Revertir movimiento"
+                      : expensePayment
+                        ? "Registrar pago de gasto"
+                        : "Guardar cambios"}
                 </button>
               </div>
             )}
@@ -1910,7 +1967,7 @@ export default function Admin() {
     );
   const { rows } = store,
     index = byId(rows);
-  const finances = financeSummary(rows);
+  const finances = financeSummary(rows, store.accounts);
   const open = (r: Item) =>
       push((a) => [
         ...a,
@@ -2458,6 +2515,7 @@ export default function Admin() {
           {page === "resumen" && !q && <Dashboard rows={rows} open={open} />}
           {page === "finanzas" && (
             <FinanceDashboard
+              accounts={store.accounts}
               rows={rows}
               ledger={finances.ledger}
               open={open}

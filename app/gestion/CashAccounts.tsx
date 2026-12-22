@@ -94,9 +94,7 @@ function AccountList({
   const [showEmpty, setShowEmpty] = useState(false);
   const relevant = accounts.filter(
     (account) =>
-      clean(account.name) === "caja" ||
-      account.movements.length > 0 ||
-      account.name === selected,
+      account.cash || account.movements.length > 0 || account.name === selected,
   );
   const empty = accounts.filter((account) => !relevant.includes(account));
   const visible = showEmpty ? [...relevant, ...empty] : relevant;
@@ -116,7 +114,7 @@ function AccountList({
         <span />
       </div>
       {visible.map((account) => {
-        const Icon = clean(account.name) === "caja" ? Wallet : Landmark;
+        const Icon = account.cash ? Wallet : Landmark;
         const recorded = account.movements.length > 0;
         return (
           <button
@@ -265,11 +263,12 @@ export function CashAccounts({
   const data = cashAccountsData(summary);
   const index = byId(rows);
   const accountNames = new Map(
-    data.accounts.map((a) => [clean(a.name), a.name]),
+    data.accounts.map((a) => [a.id ?? clean(a.name), a.name]),
   );
   const accountFor = (record: Item) =>
-    accountNames.get(clean(String(record.v.account || ""))) ||
-    unassignedAccount;
+    accountNames.get(
+      String(record.v.accountId || clean(String(record.v.account || ""))),
+    ) || unassignedAccount;
   const selectedExists =
     selected === unassignedAccount
       ? data.unassigned.length > 0

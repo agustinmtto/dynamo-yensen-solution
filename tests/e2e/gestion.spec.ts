@@ -246,3 +246,92 @@ test("Gestión cobra con cheque y acredita una sola vez", async ({ page }) => {
     expect(await balance(cash.id)).toBe(0);
   });
 });
+test("Gestión debita un cheque propio contra un movimiento existente y revierte un ajuste", async ({
+  page,
+}) => {
+  const {
+    patente,
+    hoy,
+    bank,
+    cash,
+    balance,
+    go,
+    open,
+    field,
+    button,
+    save,
+    panel,
+    dialog,
+  } = await setup(page);
+  const move = async (category: string, account: string, name: string) => {
+    await go("cuentas");
+    await button("Saldo inicial o ajuste").click();
+    await dialog
+      .locator(".adjustmentAccount select")
+      .selectOption("existing:" + account);
+    await field("category").selectOption({ label: category });
+    await field("operation").selectOption({ label: "Egreso" });
+    await field("name").fill(name);
+    await field("amount").fill("1200");
+    return save();
+  };
+  await go("cheques");
+  await button("Nuevo cheque").click();
+  await field("category").selectOption("Propio");
+  await field("account").selectOption(bank.id);
+  await field("beneficiary").fill("Proveedor");
+  await field("name").fill(patente);
+  await field("amount").fill("1200");
+  await field("date").fill(hoy);
+  await field("due").fill(hoy);
+  const check = await save();
+  expect(check.v.status).toBe("Emitido");
+  await go("gastos");
+  await button("Nuevo gasto").click();
+  await field("category").selectOption("Variable");
+  await field("name").fill("Compra " + patente);
+  await field("date").fill(hoy);
+  await field("amount").fill("1200");
+  await field("method").selectOption("Cheque");
+  await field("check").selectOption(check.id);
+  const expense = await save();
+  expect(expense.v.outstanding).toBe(0);
+  await open("cheques", check.id);
+  await expect(field("status").locator("option[value=Anulado]")).toHaveCount(0);
+  await field("status").selectOption("Entregado");
+  await save();
+  expect(await balance(bank.id)).toBe(0);
+  const movement = await move(
+    "Movimiento bancario",
+    bank.id,
+    "Extracto " + patente,
+  );
+  expect(await balance(bank.id)).toBe(-1200);
+  await open("cheques", check.id);
+  await field("status").selectOption("Debitado");
+  await field("settlementDate").fill(hoy);
+  await save(undefined, 409);
+  await field("bankMovement").selectOption(movement.id);
+  const settled = await save();
+  expect(settled.v.status).toBe("Debitado");
+  expect(settled.v.bankMovement).toBe(movement.id);
+  expect(await balance(bank.id)).toBe(-1200);
+  expect(
+    (await panel()).rows.find((r) => r.id === movement.id)?.v.reversible,
+  ).toBe(0);
+  const adjustment = await move(
+    "Ajuste excepcional",
+    cash.id,
+    "Ajuste " + patente,
+  );
+  expect(await balance(cash.id)).toBe(-1200);
+  await go("cuentas");
+  await page.getByPlaceholder("Buscar movimiento").fill("#" + adjustment.id);
+  await page.locator(".cash-movement-row").click();
+  await field("reason").fill("Corrección de prueba");
+  await save("Revertir movimiento");
+  expect(await balance(cash.id)).toBe(0);
+  expect(
+    (await panel()).rows.find((r) => r.id === adjustment.id)?.v.reversible,
+  ).toBe(0);
+});

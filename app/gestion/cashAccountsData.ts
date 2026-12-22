@@ -31,11 +31,17 @@ export function cashMovementTotals(movements: Item[]) {
 }
 
 export function cashAccountsData(summary: CashSummary) {
-  const accounts = summary.accountTotals.map(({ name, net }) => {
-    const movements = summary.ledger.filter(
-      (r) => clean(String(r.v.account || "")) === clean(name),
+  const accounts = summary.accountTotals.map((account) => {
+    const { name, net } = account;
+    const id = "id" in account ? account.id : undefined;
+    const cash =
+      "type" in account ? account.type === "caja" : clean(name) === "caja";
+    const movements = summary.ledger.filter((r) =>
+      id
+        ? r.v.accountId === id
+        : clean(String(r.v.account || "")) === clean(name),
     );
-    return { name, net, movements, ...cashMovementTotals(movements) };
+    return { id, cash, name, net, movements, ...cashMovementTotals(movements) };
   });
   const assigned = new Set(
     accounts.flatMap((account) => account.movements.map((r) => r.id)),
