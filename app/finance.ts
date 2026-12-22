@@ -190,7 +190,7 @@ export function cashRows(rows: Item[]) {
       account = String(x.v.account || ""),
       operation = "",
       name = String(x.v.name || "");
-    if (x.v.destination === "Titular") continue;
+    if (x.v.libroReal || x.v.destination === "Titular") continue;
     const method = String(x.v.method || "");
     if (method === "Efectivo" && !account) account = "Caja";
     if (x.kind === "pagos" && ["Efectivo", "Transferencia"].includes(method)) {

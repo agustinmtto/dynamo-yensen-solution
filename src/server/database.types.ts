@@ -28,7 +28,12 @@ export type Database = {
         Returns: undefined;
       };
       catalogo: { Args: Record<PropertyKey, never>; Returns: Json };
+      confirmar_panel: {
+        Args: { accion: string; clave_peticion: string; datos: Json };
+        Returns: Json;
+      };
       contactos_stock: { Args: { buscar: string }; Returns: Json };
+      editar_contacto: { Args: { clave: string; datos: Json }; Returns: Json };
       editar_publicacion: {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
@@ -57,6 +62,7 @@ export type Database = {
         Args: { buscar: string; pagina: number; vista: string };
         Returns: Json;
       };
+      movimiento_panel: { Args: { clave: string; datos: Json }; Returns: Json };
       operar_caja: {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
@@ -69,10 +75,12 @@ export type Database = {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
       };
+      panel: { Args: Record<PropertyKey, never>; Returns: Json };
       suspender_usuario: {
         Args: { destino: string; motivo: string };
         Returns: undefined;
       };
+      unidad_panel: { Args: { clave: string; datos: Json }; Returns: Json };
       vincular_invitado: {
         Args: { identidad: string; nombre_usuario: string };
         Returns: string;

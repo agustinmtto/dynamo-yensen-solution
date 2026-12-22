@@ -144,4 +144,19 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
   await expect(
     page.getByRole("heading", { name: "Inicio y finanzas" }),
   ).toBeVisible();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/gestion#resumen");
+    await expect(page.locator(".sideNav")).toBeVisible();
+    for (const hash of ["stock", "finanzas", "ventas"]) {
+      await page.goto("/gestion#" + hash);
+      await expect(page.locator(".sideNav")).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    }
+    await page.getByRole("button", { name: "Registrar venta" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Forma de pago");
+    await page.goto("/informes");
+  }
 });

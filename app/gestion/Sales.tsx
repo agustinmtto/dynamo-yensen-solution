@@ -222,9 +222,12 @@ export function SaleWizard({ rows, close, complete, initialCar }: Props) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/gestion", {
+      const res = await fetch("/api/panel", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-peticion": crypto.randomUUID(),
+        },
         body: JSON.stringify({
           action: "sale",
           car,
@@ -819,9 +822,12 @@ export function SaleDetails({
     setLiquidBusy(true);
     setLiquidError("");
     try {
-      const res = await fetch("/api/gestion", {
+      const res = await fetch("/api/panel", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-peticion": crypto.randomUUID(),
+        },
         body: JSON.stringify({
           action: "settleMandate",
           sale: sale.id,

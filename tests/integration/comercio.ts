@@ -59,12 +59,11 @@ async function main() {
  create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',auth.uid())$$;
  insert into auth.users(id) values ('${actor}');
  insert into auth.sessions select id,id from auth.users;`);
+    sql(`create schema storage;
+      create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      create table storage.objects(bucket_id text,name text,owner_id text,metadata jsonb);
+      alter table storage.objects enable row level security;`);
     for (const file of readdirSync("supabase/migrations").sort()) {
-      if (
-        file.endsWith("_documentos_privados.sql") ||
-        file.endsWith("_publicaciones_portal.sql")
-      )
-        continue;
       // Los roles del clúster local ya están creados. No modificar las membresías.
       sql(
         readFileSync("supabase/migrations/" + file, "utf8")

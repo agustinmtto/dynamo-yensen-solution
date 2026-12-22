@@ -1,0 +1,445 @@
+import sharp from "sharp";
+import { z } from "zod";
+import { sessionClient } from "../../../src/server/supabase";
+import type { Json } from "../../../src/server/database.types";
+import type { Store, Fields } from "../../business";
+import { book } from "../../../src/modules/treasury/application/contracts";
+
+const reply = (data: unknown, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+const denied = () => reply({ error: "Ingresá al panel." }, 401);
+type Client = NonNullable<Awaited<ReturnType<typeof sessionClient>>>;
+async function read(client: Client) {
+  const { data, error } = await client.rpc("panel");
+  if (error || !data) return null;
+  const store = data as unknown as Store;
+  const images = new Map<string, string>();
+  if (store.rows.some((row) => row.kind === "vehiculos")) {
+    const entries = await client.rpc("listar_publicaciones", { pagina: 0 });
+    const photos = z
+      .object({
+        filas: z.array(
+          z.object({
+            ingreso_id: z.uuid(),
+            visible: z.boolean(),
+            fotos: z
+              .array(z.object({ baja: z.boolean(), id: z.uuid() }))
+              .nullable(),
+          }),
+        ),
+      })
+      .safeParse(entries.data);
+    if (photos.success)
+      for (const entry of photos.data.filas) {
+        const cover = entry.fotos?.find((f) => !f.baja);
+        if (cover && entry.visible)
+          images.set(entry.ingreso_id, "/api/catalogo/foto/" + cover.id);
+      }
+  }
+  for (const row of store.rows) {
+    const image = images.get(row.id);
+    if (image) row.v.photo = image;
+    if (
+      [
+        "pagos",
+        "cuotas",
+        "movimientos",
+        "creditos",
+        "gastos",
+        "cheques",
+      ].includes(row.kind)
+    )
+      row.v.libroReal = 1;
+    if (row.v.entryType === "Mandato") row.v.entryType = "Mandato de venta";
+    if (row.v.state === "Retirado") row.v.state = "Fuera de stock";
+    if (row.v.commissionType === "Monto fijo")
+      row.v.commissionType = "Importe fijo";
+  }
+  return store;
+}
+export async function GET(request: Request) {
+  const client = await sessionClient();
+  if (!client || !(await client.auth.getUser()).data.user) return denied();
+  if (new URL(request.url).searchParams.has("history")) return reply([]);
+  const data = await read(client);
+  return data ? reply(data) : denied();
+}
+const fields = z.record(z.string(), z.union([z.string(), z.number()]));
+const input = z.object({
+  action: z.string().optional(),
+  paidNow: z.boolean().optional(),
+  paidMethod: z.string().optional(),
+  paidAccount: z.string().optional(),
+  paidCheck: z.string().optional(),
+  agreementFile: z.string().optional(),
+  id: z.string().optional(),
+  rev: z.number().optional(),
+  kind: z.string().optional(),
+  v: fields.optional(),
+  mandate: fields.optional(),
+  car: z.uuid().optional(),
+  client: z.uuid().optional(),
+  customer: fields.optional(),
+  payments: fields.array().max(20).optional(),
+  price: z.number().positive().optional(),
+  date: z.string().optional(),
+  installments: z.number().optional(),
+  firstDue: z.string().optional(),
+  interestMode: z.string().optional(),
+  interestValue: z.number().optional(),
+  account: z.string().optional(),
+  amount: z.number().optional(),
+  sale: z.uuid().optional(),
+});
+export async function POST(req: Request) {
+  if (
+    !req.headers.get("content-type")?.startsWith("application/json") ||
+    req.headers.get("sec-fetch-site") === "cross-site" ||
+    Number(req.headers.get("content-length")) > 1800000
+  )
+    return reply({}, 403);
+  const client = await sessionClient(true);
+  if (!client) return denied();
+  const raw: unknown = await req.json().catch(() => null);
+  const login = z
+    .object({
+      action: z.literal("login"),
+      email: z.email(),
+      key: z.string().min(1),
+    })
+    .safeParse(raw);
+  if (login.success) {
+    const { error } = await client.auth.signInWithPassword({
+      email: login.data.email,
+      password: login.data.key,
+    });
+    return error
+      ? reply({ error: "Revisá el correo y la clave de acceso." }, 401)
+      : reply({});
+  }
+  if (!(await client.auth.getUser()).data.user) return denied();
+  const parsed = input.safeParse(raw);
+  if (!parsed.success) return reply({ error: "Revisá los datos." }, 400);
+  const d = parsed.data;
+  if (d.action === "logout") {
+    await client.auth.signOut({ scope: "local" });
+    return reply({});
+  }
+  const key = z.uuid().safeParse(req.headers.get("x-peticion"));
+  if (!key.success) return reply({ error: "Actualizá el panel." }, 400);
+  const clave_peticion = key.data;
+  const v = d.v ?? {},
+    m = d.mandate ?? {};
+  const args = (accion: string, datos: Json) => ({
+    accion,
+    datos,
+    clave_peticion,
+  });
+  const error = (message: string) => reply({ error: message }, 409);
+  if (d.agreementFile)
+    return error("La carga de archivos desde este formulario está pendiente.");
+  const current = await read(client);
+  if (!current) return denied();
+  let foto_id: string | undefined;
+  if (d.kind === "vehiculos" && v.photo) {
+    if (
+      typeof v.photo !== "string" ||
+      !v.photo.startsWith("data:image/webp;base64,")
+    )
+      return error("Formato de foto inválido.");
+    const image = await sharp(Buffer.from(v.photo.split(",")[1], "base64"), {
+      limitInputPixels: 16000000,
+    })
+      .webp()
+      .toBuffer()
+      .catch(() => null);
+    if (!image || image.length > 1200000)
+      return error("Revisá el tamaño de la imagen.");
+    foto_id = clave_peticion;
+    const upload = await client.storage
+      .from("anuncios")
+      .upload(foto_id + ".webp", image, {
+        upsert: false,
+        contentType: "image/webp",
+      });
+    if (upload.error && upload.error.message !== "The resource already exists")
+      return error("No se pudo subir la foto.");
+  }
+  const original = current.rows.find((r) => r.id === (d.car || d.id));
+  const optional = (x: unknown) =>
+    x === "" || x == null ? undefined : String(x);
+  const amount = (x: unknown) => (Number(x) > 0 ? String(x) : undefined);
+  async function command(c: Client) {
+    if (d.action === "reserve" && original)
+      return c.rpc(
+        "operar_stock",
+        args(original.v.state === "Reservado" ? "liberar" : "reservar", {
+          id: d.id,
+          version: d.rev,
+        }),
+      );
+    if (
+      d.action === "sale" ||
+      d.action === "settleMandate" ||
+      [
+        "gastos",
+        "creditos",
+        "trabajos",
+        "movimientos",
+        "cuotas",
+        "vencimientos",
+        "cheques",
+      ].includes(d.kind ?? "")
+    ) {
+      const accounts =
+        book.safeParse((await c.rpc("listar_caja", {})).data).data?.cuentas ??
+        [];
+      const account = (name: unknown) =>
+        accounts.find((a) => a.nombre === name)?.id ??
+        (name === "Caja" &&
+        accounts.filter((a) => a.tipo === "caja").length === 1
+          ? accounts.find((a) => a.tipo === "caja")?.id
+          : undefined);
+      if (!d.action) {
+        const fecha =
+          optional(v.date) ??
+          new Intl.DateTimeFormat("sv-SE", {
+            timeZone: "America/Argentina/Buenos_Aires",
+          }).format(new Date());
+        const importe = amount(v.amount);
+        const method = d.paidNow ? d.paidMethod : v.method;
+        const medio = String(method ?? "Transferencia").toLowerCase();
+        const pago = {
+          medio,
+          cuenta_id:
+            medio === "cheque" || v.destination === "Titular"
+              ? undefined
+              : account((d.paidNow ? d.paidAccount : v.account) || "Caja"),
+          cheque_id: medio === "cheque" ? d.paidCheck || v.check : undefined,
+        };
+        if (d.kind === "cheques" && !d.id)
+          return c.rpc(
+            "operar_caja",
+            args(v.category === "Propio" ? "propio" : "tercero", {
+              numero: v.name,
+              importe,
+              vencimiento: v.due,
+              emision: optional(v.date),
+              banco: v.bank,
+              librador: v.issuer,
+              cuenta_id: account(v.account),
+              beneficiario: v.beneficiary,
+              recibido_de: v.received,
+            }),
+          );
+        if (
+          ["gastos", "creditos", "trabajos"].includes(d.kind ?? "") &&
+          !d.id
+        ) {
+          const accion =
+            d.kind === "gastos"
+              ? "gasto"
+              : d.kind === "trabajos"
+                ? "trabajo"
+                : "credito";
+          const paid =
+            accion === "trabajo"
+              ? d.paidNow
+              : accion === "credito"
+                ? !!v.account
+                : !!method && method !== "Pendiente";
+          return c.rpc(
+            "confirmar_panel",
+            args(accion, {
+              concepto: v.name,
+              fecha,
+              importe,
+              id: v.car,
+              persona_id: v.shop,
+              categoria: v.category,
+              vencimiento: optional(v.due),
+              pago: paid ? pago : undefined,
+            }),
+          );
+        }
+        if (d.kind === "movimientos" && !d.id && v.work)
+          return c.rpc(
+            "operar_comercio",
+            args("pagar_trabajo", { id: v.work, fecha, importe, ...pago }),
+          );
+        if (
+          (d.kind === "cuotas" || d.kind === "vencimientos") &&
+          v.status === "Registrado" &&
+          (!original || original.v.status === "Programado")
+        ) {
+          const plan = d.kind === "cuotas",
+            cargo = String(v.operation).startsWith("Cargo");
+          return c.rpc(
+            "operar_comercio",
+            args(
+              cargo
+                ? plan
+                  ? "cargo_plan"
+                  : "cargo_credito"
+                : plan
+                  ? "cobro"
+                  : "pagar_credito",
+              {
+                id: plan ? v.plan : v.credit,
+                concepto: v.name || v.operation,
+                fecha,
+                importe,
+                ...pago,
+                destino: v.destination === "Titular" ? "titular" : "yensen",
+              },
+            ),
+          );
+        }
+        return null;
+      }
+      if (d.action === "settleMandate")
+        return c.rpc(
+          "operar_comercio",
+          args("liquidacion", {
+            id: d.sale,
+            importe: amount(d.amount),
+            fecha: d.date,
+            medio: d.account === "Caja" ? "efectivo" : "transferencia",
+            cuenta_id: account(d.account),
+          }),
+        );
+      const anticipos = (d.payments ?? []).map((p: Fields) => ({
+        medio:
+          p.method === "Vehículo recibido"
+            ? "permuta"
+            : String(p.method).toLowerCase(),
+        importe: amount(p.amount),
+        cuenta_id:
+          p.destination === "Titular" ||
+          !["Efectivo", "Transferencia"].includes(String(p.method))
+            ? undefined
+            : account(p.account),
+        destino: p.destination === "Titular" ? "titular" : "yensen",
+        imputacion:
+          p.allocation === "Comisión"
+            ? "comision"
+            : p.allocation === "Fondos del titular"
+              ? "titular"
+              : "automatica",
+        marca: p.brand,
+        modelo: p.model,
+        patente: p.plate,
+        referencia: p.reference || p.checkNumber,
+        numero: p.checkNumber,
+        librador: p.issuer,
+        banco: p.bank,
+        vencimiento: p.due,
+      }));
+      const financed =
+        Math.round((d.price ?? 0) * 100) >
+        anticipos.reduce((n, p) => n + Math.round(Number(p.importe) * 100), 0);
+      return c.rpc(
+        "confirmar_panel",
+        args("venta", {
+          ingreso_id: d.car,
+          version: original?.rev,
+          comprador_id: d.client,
+          nuevo_comprador: d.customer?.name,
+          telefono: d.customer?.phone,
+          localidad: d.customer?.city,
+          documento: optional(d.customer?.tax),
+          precio_base: amount(d.price),
+          fecha: d.date,
+          anticipos,
+          cantidad_cuotas: financed ? d.installments : undefined,
+          primer_vencimiento: financed ? d.firstDue : undefined,
+          modalidad_interes:
+            d.interestMode === "Porcentaje" ? "porcentual" : "fija",
+          valor_interes: String(d.interestValue ?? 0),
+        }),
+      );
+    }
+    if (d.kind === "cuentas" && !d.id)
+      return c.rpc("movimiento_panel", { clave: clave_peticion, datos: v });
+    if (d.kind === "vehiculos") {
+      if (v.state === "Fuera de stock" && original)
+        return c.rpc(
+          "operar_stock",
+          args("retirar", {
+            id: d.id,
+            version: d.rev,
+            motivo: "Fuera de stock",
+          }),
+        );
+      return c.rpc("unidad_panel", {
+        clave: clave_peticion,
+        datos: {
+          foto_id,
+          id: d.id || undefined,
+          version: d.rev,
+          marca: v.brand,
+          modelo: v.model,
+          anio: optional(v.year),
+          km: optional(v.km),
+          color: v.color,
+          patente: v.plate,
+          caja: v.gear,
+          combustible: v.fuel,
+          carroceria: v.body,
+          nota_interna: v.internal,
+          tipo: v.entryType === "Mandato de venta" ? "mandato" : "propio",
+          costo_ingreso: amount(v.opening),
+          estado_panel: v.state,
+          precio: amount(v.price),
+          mandato: m,
+          desde: m.date,
+          hasta: m.due,
+          precio_acordado: amount(m.agreedPrice),
+          tipo_comision:
+            m.commissionType === "Porcentaje" ? "porcentual" : "fija",
+          valor_comision: optional(m.commission),
+        },
+      });
+    }
+    if (d.kind === "clientes" || d.kind === "mecanicos") {
+      if (d.id)
+        return c.rpc("editar_contacto", {
+          clave: clave_peticion,
+          datos: { ...v, id: d.id, version: d.rev },
+        });
+      return c.rpc(
+        "guardar_persona",
+        args("crear", {
+          nombre: v.name,
+          telefono: v.phone,
+          localidad: v.city,
+          documento_fiscal: optional(v.tax),
+          tipo: "humana",
+          roles: [d.kind === "clientes" ? "cliente" : "taller"],
+        }),
+      );
+    }
+    return null;
+  }
+  const result = await command(client);
+  if (!result)
+    return error("Esta operación todavía no está conectada a Supabase.");
+  if (result.error)
+    return error(
+      result.error.code === "42501"
+        ? "Sin permiso para esta operación."
+        : "Revisá los datos, el estado y las cuentas de la operación.",
+    );
+  const updated = await read(client);
+  if (!updated) return error("Actualizá el panel antes de continuar.");
+  const id = (result.data as { id: string }).id;
+  if (!d.action && !updated.rows.some((x) => x.id === id))
+    return error("Actualizá para consultar el movimiento.");
+  return reply({
+    updates: updated.rows,
+    row: updated.rows.find((x) => x.id === (d.sale || id)),
+  });
+}
