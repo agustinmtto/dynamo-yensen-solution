@@ -1,3 +1,4 @@
+import { attachmentId } from "./attachment";
 import sharp from "sharp";
 import { z } from "zod";
 import { sessionClient } from "../../../src/server/supabase";
@@ -148,7 +149,8 @@ export async function POST(req: Request) {
       ? reply({ error: "Revisá el correo y la clave de acceso." }, 401)
       : reply({});
   }
-  if (!(await client.auth.getUser()).data.user) return denied();
+  const user = (await client.auth.getUser()).data.user;
+  if (!user) return denied();
   const parsed = input.safeParse(raw);
   if (!parsed.success) return reply({ error: "Revisá los datos." }, 400);
   const d = parsed.data;
@@ -167,6 +169,8 @@ export async function POST(req: Request) {
     clave_peticion,
   });
   const error = (message: string) => reply({ error: message }, 409);
+  const current = await read(client);
+  if (!current) return denied();
   if (d.kind === "vehiculos") {
     if (v.entryType !== undefined && !["Propio", "Mandato de venta"].includes(String(v.entryType)))
       return error("Revisá el tipo de ingreso.");
@@ -179,7 +183,17 @@ export async function POST(req: Request) {
       return error("Revisá el mandato en su propia ficha.");
   }
   let tamano_pdf: number | undefined;
+  let pdf_id: string | undefined;
+  if (d.kind === "mandatos" && d.id) {
+    if (Object.keys(v).some((name) => !["agreement", "phone", "holderRev"].includes(name)))
+      return error("El titular y las condiciones originales se conservan. Revisá la ficha.");
+    if (!d.agreementFile && !("agreement" in v || "phone" in v))
+      return error("No hay cambios para guardar.");
+  }
   if (d.agreementFile) {
+    if (!((d.kind === "mandatos" && d.id) ||
+        (d.kind === "vehiculos" && !d.id && v.entryType === "Mandato de venta")))
+      return error("Adjuntá el PDF en la ficha de un mandato.");
     if (
       !/^data:application\/pdf;base64,[a-zA-Z0-9+/]+=*$/.test(d.agreementFile)
     )
@@ -192,17 +206,18 @@ export async function POST(req: Request) {
     )
       return error("Revisá el PDF del acuerdo. El máximo es 700 KB.");
     tamano_pdf = pdf.length;
+    pdf_id = attachmentId(user.id, clave_peticion, pdf);
     const upload = await client.storage
       .from("mandatos")
-      .upload(clave_peticion + "/" + clave_peticion + ".pdf", pdf, {
+      .upload(pdf_id + "/" + pdf_id + ".pdf", pdf, {
         contentType: "application/pdf",
         upsert: false,
       });
-    if (upload.error)
-      return error("No se pudo subir el acuerdo. Revisá tus permisos.");
+    // Una colisión no confirma el guardado. La RPC verifica el objeto,
+    // propietario, tamaño, tipo y clave antes de vincularlo.
+    if (upload.error && upload.error.statusCode !== "409" && upload.error.status !== 409)
+      return reply({ error: "No se pudo subir el acuerdo." }, 503);
   }
-  const current = await read(client);
-  if (!current) return denied();
   let foto_id: string | undefined;
   if (d.kind === "vehiculos" && v.photo) {
     if (
@@ -218,15 +233,15 @@ export async function POST(req: Request) {
       .catch(() => null);
     if (!image || image.length > 1200000)
       return error("Revisá el tamaño de la imagen.");
-    foto_id = clave_peticion;
+    foto_id = attachmentId(user.id, clave_peticion, image);
     const upload = await client.storage
       .from("anuncios")
       .upload(foto_id + ".webp", image, {
         upsert: false,
         contentType: "image/webp",
       });
-    if (upload.error && upload.error.message !== "The resource already exists")
-      return error("No se pudo subir la foto.");
+    if (upload.error && upload.error.statusCode !== "409" && upload.error.status !== 409)
+      return reply({ error: "No se pudo subir la foto." }, 503);
   }
   const original = current.rows.find((r) => r.id === (d.car || d.id));
   const optional = (x: unknown) =>
@@ -544,10 +559,18 @@ export async function POST(req: Request) {
     }
     if (d.kind === "cuentas" && !d.id)
       return c.rpc("movimiento_panel", { clave: clave_peticion, datos: v });
-    if (d.kind === "mandatos" && d.id && tamano_pdf)
+    if (d.kind === "mandatos" && d.id)
       return c.rpc("acuerdo_panel", {
         clave: clave_peticion,
-        datos: { mandato_id: d.id, version: d.rev, tamano_pdf },
+        datos: {
+          mandato_id: d.id,
+          version: d.rev,
+          version_titular: v.holderRev,
+          telefono: v.phone,
+          referencia: v.agreement,
+          tamano_pdf,
+          pdf_id,
+        },
       });
     if (d.kind === "vehiculos") {
       if (v.state === "Fuera de stock" && original)
@@ -556,13 +579,14 @@ export async function POST(req: Request) {
           args("retirar", {
             id: d.id,
             version: d.rev,
-            motivo: "Fuera de stock",
+            motivo: v.withdrawalReason,
           }),
         );
       return c.rpc(tamano_pdf ? "acuerdo_panel" : "unidad_panel", {
         clave: clave_peticion,
         datos: {
           tamano_pdf,
+          pdf_id,
           foto_id,
           id: d.id || undefined,
           version: d.rev,
@@ -607,6 +631,7 @@ export async function POST(req: Request) {
         args("crear", {
           nombre: v.name,
           telefono: v.phone,
+          notas: v.note,
           localidad: v.city,
           documento_fiscal: optional(v.tax),
           tipo: "humana",
@@ -651,6 +676,7 @@ export async function POST(req: Request) {
     return error("Actualizá para consultar el movimiento.");
   return reply({
     updates: updated.rows,
-    row: updated.rows.find((x) => x.id === (d.sale || id)),
+    row: updated.rows.find((x) => x.id === (d.sale || id) &&
+      (!(d.kind === "clientes" || d.kind === "mecanicos") || x.kind === d.kind)) ,
   });
 }

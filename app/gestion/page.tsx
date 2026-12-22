@@ -303,7 +303,7 @@ const getCaption = (kind: string) =>
         : kind === "creditos"
           ? "Saldo pendiente del crédito"
           : "Saldo según movimientos";
-type History = { time: string; previous: Item | null; current: Item };
+type History = { time: string; author: string; reason: string | null; previous: Item | null; current: Item };
 function chequeStates(r: Item, category: Fields[string]) {
   if (!r.id) return [category === "Propio" ? "Emitido" : "En cartera"];
   const status = String(r.v.status);
@@ -374,6 +374,7 @@ function Editor({
       (r.kind === "cheques" && chequeStates(r, r.v.category).length === 1) ||
       ["cuentas", "trabajos", "movimientos"].includes(r.kind) ||
       (r.kind === "gastos" && !expensePayment) ||
+      (r.kind === "mandatos" && r.v.status !== "Activo") ||
       (["cuotas", "vencimientos"].includes(r.kind) &&
         r.v.status === "Registrado"));
   const [paidMethod, setPaidMethod] = useState("Efectivo"),
@@ -383,7 +384,8 @@ function Editor({
     [paidNow, setPaidNow] = useState(false);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
-    [history, setHistory] = useState<History[]>([]),
+    [history, setHistory] = useState<History[] | null>(null),
+    [historyError, setHistoryError] = useState(false),
     [selected, select] = useState<Fields>({}),
     [adding, add] = useState(""),
     [addingAccount, setAddingAccount] = useState(false),
@@ -465,7 +467,7 @@ function Editor({
         (["cuotas", "vencimientos"].includes(r.kind) &&
           ["date", "due", "amount"].includes(f) &&
           draft.status !== r.v.status) ||
-        (r.kind === "mandatos" && draft.status !== "Por confirmar") ||
+        (r.kind === "mandatos" && !r.id && draft.status !== "Por confirmar") ||
         (r.kind === "trabajos" && billHistorical)));
   const isWork = r.kind === "trabajos";
   const workBalance =
@@ -517,13 +519,19 @@ function Editor({
         } as Record<string, string>
       )[r.kind],
   );
+  const canReadHistory = has("auditoria.ver") && ["vehiculos", "mandatos", "clientes", "mecanicos", "cheques"].includes(r.kind);
   useEffect(() => {
-    if (!r.id || r.kind === "vehiculos") return;
-    fetch(api + "?history=" + encodeURIComponent(r.id), { cache: "no-store" })
-      .then((a) => (a.ok ? a.json() : []))
+    if (!r.id || !canReadHistory) return;
+    const controller = new AbortController();
+    fetch(api + "?history=" + encodeURIComponent(r.id), { cache: "no-store", signal:controller.signal })
+      .then((a) => {
+        if (!a.ok) throw Error();
+        return a.json();
+      })
       .then(setHistory)
-      .catch(() => fail("No se pudo leer el historial."));
-  }, [r.id, r.kind]);
+      .catch(() => { if (!controller.signal.aborted) setHistoryError(true); });
+    return () => controller.abort();
+  }, [r.id, canReadHistory]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget,
@@ -543,6 +551,17 @@ function Editor({
       }
       for (const k of fields(r.kind)) {
         const val = get(k);
+        if (r.id && r.kind === "mandatos") {
+          if (["agreement", "phone"].includes(k) && String(r.v[k] ?? "") !== val) {
+            v[k] = val;
+            if (k === "phone") v.holderRev = r.v.holderRev;
+          }
+          continue;
+        }
+        if (r.id && ["clientes", "mecanicos"].includes(r.kind) && ["phone", "city", "tax", "note"].includes(k)) {
+          if (String(r.v[k] ?? "") !== val) v[k] = val;
+          continue;
+        }
         if (val && moneyFields.includes(k)) {
           const n = readMoney(val);
           if (!Number.isFinite(n))
@@ -602,6 +621,8 @@ function Editor({
         }
       }
 
+      if (r.kind === "vehiculos" && v.state === "Fuera de stock")
+        v.withdrawalReason = get("withdrawalReason");
       const attachment = new FormData(form).get("agreementFile") as File | null;
       let agreementFile: string | undefined;
       if (attachment?.size) {
@@ -645,7 +666,7 @@ function Editor({
       <button
         type="button"
         className="relation"
-        key={x.id}
+        key={x.kind + "-" + x.id}
         onClick={() => open(x)}
       >
         <span>
@@ -1081,6 +1102,7 @@ function Editor({
                 if (
                   f === "note" &&
                   [
+                    "mandatos",
                     "trabajos",
                     "gastos",
                     "cuentas",
@@ -1159,6 +1181,8 @@ function Editor({
                         : opts0,
                   target = links[f],
                   locked =
+                    (r.kind === "mandatos" && !!r.id &&
+                      !(f === "agreement" || (f === "phone" && has("personas.editar")))) ||
                     (r.kind === "vehiculos" &&
                       ((f === "opening" && !!r.id) ||
                         (f === "state" && r.v.state === "Reservado") ||
@@ -1225,6 +1249,7 @@ function Editor({
                           {(target || f === "operationId") &&
                           index.get(String(val))
                             ? title(index.get(String(val))!, index)
+                            : f === "commission" && r.v.commissionType === "Porcentaje" ? String(val) + " %"
                             : moneyFields.includes(f)
                               ? val === 0 ? "$ 0" : amountLabel(val, "$")
                               : String(val)}
@@ -1584,7 +1609,7 @@ function Editor({
                       <label
                         key={f}
                         className={
-                          ["name", "agreement", "note"].includes(f)
+                          ["name", "agreement"].includes(f)
                             ? "full"
                             : ""
                         }
@@ -1604,8 +1629,6 @@ function Editor({
                               <option key={o}>{o}</option>
                             ))}
                           </select>
-                        ) : f === "note" ? (
-                          <textarea name={"mandate_" + f} />
                         ) : (
                           <input
                             name={"mandate_" + f}
@@ -1632,14 +1655,24 @@ function Editor({
               </section>
             )}
 
-            {(inlineMandate || r.kind === "mandatos") && (
+            {r.id && r.kind === "vehiculos" && draft.state === "Fuera de stock" && r.v.state !== draft.state && (
+              <label>
+                Motivo del retiro *
+                <input required name="withdrawalReason" maxLength={300} />
+                <small>El retiro cierra el ingreso y el mandato si corresponde.</small>
+              </label>
+            )}
+            {r.id && r.kind === "mandatos" && (
+              <p>Las condiciones originales se conservan. Para corregir la identidad del titular, revisá Personas.</p>
+            )}
+            {(inlineMandate || r.kind === "mandatos") && has("mandatos.ver_documentos") && (
               <label>
                 Copia del acuerdo (PDF, opcional)
-                <input
+                {!confirmed && <input
                   type="file"
                   name="agreementFile"
                   accept="application/pdf"
-                />
+                />}
                 {typeof r.v.agreementFile === "string" && (
                   <a href={r.v.agreementFile} download="Acuerdo Yensen.pdf">
                     Descargar acuerdo guardado
@@ -1872,12 +1905,15 @@ function Editor({
                 </div>
               )}
 
-              {r.id && r.kind !== "vehiculos" && (
+              {r.id && canReadHistory && (
                 <details>
-                  <summary>Cambios guardados · {history.length}</summary>
-                  {history.map((h, i) => (
+                  <summary>Cambios guardados · {historyError ? "No disponible" : history?.length ?? "Cargando…"}</summary>
+                  {historyError && <p role="alert">No se pudo leer el historial.</p>}
+                  {history?.length === 0 && <p>Sin cambios registrados.</p>}
+                  {history?.map((h, i) => (
                     <div className="change" key={h.time + i}>
-                      <b>{new Date(h.time).toLocaleString("es-AR")}</b>
+                      <b>{new Date(h.time).toLocaleString("es-AR", {timeZone:"America/Argentina/Buenos_Aires"})} · {h.author}</b>
+                      {h.reason && <p>Motivo · {h.reason}</p>}
                       {Object.keys({ ...h.previous?.v, ...h.current.v })
                         .filter(
                           (k) =>
@@ -2084,7 +2120,7 @@ export default function Admin() {
             rows: [
               ...updates,
               ...current.rows.filter(
-                (x) => !updates.some((u) => u.id === x.id),
+                (x) => !updates.some((u) => u.id === x.id && u.kind === x.kind),
               ),
             ],
           }
@@ -2182,7 +2218,7 @@ export default function Admin() {
   );
   function row(r: Item) {
     const { v, kind } = r;
-    const account = accounts.get(r.id);
+    const account = kind === "clientes" ? accounts.get(r.id) : undefined;
     const subtotal = account?.plans.length ? account.net : balance(r, rows);
     const amount =
       kind === "vehiculos"
@@ -2242,7 +2278,7 @@ export default function Admin() {
             ? "Pendiente"
             : v.status || v.state;
     const entry = (
-      <button key={r.id} className="entry record-entry" onClick={() => open(r)}>
+      <button key={kind + "-" + r.id} className="entry record-entry" onClick={() => open(r)}>
         {kind === "vehiculos" && <Photo car={publicCar(r)} />}
         {kind === "mandatos" &&
           (index.get(String(v.car)) ? (
@@ -2406,7 +2442,7 @@ export default function Admin() {
           : "";
   const pendingTop = stack[stack.length - 1];
   const top = pendingTop?.id
-    ? index.get(pendingTop.id) || pendingTop
+    ? rows.find((x) => x.id === pendingTop.id && x.kind === pendingTop.kind) || pendingTop
     : pendingTop;
   return (
     <main className="admin">
@@ -2778,7 +2814,7 @@ export default function Admin() {
       )}
       {top && top.kind !== "ventas" && (
         <Editor
-          key={stack.length + "-" + top.id + "-" + top.rev}
+          key={stack.length + "-" + top.kind + "-" + top.id + "-" + top.rev}
           r={top}
           store={store}
           close={pop}

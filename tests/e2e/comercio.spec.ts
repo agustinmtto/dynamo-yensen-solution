@@ -142,6 +142,48 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     await (await page.request.get(agreement.v.agreementFile)).body(),
   ).toEqual(pdf);
   expect((await request.get(agreement.v.agreementFile)).status()).toBe(401);
+  await test.step("Reintento de acuerdo, reemplazo y consulta del anterior", async () => {
+    const secondPdf = Buffer.from("%PDF-1.4\n% segunda copia\n%%EOF");
+    const attempt = {
+      headers: { "x-peticion": randomUUID() },
+      data: {
+        id: agreement.id,
+        kind: "mandatos",
+        rev: agreement.rev,
+        v: {
+          agreement: "Contrato actualizado",
+          phone: "1111111112",
+          holderRev: agreement.v.holderRev,
+        },
+        agreementFile:
+          "data:application/pdf;base64," + secondPdf.toString("base64"),
+      },
+    };
+    const invalid = await page.request.post("/api/panel", {
+      ...attempt,
+      data: {
+        ...attempt.data,
+        agreementFile: "data:application/pdf;base64,QUJD",
+      },
+    });
+    expect(invalid.status()).toBe(409);
+    const replacement = await page.request.post("/api/panel", attempt);
+    expect(replacement.status(), await replacement.text()).toBe(200);
+    const retry = await page.request.post("/api/panel", attempt);
+    expect(retry.status(), await retry.text()).toBe(200);
+    const saved = (await retry.json()).row;
+    expect(saved.rev).toBe(agreement.rev + 1);
+    expect(saved.v.phone).toBe("1111111112");
+    expect(saved.v.agreement).toBe("Contrato actualizado");
+    expect(saved.v.agreementFile).not.toBe(agreement.v.agreementFile);
+    expect(
+      await (await page.request.get(saved.v.agreementFile)).body(),
+    ).toEqual(secondPdf);
+    expect(
+      await (await page.request.get(agreement.v.agreementFile)).body(),
+    ).toEqual(pdf);
+    expect((await request.get(saved.v.agreementFile)).status()).toBe(401);
+  });
   const history = await page.request.get("/api/panel?history=" + row.id);
   expect((await history.json()).length).toBeGreaterThan(0);
   for (const width of [1280, 390]) {

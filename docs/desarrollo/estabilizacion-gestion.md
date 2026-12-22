@@ -253,3 +253,7 @@ QA-01 reproducida localmente y en Actions 51160161275. El texto excluye atributo
 ### C1 · Inventario y publicación
 
 C0 cerrado en [5b87f5a, CI completa](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51193406807). C1 implementa INV-01/02/03 y PUB-01/02, conecta la descripción pública antes ignorada (PUB-03 P1) y adelanta MAN-01 para el alta. [Matriz y límites](campos-stock.md). En copia aislada pasaron check, 53/53 y build. Falta verificar Playwright en CI. Sigue C2, edición de mandato y recuperación de adjuntos.
+
+### C2 · Mandatos, personas e historial
+
+[C1 4c36f8e en curso](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194406995). C2 implementa MAN-02, ARC-01, PER-01 y TRA-01. [Matriz, validaciones y recuperación](campos-mandatos.md). Reproducida mezcla de relaciones entre taller y cliente con igual UUID. Check, 56/56 y build en copia aislada tras corregirla. Se suman escenarios de navegador para CI. ARC-02 P1 abierto, una foto vinculada deja de verse al reservar. Sigue C3, crédito, Agenda y detalle comercial.

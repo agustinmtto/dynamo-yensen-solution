@@ -77,6 +77,7 @@ export const labels: Record<string, string> = {
   saleDate: "Fecha de venta",
   salePrice: "Precio final (ARS)",
   agreement: "Acuerdo (referencia)",
+  attachment: "Documento del mandato",
   version: "Versión",
   year: "Año",
   yearText: "Año indicado",
@@ -449,9 +450,12 @@ export function amountLabel(n: unknown, unit = "") {
     : "Sin importe";
 }
 export function related(r: Item, rows: Item[]) {
-  const ids = new Set(
-    [...Object.keys(links).map((k) => r.v[k]), r.v.operationId].filter(Boolean),
-  );
+  const pointsTo = (from: Item, target: Item) =>
+    from.v.operationId === target.id ||
+    Object.keys(links).some((key) =>
+      from.v[key] === target.id &&
+      (!["clientes", "mecanicos"].includes(target.kind) || links[key] === target.kind),
+    );
   const children = new Set(
     rows
       .filter(
@@ -464,11 +468,9 @@ export function related(r: Item, rows: Item[]) {
     (x) =>
       x.id !== r.id &&
       x.kind !== "controles" &&
-      (ids.has(x.id) ||
-        x.v.operationId === r.id ||
-        Object.keys(links).some(
-          (k) => x.v[k] === r.id || children.has(String(x.v[k])),
-        )),
+      (pointsTo(r, x) ||
+        pointsTo(x, r) ||
+        (children.size > 0 && Object.keys(links).some((k) => children.has(String(x.v[k]))))),
   );
 }
 export function due(r: Item) {
