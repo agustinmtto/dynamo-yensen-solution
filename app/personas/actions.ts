@@ -36,12 +36,14 @@ export async function save(form: FormData) {
   });
   const status = !error
     ? "guardado"
-    : error.code === "42501"
-      ? "permiso"
-      : error.code === "23505"
-        ? "duplicado"
-        : error.message === "conflicto"
-          ? "conflicto"
-          : "error";
+    : error.message === "persona_comprometida"
+      ? "compromiso"
+      : error.code === "42501"
+        ? "permiso"
+        : error.code === "23505"
+          ? "duplicado"
+          : error.message === "conflicto"
+            ? "conflicto"
+            : "error";
   redirect("/personas?estado=" + status);
 }

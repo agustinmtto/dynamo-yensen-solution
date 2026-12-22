@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { inventoryFlow } from "./inventory";
 
 process.loadEnvFile(".env.local");
 const url = "http://127.0.0.1:54321";
@@ -132,7 +133,7 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
     await login(page, email, pass);
     return page;
   }
-  const reader = await operator("Lectura", ["personas.ver"]);
+  const reader = await operator("Lectura", ["personas.ver", "stock.ver"]);
   const reviewer = await operator("Revisión", [
     "personas.ver",
     "personas.editar",
@@ -170,6 +171,7 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
   await expect(p.getByText("Equipo y permisos")).toHaveCount(0);
   await p.getByText("+ Nueva persona").click();
   await p.getByLabel("Nombre o razón social").fill("Ficha sintética");
+  await p.getByLabel("titular", { exact: true }).check();
   await button(p, "Guardar ficha").click();
   await expect(
     p.getByRole("heading", { name: "Ficha sintética" }),
@@ -195,6 +197,7 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
   await reviewer.getByText("Últimos cambios").click();
   await expect(reviewer.getByText(/Operador de prueba · baja/)).toBeVisible();
   await expect(reviewer.getByText(/Revisión · restaurar/)).toBeVisible();
+  await inventoryFlow(admin, reader, management);
   await reader.close();
   await reviewer.close();
   await button(p, "Cerrar sesión").click();

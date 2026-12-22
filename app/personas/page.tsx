@@ -10,6 +10,8 @@ import s from "./people.module.css";
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
 const messages: Record<string, string> = {
+  compromiso:
+    "Antes de la baja, cerrá el mandato o liberá la reserva de esta persona.",
   correo:
     "Si la cuenta existe, recibirás un correo con un enlace de recuperación.",
   clave: "Contraseña guardada. Ingresá con tu nueva contraseña.",
@@ -161,6 +163,9 @@ async function Content({ trash, page }: { trash: boolean; page: number }) {
   const bar = (
     <nav>
       <a href="/personas">Personas activas</a>
+      {(!rows.success || rows.data.permisos.includes("stock.ver")) && (
+        <a href="/stock">Vehículos</a>
+      )}
       {admin && <a href="/personas/equipo">Equipo y permisos</a>}
       <form action={logout}>
         <button>Cerrar sesión</button>
