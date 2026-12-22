@@ -4,9 +4,9 @@ La ruta [Personas](http://127.0.0.1:3120/personas) utiliza Auth y el esquema `ap
 
 ## Instalación
 
-1. Ejecutar Docker Desktop en modo Linux, `npm ci` y `npx supabase start` desde la raíz. Usar la CLI fijada en el proyecto. Para una instalación mínima sin Studio, usar `npx supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor`.
+1. Ejecutar Docker Desktop en modo Linux, `npm ci` y `npx supabase start` desde la raíz. Usar la CLI fijada en el proyecto. Para una instalación mínima sin Studio, usar `npx supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor`.
 2. En una base local existente, comprobar el destino y ejecutar `npx supabase migration up`. Las migraciones crean los esquemas, el rol interno y siete permisos. El primer arranque no crea empleados, personas ni contraseñas.
-3. Si falta `.env.local`, copiar `.env.example`. Obtener URL y clave publicable con `npx supabase status` y completar `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`. No usar la clave secreta o service role en Next.js.
+3. Si falta `.env.local`, copiar `.env.example`. Obtener los valores locales con `npx supabase status` y completar `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`. La última clave solo se usa en el servidor para administración de Auth y en el entorno de pruebas. Nunca agregarle el prefijo `NEXT_PUBLIC_` ni versionarla.
 4. Ejecutar `npm run dev` y abrir `/personas`. La aplicación requiere una cuenta habilitada. Una conexión faltante o fallida nunca activa SQLite en esta ruta.
 
 ## Primer administrador y equipo
@@ -19,25 +19,23 @@ En el editor SQL administrativo sustituir el UUID y nombre por los de esa identi
 select privado.alta_usuario('<uuid de Auth>'::uuid, 'Responsable inicial');
 ```
 
-Para cada empleado posterior, repetir el alta con su propia identidad. Guardar el UUID interno devuelto. Desde una sesión de administrador autenticada, llamar mediante el SDK a `api.asignar_permiso` con `destino` (UUID interno), `codigo_permiso` y `conceder`. Ejemplo de uso con el cliente autenticado de Gestión.
+## Operación del equipo
 
-```ts
-await client.schema("api").rpc("asignar_permiso", {
-  destino: usuarioInterno,
-  codigo_permiso: "personas.ver",
-  conceder: true,
-});
-```
+- Entrar a [Equipo y permisos](http://127.0.0.1:3120/personas/equipo) con `accesos.administrar`. Invitar por nombre y correo. La nueva cuenta comienza sin permisos. Si hay homónimos, verificar el identificador interno antes de modificar permisos.
+- En desarrollo, abrir [Mailpit](http://127.0.0.1:54324) y seguir el enlace de invitación. Elegir una contraseña de al menos 12 caracteres e ingresar desde Personas. El enlace se consume al guardar, para que una vista previa del correo no lo invalide. Para recuperar una cuenta, usar «Olvidé mi contraseña». La respuesta es igual para correos registrados y desconocidos.
+- Si se actualiza desde la configuración anterior, reiniciar el proyecto con `npx supabase stop` y `npx supabase start` para cargar Mailpit y las plantillas. Conservar los volúmenes. Verificar que la URL del sitio coincida con `http://127.0.0.1:3120`.
+- Otorgar lectura para consultar y además edición para cargar o modificar personas. La baja requiere también `registros.dar_baja`. Restaurar requiere edición, papelera y restauración. La auditoría muestra los últimos diez eventos por ficha. Una edición concurrente de permisos obliga a revisar la lista actual.
+- Suspender una cuenta exige motivo, revoca asignaciones, cierra sesiones y bloquea nuevos ingresos en Auth. Si falla el último paso, usar «Reintentar bloqueo en Auth». El bloqueo interno sigue activo. No se permite cambiar los permisos propios ni suspender la propia cuenta.
+- La invitación y el alta interna ocurren en servicios distintos. Si se envió la invitación y falló la vinculación, verificar el UUID y el destinatario en Auth. El operador de base puede completar la vinculación mediante `privado.alta_usuario` tras comprobar que la identidad no está vinculada. El alta posterior al primer usuario nunca concede permisos automáticamente.
 
-Conceder lectura y edición para altas o cambios. La baja requiere además `registros.dar_baja`. Restaurar requiere edición, acceso a papelera y `registros.restaurar`. El historial exige `auditoria.ver`. La suspensión mediante `api.suspender_usuario` con destino y motivo retira permisos y bloquea los comandos aunque persista el token. El administrador debe revocar también las sesiones en Auth. Las funciones impiden cambiar los permisos propios o suspenderse a sí mismo.
+## Verificación
 
-## Verificación y alcance
+1. Ejecutar `npm run check`, `npm test` y `npm run build`. Las pruebas de personas aplican las cuatro migraciones a PGlite con identidades simuladas.
+2. Para la [prueba de navegador](../tests/e2e/acceso.spec.ts) usar un entorno local descartable, con Auth y Personas vacíos, Mailpit y las claves locales en `.env.local`. Requiere Docker, el proyecto local `Yensen_Software` y el puerto 3132 libre. Instalar Chromium con `npx playwright install chromium` o seleccionar Chrome instalado con `$env:PLAYWRIGHT_CHANNEL='chrome'` en PowerShell.
+3. Ejecutar `npm run test:e2e`. Playwright inicia la compilación local, comprueba el destino de los enlaces y abre el mismo recorrido en el puerto aislado. Crea cuatro identidades sintéticas y una ficha. La prueba deja esos datos para inspección y rechaza una base no vacía.
+4. Solo en una base local descartable, `npx supabase db reset --no-seed` elimina los datos de prueba y reconstruye el esquema. Nunca usarlo para actualizar datos operativos.
+5. Para regenerar tipos ejecutar `npx supabase gen types --schema api > src/server/database.types.ts` y `npx prettier --write src/server/database.types.ts`. Revisar el diff y ejecutar `npx supabase db advisors`.
 
-- `npm run check`, `npm test` y `npm run build`. La prueba de personas aplica las migraciones en PGlite con identidades simuladas. Probar por separado con dos sesiones de Auth reales en desarrollo.
-- Para regenerar tipos ejecutar `npx supabase gen types --schema api > src/server/database.types.ts` y `npx prettier --write src/server/database.types.ts`. Revisar el diff y los asesores locales.
-- Comprobar que un usuario sin lectura no reciba fichas, incluso mediante RPC. Repetir un alta con la misma clave. Editar una versión desde dos sesiones. Dar de baja y restaurar con motivo. Comprobar la autoría y revocar acceso sin cerrar sesión.
-- Reservar `npx supabase db reset --no-seed` para bases locales descartables. Elimina los datos locales de Supabase, incluidos los usuarios de prueba.
+## Antes de operar remotamente
 
-## Pendiente antes de producción
-
-La administración de permisos se hace por RPC. Faltan la pantalla de administración, invitación y recuperación de contraseña desde la aplicación, revocación automática de sesiones de Auth, pruebas automatizadas de navegador y despliegue. El historial de ficha muestra los últimos diez eventos. La matriz real de permisos requiere validación de Yensen. No exponer el entorno de desarrollo a Internet.
+Configurar el dominio HTTPS del sitio, el correo transaccional y las plantillas de [invitación](templates/invite.html) y [recuperación](templates/recovery.html). Mantener cerrado el registro público. Revisar límites de envío y protección contra abuso. El límite local está pensado para pruebas. Aplicar las migraciones y exponer únicamente `api`. Validar la compatibilidad de las políticas y la revocación de sesiones con la versión del proyecto destino. Definir con Yensen los permisos reales y ensayar la recuperación antes de habilitar usuarios.

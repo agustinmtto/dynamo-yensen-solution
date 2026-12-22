@@ -4,7 +4,7 @@ Para desarrollar el producto real, empezar por la [guía para agentes e ingenier
 
 ## Etapa 1 · Acceso y personas
 
-El nuevo [directorio de personas](http://127.0.0.1:3120/personas) funciona con Supabase local. Seguir la [guía de instalación y primer administrador](supabase/README.md). El portal y `/gestion` siguen usando el prototipo. Las fichas de ambos entornos son independientes.
+El [directorio de personas](http://127.0.0.1:3120/personas) y el [panel de equipo y permisos](http://127.0.0.1:3120/personas/equipo) funcionan con Supabase local. Seguir la [guía de instalación, primer administrador y pruebas de navegador](supabase/README.md). El portal y `/gestion` siguen usando el prototipo. Las fichas de ambos entornos son independientes.
 
 ## Uso local del prototipo
 

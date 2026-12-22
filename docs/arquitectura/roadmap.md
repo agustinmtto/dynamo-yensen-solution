@@ -1,6 +1,6 @@
 # Yensen Automotores · Del prototipo a producción
 
-**Estado** · Etapa 1 en desarrollo. El [directorio de personas](../../app/personas/page.tsx) usa Supabase local con siete tablas, sesiones individuales, permisos, auditoría y bajas recuperables. Ver [instalación y límites actuales](../../supabase/README.md). El resto de la aplicación conserva los flujos del prototipo etiquetado como `prototipo-v1.0`.
+**Estado** · Etapa 1 verificada localmente. [Equipo y permisos](../../app/personas/equipo/page.tsx) incluye invitaciones, recuperación de contraseña y suspensión con cierre de sesiones. El [directorio de personas](../../app/personas/page.tsx) usa Supabase local con siete tablas, sesiones individuales, permisos, auditoría y bajas recuperables. Ver [instalación y límites actuales](../../supabase/README.md). El resto de la aplicación conserva los flujos del prototipo etiquetado como `prototipo-v1.0`.
 
 **Primera propuesta** · Separar el vehículo físico de cada ingreso al stock y del anuncio que ve el público. Si Yensen vende una unidad y la vuelve a tomar en parte de pago, conserva su ficha, abre otro ingreso con su propio costo y puede venderla de nuevo sin reescribir la primera operación.
 
@@ -18,7 +18,7 @@ El diseño de **29 tablas propias** también está disponible en [DBML](./modelo
 - Arranque vacío y carga manual. Sin importación automática de Excel, SQLite, catálogo histórico, usuarios de prueba ni saldos de la demo. Mantener las fuentes históricas privadas y separadas. La carga inicial y la operación diaria pasan por las mismas validaciones.
 - Next.js y TypeScript estricto, Supabase para PostgreSQL, identidad y archivos. Baja lógica con trazabilidad. Las correcciones de operaciones confirmadas deben conservar la historia y explicar todo cambio de saldo.
 
-## Qué hay hoy
+## Diagnóstico original del prototipo
 
 Se revisó el árbol de trabajo local, incluidos los cambios pendientes del prototipo. **`npm run check` pasó y `npm test` pasó 37 de 37 pruebas.** Son una referencia de comportamiento de la versión local. La concurrencia entre usuarios, los permisos y la recuperación en Supabase quedan por probar.
 
@@ -118,11 +118,17 @@ A crea y da de baja una ficha. B deja de verla y tampoco puede consultarla por I
 
 | Prioridad | Pregunta que hay que cerrar | Propuesta inicial y efecto |
 |---|---|---|
-| Antes de 1 | ¿Quién puede asignar permisos, consultar datos privados y restaurar fichas? | Aprobar una matriz por persona y acción. Separar costos, ajustes, anulaciones y documentos. Impedir que un empleado amplíe sus propios permisos. |
+| Antes del alta de empleados reales | ¿Quién puede asignar permisos, consultar datos privados y restaurar fichas? | Aprobar una matriz por persona y acción. Separar costos, ajustes, anulaciones y documentos. Impedir que un empleado amplíe sus propios permisos. |
 | Antes de 2 | ¿La reserva exige comprador, vencimiento o seña? | Conservar la reserva simple sin dinero, comprador y fecha límite opcionales. Una seña requeriría definir devolución, comprobante e imputación a la venta. |
 | Antes de 4 | ¿Qué datos identifican un cheque y qué ocurre al rechazarlo o endosarlo? | Confirmar identidad bancaria, reapertura de deuda y tratamiento de endosos antes de habilitarlos. Mantener separado el momento del pago y la acreditación bancaria. |
 | Antes de 5 | ¿Se permite adelantar fondos al titular y quién puede anular una venta ya cobrada? | Limitar por defecto a fondos disponibles del titular. Exigir permiso, motivo y reversión de dependencias para anular. El prototipo permite liquidar hasta el pendiente. |
 | Antes de 5 | ¿Habrá deudas previas que se quieran dar de alta manualmente? | Partir sin obligaciones históricas. Si se necesitan, diseñar una apertura de deuda trazable sin fabricar ventas ni movimientos anteriores. |
 | Antes de 7 | ¿Qué retención, recuperación y comprobantes necesita el negocio? | Acordar responsables, plazos, pruebas de recuperación y alcance de facturación antes de la puesta en marcha. |
 
-**Próximo hito recomendado** · Cerrar la matriz inicial de permisos y validar el recorrido completo de una ficha de cliente con dos usuarios. Ese recorrido comprueba la base sobre la que se apoyan stock, ventas y tesorería.
+## Cierre técnico de la etapa 1
+
+- **1.1 y 1.2** · Cuatro migraciones locales, siete tablas propias y siete permisos iniciales. Se verificaron reconstrucción desde vacío, primer administrador, identidad sin vínculo, denegación de cambios propios y cierre de sesiones.
+- **1.3 y 1.4** · [Pruebas de persistencia](../../tests/personas.test.ts) para reintentos, conflicto de versión, documento ocupado al restaurar y rollback sin duplicar auditoría.
+- **1.5** · [Prueba de navegador](../../tests/e2e/acceso.spec.ts) con administrador y usuarios A, B y C. Cubre la matriz anterior, recuperación, intento de reutilización del enlace, revocación con sesión abierta y rechazo directo por API. La prueba usa el entorno local descrito en la [guía de instalación](../../supabase/README.md).
+
+**Próximo hito** · Etapa 2, stock y mandatos. Confirmar si una reserva requiere comprador, vencimiento o seña. El despliegue y los permisos de empleados reales siguen pendientes.

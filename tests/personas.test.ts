@@ -9,9 +9,12 @@ test("Personas · permisos efectivos, idempotencia, conflictos y restauración",
     b = crypto.randomUUID();
   try {
     await db.exec(`create role authenticated;create role anon;create schema auth;
-create table auth.users(id uuid primary key);
+create table auth.users(id uuid primary key,invited_at timestamptz,deleted_at timestamptz);
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users);
 create function auth.uid() returns uuid language sql as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
-insert into auth.users values ('${a}'),('${b}');`);
+create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',auth.uid())$$;
+insert into auth.users(id) values ('${a}'),('${b}');
+insert into auth.sessions select id,id from auth.users;`);
     await db.exec(
       readFileSync(
         "supabase/migrations/20261222133733_acceso_personas.sql",
@@ -21,6 +24,18 @@ insert into auth.users values ('${a}'),('${b}');`);
     await db.exec(
       readFileSync(
         "supabase/migrations/20261222134335_suspension_usuarios.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/20261222135157_administracion_acceso.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
+      readFileSync(
+        "supabase/migrations/20261222135609_revocar_sesiones.sql",
         "utf8",
       ),
     );

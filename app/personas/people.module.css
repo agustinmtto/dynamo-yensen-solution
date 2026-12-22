@@ -95,3 +95,6 @@
 .page p + details {
   margin-top: 18px;
 }
+.page form + details {
+  margin-top: 20px;
+}

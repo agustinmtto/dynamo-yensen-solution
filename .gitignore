@@ -51,4 +51,6 @@ YensenLocal/
 /docs/*.mp4
 /docs/panorama.html
 /studio/vproof.jpg
+/test-results/
+/playwright-report/
 

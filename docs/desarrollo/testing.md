@@ -6,6 +6,8 @@ Desde la raíz, ejecutar `npm ci` en una copia nueva, `npm run check` para tipos
 
 ## Cobertura objetivo
 
+La [prueba integral de acceso](../../tests/e2e/acceso.spec.ts) se ejecuta con `npm run test:e2e` después del build en un entorno local vacío. Seguir los [requisitos de Supabase y Mailpit](../../supabase/README.md). No usar bases compartidas ni SMTP externo.
+
 | Nivel | Qué demostrar | Ejemplos mínimos |
 |---|---|---|
 | Dominio | Cálculos deterministas con datos sintéticos | Interés sobre capital restante, distribución de centavos, comisión, pago al titular y calendario de fin de mes. |

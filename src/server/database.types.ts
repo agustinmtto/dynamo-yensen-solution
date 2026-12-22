@@ -15,10 +15,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      actualizar_permisos: {
+        Args: { anteriores: string[]; destino: string; nuevos: string[] };
+        Returns: undefined;
+      };
       asignar_permiso: {
         Args: { codigo_permiso: string; conceder: boolean; destino: string };
         Returns: undefined;
       };
+      equipo: { Args: Record<PropertyKey, never>; Returns: Json };
       guardar_persona: {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
@@ -30,6 +35,10 @@ export type Database = {
       suspender_usuario: {
         Args: { destino: string; motivo: string };
         Returns: undefined;
+      };
+      vincular_invitado: {
+        Args: { identidad: string; nombre_usuario: string };
+        Returns: string;
       };
     };
     Enums: {

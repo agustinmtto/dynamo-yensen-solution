@@ -10,6 +10,10 @@
 
 ## Revisión por superficie
 
+La [administración de equipo](../../app/personas/equipo/page.tsx) usa la sesión del administrador para las RPC de permisos. Solo el servidor utiliza la clave secreta para enviar invitaciones y bloquear el ingreso tras una suspensión. El formulario de recuperación usa la clave publicable y presenta la misma respuesta para cualquier dirección. Las plantillas transportan el token en el fragmento del enlace. Se verifica en una acción de servidor al guardar la contraseña.
+
+El bloqueo del ingreso por sí solo deja sesiones existentes. La [migración de revocación](../../supabase/migrations/20261222135609_revocar_sesiones.sql) elimina las sesiones efímeras al suspender, conservando la identidad. La [validación del actor](../../supabase/migrations/20261222135157_administracion_acceso.sql) comprueba que el identificador de sesión del JWT pertenezca al usuario. Esta integración depende de tablas administradas por Auth. Repetir la prueba de renovación después de actualizar el proveedor y antes de cada despliegue. Ver [sesiones de Supabase](https://supabase.com/docs/guides/auth/sessions) y [administración de usuarios](https://supabase.com/docs/guides/auth/managing-user-data).
+
 | Superficie | Control | Prueba negativa |
 |---|---|---|
 | Portal | Solo anuncios vigentes con columnas públicas y medios aprobados. | No acceder a patente, costos, acuerdos ni datos de titulares. Probar también la respuesta de red. |

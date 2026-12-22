@@ -5,10 +5,16 @@ import {
   roles,
 } from "../../src/modules/people/application/contracts";
 import { login, logout, save } from "./actions";
+import { recover } from "./clave/actions";
 import s from "./people.module.css";
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
 const messages: Record<string, string> = {
+  correo:
+    "Si la cuenta existe, recibirás un correo con un enlace de recuperación.",
+  clave: "Contraseña guardada. Ingresá con tu nueva contraseña.",
+  enlace:
+    "El enlace venció o no se pudo guardar la contraseña. Solicitá otro correo.",
   acceso: "Revisá el correo y la contraseña o volvé a ingresar.",
   datos: "Revisá los campos y seleccioná al menos un rol.",
   permiso: "Tu usuario no tiene permiso para esta operación.",
@@ -132,6 +138,16 @@ async function Content({ trash, page }: { trash: boolean; page: number }) {
           </label>
           <button>Ingresar</button>
         </form>
+        <details>
+          <summary>Olvidé mi contraseña</summary>
+          <form action={recover}>
+            <label>
+              Correo de recuperación
+              <input name="email" type="email" required />
+            </label>
+            <button>Enviar enlace</button>
+          </form>
+        </details>
       </section>
     );
   const { data, error } = await client.rpc("listar_personas", {
@@ -139,9 +155,13 @@ async function Content({ trash, page }: { trash: boolean; page: number }) {
     pagina: page,
   });
   const rows = result.safeParse(data);
+  const admin = rows.success
+    ? rows.data.permisos.includes("accesos.administrar")
+    : error?.code === "42501" && !(await client.rpc("equipo")).error;
   const bar = (
     <nav>
       <a href="/personas">Personas activas</a>
+      {admin && <a href="/personas/equipo">Equipo y permisos</a>}
       <form action={logout}>
         <button>Cerrar sesión</button>
       </form>
