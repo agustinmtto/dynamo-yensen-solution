@@ -19,10 +19,12 @@ export type Database = {
         Args: { anteriores: string[]; destino: string; nuevos: string[] };
         Returns: undefined;
       };
+      acuerdo_panel: { Args: { clave: string; datos: Json }; Returns: Json };
       anular_pago: {
         Args: { clave_peticion: string; pago: string; razon: string };
         Returns: Json;
       };
+      archivos_panel: { Args: Record<PropertyKey, never>; Returns: Json };
       asignar_permiso: {
         Args: { codigo_permiso: string; conceder: boolean; destino: string };
         Returns: undefined;
@@ -44,6 +46,7 @@ export type Database = {
         Returns: Json;
       };
       historial_pagos: { Args: { pagina: number }; Returns: Json };
+      historial_panel: { Args: { registro: string }; Returns: Json };
       informes: { Args: { desde?: string; hasta?: string }; Returns: Json };
       listar_caja: {
         Args: { cuenta_id_filtro?: string; pagina?: number; vista?: string };

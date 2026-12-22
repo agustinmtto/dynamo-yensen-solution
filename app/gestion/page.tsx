@@ -1642,8 +1642,8 @@ function Editor({
               {r.id && r.kind !== "vehiculos" && (
                 <details>
                   <summary>Cambios guardados · {history.length}</summary>
-                  {history.map((h) => (
-                    <div className="change" key={h.time}>
+                  {history.map((h, i) => (
+                    <div className="change" key={h.time + i}>
                       <b>{new Date(h.time).toLocaleString("es-AR")}</b>
                       {Object.keys({ ...h.previous?.v, ...h.current.v })
                         .filter(

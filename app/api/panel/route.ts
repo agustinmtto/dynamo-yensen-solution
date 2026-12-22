@@ -16,32 +16,21 @@ async function read(client: Client) {
   const { data, error } = await client.rpc("panel");
   if (error || !data) return null;
   const store = data as unknown as Store;
-  const images = new Map<string, string>();
-  if (store.rows.some((row) => row.kind === "vehiculos")) {
-    const entries = await client.rpc("listar_publicaciones", { pagina: 0 });
-    const photos = z
-      .object({
-        filas: z.array(
-          z.object({
-            ingreso_id: z.uuid(),
-            visible: z.boolean(),
-            fotos: z
-              .array(z.object({ baja: z.boolean(), id: z.uuid() }))
-              .nullable(),
-          }),
-        ),
-      })
-      .safeParse(entries.data);
-    if (photos.success)
-      for (const entry of photos.data.filas) {
-        const cover = entry.fotos?.find((f) => !f.baja);
-        if (cover && entry.visible)
-          images.set(entry.ingreso_id, "/api/catalogo/foto/" + cover.id);
-      }
-  }
+  const files = await client.rpc("archivos_panel");
+  const meta = z
+    .object({
+      documentos: z.record(z.uuid(), z.string()).nullable(),
+      fotos: z.record(z.uuid(), z.uuid()).nullable(),
+    })
+    .safeParse(files.data);
+  if (!meta.success) return null;
   for (const row of store.rows) {
-    const image = images.get(row.id);
-    if (image) row.v.photo = image;
+    const photo = meta.data.fotos?.[row.id],
+      pdf = meta.data.documentos?.[row.id];
+    if (photo && row.kind === "vehiculos")
+      row.v.photo = "/api/catalogo/foto/" + photo;
+    if (pdf && row.kind === "mandatos")
+      row.v.agreementFile = "/stock/documento?ruta=" + encodeURIComponent(pdf);
     if (
       [
         "pagos",
@@ -63,7 +52,15 @@ async function read(client: Client) {
 export async function GET(request: Request) {
   const client = await sessionClient();
   if (!client || !(await client.auth.getUser()).data.user) return denied();
-  if (new URL(request.url).searchParams.has("history")) return reply([]);
+  const history = new URL(request.url).searchParams.get("history");
+  if (history !== null) {
+    const id = z.uuid().safeParse(history);
+    if (!id.success) return reply([], 400);
+    const { data, error } = await client.rpc("historial_panel", {
+      registro: id.data,
+    });
+    return reply(data ?? [], error ? 403 : 200);
+  }
   const data = await read(client);
   return data ? reply(data) : denied();
 }
@@ -98,7 +95,7 @@ export async function POST(req: Request) {
   if (
     !req.headers.get("content-type")?.startsWith("application/json") ||
     req.headers.get("sec-fetch-site") === "cross-site" ||
-    Number(req.headers.get("content-length")) > 1800000
+    Number(req.headers.get("content-length")) > 2800000
   )
     return reply({}, 403);
   const client = await sessionClient(true);
@@ -139,8 +136,29 @@ export async function POST(req: Request) {
     clave_peticion,
   });
   const error = (message: string) => reply({ error: message }, 409);
-  if (d.agreementFile)
-    return error("La carga de archivos desde este formulario está pendiente.");
+  let tamano_pdf: number | undefined;
+  if (d.agreementFile) {
+    if (
+      !/^data:application\/pdf;base64,[a-zA-Z0-9+/]+=*$/.test(d.agreementFile)
+    )
+      return error("El acuerdo debe ser un PDF.");
+    const pdf = Buffer.from(d.agreementFile.split(",")[1], "base64");
+    if (
+      pdf.length > 700000 ||
+      !pdf.subarray(0, 5).equals(Buffer.from("%PDF-")) ||
+      !pdf.subarray(-1024).includes("%%EOF")
+    )
+      return error("Revisá el PDF del acuerdo. El máximo es 700 KB.");
+    tamano_pdf = pdf.length;
+    const upload = await client.storage
+      .from("mandatos")
+      .upload(clave_peticion + "/" + clave_peticion + ".pdf", pdf, {
+        contentType: "application/pdf",
+        upsert: false,
+      });
+    if (upload.error)
+      return error("No se pudo subir el acuerdo. Revisá tus permisos.");
+  }
   const current = await read(client);
   if (!current) return denied();
   let foto_id: string | undefined;
@@ -364,6 +382,11 @@ export async function POST(req: Request) {
     }
     if (d.kind === "cuentas" && !d.id)
       return c.rpc("movimiento_panel", { clave: clave_peticion, datos: v });
+    if (d.kind === "mandatos" && d.id && tamano_pdf)
+      return c.rpc("acuerdo_panel", {
+        clave: clave_peticion,
+        datos: { mandato_id: d.id, version: d.rev, tamano_pdf },
+      });
     if (d.kind === "vehiculos") {
       if (v.state === "Fuera de stock" && original)
         return c.rpc(
@@ -374,9 +397,10 @@ export async function POST(req: Request) {
             motivo: "Fuera de stock",
           }),
         );
-      return c.rpc("unidad_panel", {
+      return c.rpc(tamano_pdf ? "acuerdo_panel" : "unidad_panel", {
         clave: clave_peticion,
         datos: {
+          tamano_pdf,
           foto_id,
           id: d.id || undefined,
           version: d.rev,

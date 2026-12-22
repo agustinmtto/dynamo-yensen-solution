@@ -144,6 +144,46 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
   await expect(
     page.getByRole("heading", { name: "Inicio y finanzas" }),
   ).toBeVisible();
+  const pdf = Buffer.from("%PDF-1.4\n% acuerdo de prueba\n%%EOF");
+  const response = await page.request.post("/api/panel", {
+    headers: { "x-peticion": randomUUID() },
+    data: {
+      kind: "vehiculos",
+      rev: 0,
+      id: "",
+      v: {
+        brand: "Ford",
+        model: "Fiesta",
+        plate: "M" + patente,
+        state: "Disponible",
+        entryType: "Mandato de venta",
+        price: 100000,
+      },
+      mandate: {
+        name: "Responsable de prueba",
+        phone: "1111111111",
+        date: hoy,
+        due: "2099-01-01",
+        agreedPrice: 100000,
+        commissionType: "Porcentaje",
+        commission: 10,
+      },
+      agreementFile: "data:application/pdf;base64," + pdf.toString("base64"),
+    },
+  });
+  expect(response.status(), await response.text()).toBe(200);
+  const { row, updates } = await response.json();
+  const agreement = updates.find(
+    (item: { kind: string; v: { car?: string } }) =>
+      item.kind === "mandatos" && item.v.car === row.id,
+  );
+  expect(agreement.v.agreementFile).toContain("/stock/documento?ruta=");
+  expect(
+    await (await page.request.get(agreement.v.agreementFile)).body(),
+  ).toEqual(pdf);
+  expect((await request.get(agreement.v.agreementFile)).status()).toBe(401);
+  const history = await page.request.get("/api/panel?history=" + row.id);
+  expect((await history.json()).length).toBeGreaterThan(0);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/gestion#resumen");
