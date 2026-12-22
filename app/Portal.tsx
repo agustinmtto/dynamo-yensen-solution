@@ -38,8 +38,8 @@ import {
 import Keyring from "./Keyring";
 
 const highlights = [
-  { id: "demo-vehiculo-1", name: "Fiat Cronos", film: "cronos" },
-  { id: "demo-vehiculo-2", name: "Fiat Titano", film: "titano" },
+  { name: "Fiat Cronos", film: "cronos" },
+  { name: "Fiat Titano", film: "titano" },
 ] as const;
 const instagram = "https://www.instagram.com/yensen_automotores/";
 const defaults = {
@@ -53,8 +53,8 @@ const defaults = {
 };
 type View =
   "detail" | "contact" | "finance" | "sent" | "menu" | "filters" | null;
-export default function Home({ initial }: { initial: Car[] }) {
-  const { data, save, alert } = useCatalog(initial);
+export default function Home({ initial }: { initial: Car[] | null }) {
+  const { data, save, error, reload } = useCatalog(initial);
   const [slide, setSlide] = useState(0),
     [view, setView] = useState<View>(null),
     [selected, select] = useState("");
@@ -66,10 +66,8 @@ export default function Home({ initial }: { initial: Car[] }) {
   const brands = Array.from(
     new Set(stock.map((c) => c.name.split(" ")[0])),
   ).sort();
-  const featured = highlights.flatMap(({ id, name, film }) => {
-    const unit = stock.find(
-      (c) => c.id === id && clean(c.name) === clean(name),
-    );
+  const featured = highlights.flatMap(({ name, film }) => {
+    const unit = stock.find((c) => clean(c.name) === clean(name));
     return unit ? [{ unit, film }] : [];
   });
   const prices = stock.some((c) => c.price !== null);
@@ -167,14 +165,9 @@ export default function Home({ initial }: { initial: Car[] }) {
       </a>
     </>
   );
-  const contact = (
-    <WhatsApp styleName="btn contact">
-      Contactanos
-    </WhatsApp>
-  );
+  const contact = <WhatsApp styleName="btn contact">Contactanos</WhatsApp>;
   return (
     <main>
-      {alert}
       <section
         id="inicio"
         className={"hero showroom " + (hero ? "cinema" : "noFeature")}
@@ -423,14 +416,32 @@ export default function Home({ initial }: { initial: Car[] }) {
         {!cars.length && (
           <div className="empty">
             <CarFront />
-            <h3>
-              {filters.saved && !saved
-                ? "Todavía no guardaste vehículos disponibles"
-                : "No hay vehículos con esos filtros"}
-            </h3>
-            <button className="btn" onClick={() => filter(defaults)}>
-              Ver todo el stock
-            </button>
+            {error ? (
+              <>
+                <h3 role="alert">No pudimos cargar el catálogo.</h3>
+                <button className="btn" onClick={reload}>
+                  Reintentar
+                </button>
+              </>
+            ) : !stock.length ? (
+              <h3 role="status">Por ahora no hay vehículos disponibles.</h3>
+            ) : (
+              <>
+                <h3>
+                  {filters.saved && !saved
+                    ? "Todavía no guardaste vehículos disponibles"
+                    : "No hay vehículos con esos filtros"}
+                </h3>
+                <button className="btn" onClick={() => filter(defaults)}>
+                  Ver todo el stock
+                </button>
+              </>
+            )}
+            {!stock.length && (
+              <WhatsApp styleName="btn contact">
+                Consultar disponibilidad
+              </WhatsApp>
+            )}
           </div>
         )}
       </section>

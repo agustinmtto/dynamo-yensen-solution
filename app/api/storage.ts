@@ -37,6 +37,7 @@ import {
   type Item,
 } from "../business";
 import { seed, clean, type Car } from "../model";
+import { catalog as publicCatalog } from "../../src/modules/portal/application/catalog";
 
 const local = process.env.LOCALAPPDATA;
 const dir = join(local || ".", "YensenLocal");
@@ -197,8 +198,13 @@ export function stock(db: DatabaseSync) {
       };
     });
 }
-export function publicStock(): Car[] {
-  return enabled() ? (run(stock) as Car[]) : catalog;
+export function publicStock(): Car[] | null {
+  if (!enabled()) return [];
+  try {
+    return publicCatalog.parse(run(stock));
+  } catch {
+    return null;
+  }
 }
 export function change(
   db: DatabaseSync,

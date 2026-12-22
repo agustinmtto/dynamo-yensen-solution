@@ -11,7 +11,10 @@ import {
 
 export const runtime = "nodejs";
 export function GET() {
-  return reply(publicStock());
+  const cars = publicStock();
+  return cars === null
+    ? reply({ error: "catalogo_no_disponible" }, 503)
+    : reply(cars);
 }
 export async function POST(req: NextRequest) {
   if (!localRequest(req)) return reply({}, 403);

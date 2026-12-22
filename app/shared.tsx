@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Data, seed, Car, fmt } from "./model";
+import { type Car, fmt } from "./model";
+import { catalog } from "../src/modules/portal/application/catalog";
 import {
   CalendarDays,
   Gauge,
@@ -10,28 +11,43 @@ import {
   CarFront,
 } from "lucide-react";
 const key = "yensen.favoritos.v3";
-export function useCatalog(initial: Car[]) {
-  const [data, set] = useState<Data>(() => ({ ...seed(), cars: initial }));
-  const [error, fail] = useState(false);
+type CatalogState = { cars: Car[]; favorites: string[] };
+export function useCatalog(initial: Car[] | null) {
+  const [data, set] = useState<CatalogState>({
+    cars: initial ?? [],
+    favorites: [],
+  });
+  const [error, fail] = useState(initial === null);
+  const [attempt, retry] = useState(0);
   useEffect(() => {
-    let active = true;
+    let pending: AbortController | undefined;
     async function load() {
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
       try {
-        const res = await fetch("/api/catalogo", { cache: "no-store" });
+        const res = await fetch("/api/catalogo", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!res.ok) throw Error();
-        const cars = await res.json();
-        if (active) {
+        const cars = catalog.parse(await res.json());
+        if (!controller.signal.aborted) {
           set((d) => ({ ...d, cars }));
           fail(false);
         }
       } catch {
-        if (active) fail(true);
+        if (!controller.signal.aborted) {
+          set((d) => ({ ...d, cars: [] }));
+          fail(true);
+        }
       }
     }
     function favorites() {
       try {
         const f = JSON.parse(localStorage.getItem(key) || "[]");
-        if (Array.isArray(f)) set((d) => ({ ...d, favorites: f }));
+        if (Array.isArray(f) && f.every((id) => typeof id === "string"))
+          set((d) => ({ ...d, favorites: f }));
       } catch {}
     }
     favorites();
@@ -40,13 +56,13 @@ export function useCatalog(initial: Car[]) {
     window.addEventListener("focus", load);
     window.addEventListener("storage", favorites);
     return () => {
-      active = false;
+      pending?.abort();
       clearInterval(timer);
       window.removeEventListener("focus", load);
       window.removeEventListener("storage", favorites);
     };
-  }, []);
-  function save({ favorites }: Pick<Data, "favorites">) {
+  }, [attempt]);
+  function save({ favorites }: Pick<CatalogState, "favorites">) {
     set((d) => ({ ...d, favorites }));
     try {
       localStorage.setItem(key, JSON.stringify(favorites));
@@ -55,11 +71,8 @@ export function useCatalog(initial: Car[]) {
   return {
     data,
     save,
-    alert: error ? (
-      <div role="alert">
-        No pudimos actualizar la disponibilidad. Consultá por WhatsApp.
-      </div>
-    ) : null,
+    error,
+    reload: () => retry((n) => n + 1),
   };
 }
 export function Logo() {
