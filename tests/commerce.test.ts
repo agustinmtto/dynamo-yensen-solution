@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { migrate } from "./migrate";
 import { PGlite } from "@electric-sql/pglite";
 
 test("Comercio · venta integrada, liquidaciones, taller y conciliación", async () => {
@@ -8,21 +8,7 @@ test("Comercio · venta integrada, liquidaciones, taller y conciliación", async
   const admin = crypto.randomUUID(),
     reader = crypto.randomUUID();
   try {
-    await db.exec(`create role authenticated; create role anon; create schema auth;
- create table auth.users(id uuid primary key,invited_at timestamptz,deleted_at timestamptz);
- create table auth.sessions(id uuid primary key,user_id uuid references auth.users);
- create function auth.uid() returns uuid language sql as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
- create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',auth.uid())$$;
- insert into auth.users(id) values ('${admin}'),('${reader}');
- insert into auth.sessions select id,id from auth.users;`);
-    for (const file of readdirSync("supabase/migrations").sort()) {
-      if (
-        file.endsWith("_documentos_privados.sql") ||
-        file > "20261222173716_informes_finanzas.sql"
-      )
-        continue;
-      await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
-    }
+    await migrate(db, admin, reader);
     await db.exec(
       `select privado.alta_usuario('${admin}','Responsable');select privado.alta_usuario('${reader}','Lectura');`,
     );
@@ -131,6 +117,27 @@ test("Comercio · venta integrada, liquidaciones, taller y conciliación", async
     );
     assert.equal(await saldo(), "0.00");
     assert.equal((await list("ventas")).length, 0);
+    await db.exec("reset role");
+    for (const table of [
+      "personas",
+      "ingresos_stock",
+      "planes",
+      "cuotas",
+      "pagos",
+      "permutas",
+      "movimientos_caja",
+      "acreditaciones",
+    ]) {
+      const count = await db.query<{ n: number }>(
+        `select count(*)::int n from negocio.${table}`,
+      );
+      assert.equal(
+        count.rows[0].n,
+        ["personas", "ingresos_stock"].includes(table) ? 1 : 0,
+        table,
+      );
+    }
+    await login(admin);
     const id = await run("venta", venta, key);
     assert.equal(id, await run("venta", venta, key));
     await assert.rejects(run("venta", venta), /conflicto/);

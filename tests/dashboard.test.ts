@@ -284,9 +284,16 @@ test("El resumen de Finanzas separa importes confirmados, parciales y ausentes",
       open: () => {},
     }),
   );
-  assert.doesNotMatch(
-    html,
-    /999|Revisar|por confirmar|sin fecha|por validar|sin medio informado/i,
+  const visible = (markup: string) => markup.replace(/<[^>]*>/g, "");
+  const checkText = (markup: string) =>
+    assert.doesNotMatch(
+      visible(markup),
+      /999|Revisar|por confirmar|sin fecha|por validar|sin medio informado/i,
+    );
+  checkText(html);
+  assert.throws(
+    () => checkText(html + "<span>999</span>"),
+    assert.AssertionError,
   );
   assert.match(html, /123.*Gestionar cheque/);
   assert.match(

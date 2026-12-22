@@ -47,7 +47,7 @@ function isolated() {
   }
   return { db, add };
 }
-test("Las cuotas registradas actualizan el saldo. Las programadas solo aparecen en la agenda", async () => {
+test("Prototipo SQLite · Las cuotas registradas actualizan el saldo. Las programadas solo aparecen en la agenda", async () => {
   const { db, add } = isolated();
   try {
     const customer = await add("clientes", { name: "A" });
@@ -81,7 +81,7 @@ test("Las cuotas registradas actualizan el saldo. Las programadas solo aparecen 
     db.close();
   }
 });
-test("Pagos de taller y trabajos no se duplican, y las fichas privadas quedan fuera del portal", async () => {
+test("Prototipo SQLite · Pagos de taller y trabajos no se duplican, y las fichas privadas quedan fuera del portal", async () => {
   const { db, add } = isolated();
   try {
     const car = await add("vehiculos", {
@@ -147,7 +147,7 @@ test("Pagos de taller y trabajos no se duplican, y las fichas privadas quedan fu
   }
 });
 
-test("Las fichas agrupan por cliente y separan cuotas a confirmar de pagos registrados", async () => {
+test("Prototipo SQLite · Las fichas agrupan por cliente y separan cuotas a confirmar de pagos registrados", async () => {
   const { db, add } = isolated();
   try {
     const client = await add("clientes", { name: "A" });
@@ -178,7 +178,7 @@ test("Las fichas agrupan por cliente y separan cuotas a confirmar de pagos regis
   }
 });
 
-test("Los importes se ingresan en positivo y la operación determina el saldo", async () => {
+test("Prototipo SQLite · Los importes se ingresan en positivo y la operación determina el saldo", async () => {
   const { db, add } = isolated();
   try {
     assert.equal(readMoney("300.000"), 300000);
@@ -233,7 +233,7 @@ test("Los importes se ingresan en positivo y la operación determina el saldo", 
   }
 });
 
-test("El mandato nace con el vehículo y se cierra junto con la venta", async () => {
+test("Prototipo SQLite · El mandato nace con el vehículo y se cierra junto con la venta", async () => {
   const { db, add } = isolated();
   try {
     const v = {
@@ -298,7 +298,7 @@ test("El mandato nace con el vehículo y se cierra junto con la venta", async ()
   }
 });
 
-test("Una venta mixta crea pagos, cheque, vehículo recibido y cuotas en una única operación", async () => {
+test("Prototipo SQLite · Una venta mixta crea pagos, cheque, vehículo recibido y cuotas en una única operación", async () => {
   const { db, add } = isolated();
   try {
     const car = await add("vehiculos", {
@@ -398,7 +398,7 @@ test("Una venta mixta crea pagos, cheque, vehículo recibido y cuotas en una ún
   }
 });
 
-test("Interés fijo y porcentual se aplican al saldo después de los pagos", async () => {
+test("Prototipo SQLite · Interés fijo y porcentual se aplican al saldo después de los pagos", async () => {
   const { db, add } = isolated();
   try {
     const car = await add("vehiculos", {
@@ -438,7 +438,7 @@ test("Interés fijo y porcentual se aplican al saldo después de los pagos", asy
     db.close();
   }
 });
-test("Arreglo facturado genera deuda única, pago automático y pagos parciales", async () => {
+test("Prototipo SQLite · Arreglo facturado genera deuda única, pago automático y pagos parciales", async () => {
   const { db, add } = isolated();
   try {
     const car = await add("vehiculos", {
@@ -504,7 +504,7 @@ test("Arreglo facturado genera deuda única, pago automático y pagos parciales"
   }
 });
 
-test("Reservar y liberar actualiza disponibilidad sin perder datos", async () => {
+test("Prototipo SQLite · Reservar y liberar actualiza disponibilidad sin perder datos", async () => {
   const { db, add } = isolated();
   try {
     const car = await add("vehiculos", {
@@ -532,7 +532,7 @@ test("Reservar y liberar actualiza disponibilidad sin perder datos", async () =>
     db.close();
   }
 });
-test("Mandato separa la comisión, fondos del titular y caja", async () => {
+test("Prototipo SQLite · Mandato separa la comisión, fondos del titular y caja", async () => {
   const { db } = isolated();
   try {
     const v = {
@@ -580,7 +580,7 @@ test("Mandato separa la comisión, fondos del titular y caja", async () => {
     db.close();
   }
 });
-test("Gasto y cheque generan movimientos de caja derivados, vinculados y sin duplicación", async () => {
+test("Prototipo SQLite · Gasto y cheque generan movimientos de caja derivados, vinculados y sin duplicación", async () => {
   const { db, add } = isolated();
   try {
     const expense = await add("gastos", {
@@ -638,7 +638,7 @@ test("Gasto y cheque generan movimientos de caja derivados, vinculados y sin dup
   }
 });
 
-test("Las formas de pago de gastos usan cuentas existentes y solo afectan el saldo al pagarse", async () => {
+test("Prototipo SQLite · Las formas de pago de gastos usan cuentas existentes y solo afectan el saldo al pagarse", async () => {
   const { db, add } = isolated();
   try {
     await add("cuentas", {
@@ -733,7 +733,7 @@ test("Las formas de pago de gastos usan cuentas existentes y solo afectan el sal
   }
 });
 
-test("Mandato cobrado por Yensen reserva fondos del titular y permite liquidarlos", async () => {
+test("Prototipo SQLite · Mandato cobrado por Yensen reserva fondos del titular y permite liquidarlos", async () => {
   const { db } = isolated();
   try {
     const v = {
@@ -795,7 +795,7 @@ test("Mandato cobrado por Yensen reserva fondos del titular y permite liquidarlo
     db.close();
   }
 });
-test("Conciliar un cheque con un ingreso existente evita duplicar el saldo", async () => {
+test("Prototipo SQLite · Conciliar un cheque con un ingreso existente evita duplicar el saldo", async () => {
   const { db, add } = isolated();
   try {
     const bank = await add("cuentas", {
@@ -829,7 +829,7 @@ test("Conciliar un cheque con un ingreso existente evita duplicar el saldo", asy
   }
 });
 
-test("Una comisión cobrada antes de liquidar al titular queda disponible en caja", async () => {
+test("Prototipo SQLite · Una comisión cobrada antes de liquidar al titular queda disponible en caja", async () => {
   const { db } = isolated();
   try {
     const v = {
