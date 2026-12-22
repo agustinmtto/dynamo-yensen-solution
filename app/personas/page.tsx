@@ -166,6 +166,9 @@ async function Content({ trash, page }: { trash: boolean; page: number }) {
       {(!rows.success || rows.data.permisos.includes("stock.ver")) && (
         <a href="/stock">Vehículos</a>
       )}
+      {(!rows.success || rows.data.permisos.includes("caja.ver")) && (
+        <a href="/caja">Caja y cheques</a>
+      )}
       {admin && <a href="/personas/equipo">Equipo y permisos</a>}
       <form action={logout}>
         <button>Cerrar sesión</button>

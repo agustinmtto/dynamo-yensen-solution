@@ -233,6 +233,7 @@ export default async function Inventory({
       </header>
       <nav>
         <a href="/personas">← Personas y equipo</a>
+        <a href="/caja">Caja y cheques</a>
       </nav>
       {params.estado && Object.hasOwn(messages, params.estado) && (
         <section role="status">{messages[params.estado]}</section>
