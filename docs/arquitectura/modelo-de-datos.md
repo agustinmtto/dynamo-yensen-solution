@@ -167,7 +167,7 @@ La [migración de caja](../../supabase/migrations/20261222160000_caja_cheques.sq
 - La apertura se registra antes del primer movimiento o cheque propio. Una reversión conserva la apertura histórica y se corrige el saldo con un ajuste explícito. No se admiten asientos anteriores a la apertura ni reversiones anteriores al asiento original.
 - El libro distingue movimientos bancarios de aperturas y ajustes. Cada reversión toma la cuenta y el importe del original bajo bloqueo y cambia el sentido. Una cuenta con saldo o cheques propios pendientes no puede darse de baja.
 - Un tercero entra en cartera y puede pasar a depositado. Un propio nace emitido y puede pasar a entregado. En ambos casos se admite anulación con motivo antes del depósito o la entrega. Estos eventos no mueven dinero. Rechazo y endoso esperan definición comercial.
-- La etapa 5 incorpora pagos y acreditaciones. Al implementarla, excluir del comando de reversión manual cualquier movimiento ya vinculado y resolver su corrección con la operación de origen.
+- La etapa 5 incorpora pagos y acreditaciones. El libro bloquea la reversión manual de movimientos vinculados. La [corrección de pagos simples](../../supabase/migrations/20261222174708_correcciones_pagos.sql) registra autor y motivo en auditoría, conserva la acreditación y agrega un contramovimiento único. Ver los límites en el [roadmap](roadmap.md).
 
 ### Qué puede originar un pago
 

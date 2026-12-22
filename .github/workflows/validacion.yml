@@ -1,0 +1,40 @@
+name: Validación de Yensen
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  producto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      YENSEN_TEST_STACK: a123456
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check && npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Crear Supabase local descartable
+        run: |
+          sed -i "s/Yensen_Software/Yensen_E2E_$YENSEN_TEST_STACK/g;s/5432/5532/g" supabase/config.jsonc
+          npx supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor >/dev/null
+          npx supabase status -o json | node -e '
+            const s=JSON.parse(require("fs").readFileSync(0,"utf8"));
+            if(s.API_URL!=="http://127.0.0.1:55321")throw Error("Destino inesperado");
+            for(const key of ["PUBLISHABLE_KEY","SECRET_KEY"]){
+              console.log("::add-mask::"+s[key]);
+              require("fs").appendFileSync(process.env.GITHUB_ENV,"SUPABASE_"+key+"="+s[key]+"\n")
+            }'
+          echo "SUPABASE_URL=http://127.0.0.1:55321" >> "$GITHUB_ENV"
+      - name: Verificar tipos generados
+        run: |
+          npx supabase gen types --schema api > src/server/database.types.ts
+          npx prettier --write src/server/database.types.ts
+          git diff --exit-code -- src/server/database.types.ts
+      - run: npm run build
+      - run: npx tsx tests/integration/comercio.ts
+      - run: npm run test:e2e
+      - run: npx tsx tests/integration/recuperacion.ts

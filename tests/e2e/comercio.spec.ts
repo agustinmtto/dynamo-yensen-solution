@@ -118,8 +118,10 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
   await expect(page.getByRole("status")).toContainText("Operación registrada");
   expect((await request.get(photo)).status()).toBe(404);
   await page.getByRole("link", { name: "Financiación" }).click();
-  const plan = page.locator("section").filter({ hasText: patente });
-  await expect(plan).toContainText("700,00");
+  const plan = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: new RegExp(patente) }) });
+  await expect(plan).toContainText("Saldo ARS 700,00");
   await plan.getByText("Registrar cobro").click();
   await plan.getByLabel("Importe en ARS").first().fill("350");
   await plan
@@ -127,6 +129,17 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     .selectOption(caja.id);
   await plan.getByRole("button", { name: "Confirmar", exact: true }).click();
   await expect(plan).toContainText("350,00");
+  await page.goto("/comercio/pagos");
+  const payment = page
+    .locator("section")
+    .filter({ hasText: "Caja " + patente })
+    .filter({ hasText: "cobro" });
+  await payment.getByText("Anular pago").click();
+  await payment.getByLabel("Motivo").fill("Importe incorrecto");
+  await payment.getByRole("button", { name: "Confirmar anulación" }).click();
+  await expect(page.getByRole("status")).toContainText("Pago anulado");
+  await page.goto("/comercio?vista=cobro");
+  await expect(plan).toContainText("Saldo ARS 700,00");
   await page.goto("/informes");
   await expect(
     page.getByRole("heading", { name: "Inicio y finanzas" }),

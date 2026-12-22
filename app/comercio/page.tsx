@@ -355,7 +355,10 @@ export default async function Page({
         <a href="/personas">Personas</a>
         {data.permisos.includes("stock.ver") && <a href="/stock">Stock</a>}
         {data.permisos.includes("caja.ver") && (
-          <a href="/caja">Caja y cheques</a>
+          <>
+            <a href="/caja">Caja y cheques</a>
+            <a href="/comercio/pagos">Historial de pagos</a>
+          </>
         )}
       </nav>
       <nav aria-label="Operaciones">

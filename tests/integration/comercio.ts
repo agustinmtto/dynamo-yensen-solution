@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 
 const name = "prueba_" + randomUUID().replaceAll("-", "");
-const container = "supabase_db_Yensen_Software";
+import { localContainer as container } from "../e2e/local";
 const args = (db: string) => [
   "exec",
   "-i",
@@ -62,7 +62,7 @@ async function main() {
     for (const file of readdirSync("supabase/migrations").sort()) {
       if (
         file.endsWith("_documentos_privados.sql") ||
-        file > "20261222172850_ventas_cobros_obligaciones.sql"
+        file.endsWith("_publicaciones_portal.sql")
       )
         continue;
       // Los roles del clúster local ya están creados. No modificar las membresías.
@@ -136,6 +136,23 @@ async function main() {
     assert.equal(
       sql("select saldo from privado.deudas where tipo='trabajo'"),
       "40.00",
+    );
+    const paid = sql(
+      "select id from negocio.pagos where trabajo_id is not null",
+    );
+    await race(
+      `select api.anular_pago('${paid}',gen_random_uuid(),'Pago incorrecto');`,
+      "conflicto",
+    );
+    assert.equal(
+      sql("select saldo from privado.deudas where tipo='trabajo'"),
+      "100.00",
+    );
+    assert.equal(
+      sql(
+        "select count(*) from negocio.movimientos_caja where clase='reversion'",
+      ),
+      "1",
     );
   } finally {
     sql("drop database " + name, "postgres");
