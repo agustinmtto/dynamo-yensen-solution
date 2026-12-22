@@ -1,6 +1,8 @@
 # Yensen Automotores · Del prototipo a producción
 
-**Estado** · Etapas 1 a 4 verificadas localmente. [Caja y cheques](../../app/caja/page.tsx) registra movimientos y eventos con Supabase. El portal conserva el formulario local y genera los enlaces de WhatsApp sin consultar anuncios. La etapa 2 ya tiene migraciones, comandos y pruebas de persistencia y navegador para ingresos, reservas concurrentes, reingresos por mandato, vencimiento, baja/restauración y documentos privados. El recorrido integral pasó con PostgreSQL, Auth, Storage y Mailpit. [Equipo y permisos](../../app/personas/equipo/page.tsx) incluye invitaciones, recuperación de contraseña y suspensión con cierre de sesiones. El [directorio de personas](../../app/personas/page.tsx) usa Supabase local con siete tablas, sesiones individuales, permisos, auditoría y bajas recuperables. Ver [instalación y límites actuales](../../supabase/README.md). El resto de la aplicación conserva los flujos del prototipo etiquetado como `prototipo-v1.0`.
+**Estado** · Hay 27 tablas propias y flujos de las etapas 5 y 6 en Supabase local. La etapa 7 incorpora informes y agenda. Falta el corte del portal y la validación operativa. Ver los criterios al final.
+
+**Antecedentes** · Etapas 1 a 4 verificadas localmente. [Caja y cheques](../../app/caja/page.tsx) registra movimientos y eventos con Supabase. El portal conserva el formulario local y genera los enlaces de WhatsApp sin consultar anuncios. La etapa 2 ya tiene migraciones, comandos y pruebas de persistencia y navegador para ingresos, reservas concurrentes, reingresos por mandato, vencimiento, baja/restauración y documentos privados. El recorrido integral pasó con PostgreSQL, Auth, Storage y Mailpit. [Equipo y permisos](../../app/personas/equipo/page.tsx) incluye invitaciones, recuperación de contraseña y suspensión con cierre de sesiones. El [directorio de personas](../../app/personas/page.tsx) usa Supabase local con siete tablas, sesiones individuales, permisos, auditoría y bajas recuperables. Ver [instalación y límites actuales](../../supabase/README.md). El resto de la aplicación conserva los flujos del prototipo etiquetado como `prototipo-v1.0`.
 
 **Primera propuesta** · Separar el vehículo físico de cada ingreso al stock y del anuncio que ve el público. Si Yensen vende una unidad y la vuelve a tomar en parte de pago, conserva su ficha, abre otro ingreso con su propio costo y puede venderla de nuevo sin reescribir la primera operación.
 
@@ -119,7 +121,6 @@ A crea y da de baja una ficha. B deja de verla y tampoco puede consultarla por I
 | Prioridad | Pregunta que hay que cerrar | Propuesta inicial y efecto |
 |---|---|---|
 | Antes del alta de empleados reales | ¿Quién puede asignar permisos, consultar datos privados y restaurar fichas? | Aprobar una matriz por persona y acción. Separar costos, ajustes, anulaciones y documentos. Impedir que un empleado amplíe sus propios permisos. |
-| Antes de 2 | ¿La reserva exige comprador, vencimiento o seña? | Conservar la reserva simple sin dinero, comprador y fecha límite opcionales. Una seña requeriría definir devolución, comprobante e imputación a la venta. |
 | Antes de 4 | ¿Qué datos identifican un cheque y qué ocurre al rechazarlo o endosarlo? | La etapa 4 exige cuenta y número en propios, y banco, librador y número en terceros. Confirmar estos criterios para la operación real y definir reapertura de deuda y tratamiento de endosos antes de habilitar rechazos y endosos. Mantener separado el momento del pago y la acreditación bancaria. |
 | Antes de 5 | ¿Se permite adelantar fondos al titular y quién puede anular una venta ya cobrada? | Limitar por defecto a fondos disponibles del titular. Exigir permiso, motivo y reversión de dependencias para anular. El prototipo permite liquidar hasta el pendiente. |
 | Antes de 5 | ¿Habrá deudas previas que se quieran dar de alta manualmente? | Partir sin obligaciones históricas. Si se necesitan, diseñar una apertura de deuda trazable sin fabricar ventas ni movimientos anteriores. |
@@ -133,7 +134,7 @@ A crea y da de baja una ficha. B deja de verla y tampoco puede consultarla por I
 
 ## Cierre técnico de la etapa 2 · Stock y mandatos
 
-La [implementación de stock](../../app/stock/page.tsx) separa el vehículo de sus ingresos. La reserva simple no lleva seña y permite comprador y fecha opcionales. Queda pendiente la confirmación comercial de esa política.
+La [implementación de stock](../../app/stock/page.tsx) separa el vehículo de sus ingresos. La reserva simple no lleva seña y permite comprador y fecha opcionales. Esta política fue confirmada por Yensen.
 
 - La [prueba de persistencia](../../tests/inventory.test.ts) comprueba el ingreso único, la separación de costos al reingresar, la idempotencia y la vigencia inclusiva. Avanza la fecha solo en PGlite para ensayar el rechazo de operaciones vencidas y el retiro.
 - El [recorrido de navegador](../../tests/e2e/inventory.ts) enfrenta dos solicitudes de reserva sobre la misma versión. Exige un éxito y un conflicto. Comprueba también el PDF privado, la baja, la restauración, el vencimiento y el historial.
@@ -153,4 +154,11 @@ La [implementación de stock](../../app/stock/page.tsx) separa el vehículo de s
 - La cartera registra cheques propios o de terceros y conserva eventos con fecha y autor. Un cheque en cartera, depositado, emitido o entregado no altera el saldo por sí mismo. Ver [estados y límites](./modelo-de-datos.md) y [permisos](../../supabase/README.md).
 - Se verificaron la actualización de la base local y la reconstrucción desde cero con nueve migraciones. Las [pruebas de persistencia](../../tests/treasury.test.ts) cubren centavos, reintentos, bajas y movimientos opuestos. En la [prueba con dos operadores](../../tests/e2e/treasury.ts) una reversión se confirmó y la otra devolvió conflicto. La apertura de ARS 1.000,75 y su reversión sumaron cero. Recibir y depositar el cheque de ARS 8.500,01 conservó los dos asientos y el saldo.
 
-**Próximo hito** · Etapa 5, venta integrada. Incorporar pagos y acreditaciones y completar la conciliación de cheques. Mantener pendientes los rechazos y endosos hasta definir su efecto comercial.
+## Venta integrada, obligaciones e informes
+
+- En [Comercio](../../app/comercio/page.tsx), registrar una venta contra un ingreso abierto. Seleccionar un cliente o crear una persona humana con rol cliente dentro de la operación. El saldo se financia en 1 a 120 cuotas. Los pagos se aplican por número de cuota y luego a los cargos. La reserva no implica pago.
+- El cheque se registra primero en Caja. Vincularlo al confirmar el pago, depositarlo o entregarlo en Caja y conciliarlo en Comercio. Si hay un movimiento bancario coincidente, elegirlo explícitamente. Mientras no se concilie, no genera fondos para liquidar. No se habilitan adelantos, rechazos, endosos ni anulaciones de ventas cobradas.
+- Cada trabajo registra costo directo. Dos pagos parciales disminuyen la deuda del taller sin duplicar la preparación. Los créditos separan el capital de cada desembolso. Una obligación sin pago no altera el libro.
+- [Inicio y finanzas](../../app/informes/page.tsx) separa seis meses de ventas, actividad por período y saldos actuales. La agenda muestra cuotas pendientes y vencidas. Validar las cifras con el responsable de Yensen antes de operar.
+- [Prueba transaccional](../../tests/commerce.test.ts) y [prueba concurrente](../../tests/integration/comercio.ts) cubren los ejemplos, reintentos, fallo tras una permuta y conflictos de venta, liquidación y pago. Ejecutar `npx tsx tests/integration/comercio.ts` con el contenedor local migrado. Crea una base temporal independiente y la elimina al terminar. No requiere vaciar Supabase.
+- Pendientes de aceptación general. Demostración en pruebas, corrección de pagos confirmados con autorización y motivo, conciliación aprobada, verificación de permisos reales, recuperación de datos y archivos, capacitación y arranque manual.

@@ -35,6 +35,7 @@ export async function operate(form: FormData) {
   if (
     [
       "cuenta_ocupada",
+      "pago_vinculado",
       "conflicto",
       "apertura_tardia",
       "fecha_anterior",

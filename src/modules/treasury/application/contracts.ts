@@ -124,6 +124,8 @@ export const book = z.object({
         "cartera",
         "entregado",
         "depositado",
+        "cobrado",
+        "debitado",
         "anulado",
       ]),
       version,

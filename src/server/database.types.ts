@@ -29,8 +29,13 @@ export type Database = {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
       };
+      informes: { Args: { desde?: string; hasta?: string }; Returns: Json };
       listar_caja: {
         Args: { cuenta_id_filtro?: string; pagina?: number; vista?: string };
+        Returns: Json;
+      };
+      listar_comercio: {
+        Args: { pagina?: number; vista: string };
         Returns: Json;
       };
       listar_personas: {
@@ -42,6 +47,10 @@ export type Database = {
         Returns: Json;
       };
       operar_caja: {
+        Args: { accion: string; clave_peticion: string; datos: Json };
+        Returns: Json;
+      };
+      operar_comercio: {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
       };

@@ -28,4 +28,13 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
-export const config = { matcher: ["/personas/:path*", "/stock/:path*"] };
+export const config = {
+  matcher: [
+    "/personas/:path*",
+    "/stock/:path*",
+    "/caja/:path*",
+    "/comercio/:path*",
+    "/informes/:path*",
+    "/publicaciones/:path*",
+  ],
+};

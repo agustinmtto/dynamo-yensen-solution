@@ -20,6 +20,7 @@ import c from "./treasury.module.css";
 
 const messages: Record<string, string> = {
   ok: "Operación registrada.",
+  pago_vinculado: "Hay un pago vinculado. Revisá la operación de origen.",
   conflicto: "La operación cambió o ya está resuelta. Revisá el historial.",
   datos:
     "Revisá los campos. Ingresá importes positivos con hasta dos decimales y fechas válidas.",
@@ -38,6 +39,8 @@ const labels = {
   emitido: "Emitido",
   entregado: "Entregado",
   depositado: "Depositado",
+  cobrado: "Cobrado",
+  debitado: "Debitado",
   anulado: "Anulado",
 };
 const classes = {

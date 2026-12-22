@@ -62,3 +62,11 @@ Usar importes positivos en ARS y elegir ingreso o egreso. Sin apertura, el saldo
 ## Antes de operar remotamente
 
 Configurar el dominio HTTPS del sitio, el correo transaccional y las plantillas de [invitación](templates/invite.html) y [recuperación](templates/recovery.html). Mantener cerrado el registro público. Revisar límites de envío y protección contra abuso. El límite local está pensado para pruebas. Aplicar las migraciones y exponer únicamente `api`. Validar la compatibilidad de las políticas y la revocación de sesiones con la versión del proyecto destino. Definir con Yensen los permisos reales y ensayar la recuperación antes de habilitar usuarios.
+
+## Ventas, obligaciones e informes
+
+Aplicar las migraciones con `npx supabase migration up` en local. Los usuarios existentes no reciben permisos nuevos en forma automática. En Equipo habilitar `comercio.ver` para consultar ventas y obligaciones. Para ventas se necesitan además `ventas.registrar`, `stock.ver`, `personas.ver` y `caja.ver`. Crear comprador requiere `personas.editar`. Recibir una permuta propia requiere `stock.editar` y `stock.ver_costos`.
+
+Asignar por separado `planes.cobrar`, `mandatos.liquidar`, `obligaciones.registrar`, `obligaciones.pagar`, `cheques.conciliar` y `finanzas.ver`. Registrar obligaciones requiere ver personas y, para el taller, stock. Los pagos y la conciliación requieren ver caja. Los informes exponen agregados financieros. No hay escritura de tablas por el navegador.
+
+La [migración financiera](migrations/20261222172850_ventas_cobros_obligaciones.sql) comparte una transacción por comando, incluido el alta de comprador o ingreso por permuta. La [consulta de informes](migrations/20261222173716_informes_finanzas.sql) no almacena saldos. Ante un error de red, consultar el historial y reutilizar la misma clave y carga útil para un reintento técnico. No compensar una acreditación con un ajuste manual.
