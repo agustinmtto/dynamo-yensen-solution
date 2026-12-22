@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { financeDashboardData } from "../../app/gestion/financeDashboardData";
 import type { Store } from "../../app/business";
 import { book } from "../../src/modules/treasury/application/contracts";
 import { commercialUser } from "./commercial-user";
@@ -244,6 +245,33 @@ test("Gestión cobra con cheque y acredita una sola vez", async ({ page }) => {
     await save();
     expect(await balance(bank.id)).toBe(2500);
     expect(await balance(cash.id)).toBe(0);
+    await open("clientes", String(plan.v.client));
+    await dialog
+      .locator(".relation.payment")
+      .filter({ hasText: "Cuota 2" })
+      .click();
+    await field("status").selectOption("Registrado");
+    await field("date").fill(hoy);
+    await field("amount").fill("1000");
+    await field("method").selectOption("Efectivo");
+    await field("account").selectOption(cash.id);
+    const payment = await save();
+    const snapshot = await panel();
+    const installment = snapshot.rows.find(
+      (r) =>
+        r.kind === "cuotas" &&
+        r.v.plan === plan.id &&
+        r.v.status === "Programado",
+    );
+    expect(installment?.v.amount).toBe(1500);
+    expect(await balance(cash.id)).toBe(1000);
+    const movement = snapshot.rows.filter(
+      (r) => r.kind === "cuentas" && r.v.operationId === payment.id,
+    );
+    expect(movement).toHaveLength(1);
+    const report = financeDashboardData([payment, ...movement], "month", hoy);
+    expect(report.collected.total).toBe(1000);
+    expect(report.collected.unverified).toBe(0);
   });
 });
 test("Gestión debita un cheque propio contra un movimiento existente y revierte un ajuste", async ({

@@ -333,7 +333,14 @@ export function financeDashboardData(
     },
     credits: creditsSummary(rows, chequeLimit),
     pendingExpenses: {
-      ...amounts(expenses.filter((r) => r.v.method === "Pendiente")),
+      ...amounts(
+        expenses
+          .filter((r) => r.v.method === "Pendiente")
+          .map((r) => ({
+            ...r,
+            v: { ...r.v, amount: r.v.outstanding ?? r.v.amount },
+          })),
+      ),
       unverified: expenses.filter((r) => !r.v.method).length,
     },
     cheques: {

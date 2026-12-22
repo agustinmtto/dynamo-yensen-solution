@@ -421,3 +421,29 @@ test("Finanzas separa ingresos propios de importes por confirmar y muestra oblig
   assert.equal(data.pendingExpenses.unverified, 1);
   assert.equal(data.expenses.total, 50);
 });
+
+test("El gasto del período conserva el importe original y el pendiente descuenta los pagos", () => {
+  const report = financeDashboardData(
+    [
+      item("expense", "gastos", {
+        date: "2026-12-01",
+        amount: 1500,
+        outstanding: 1000,
+        method: "Pendiente",
+        category: "Fijo",
+      }),
+      item("done", "gastos", {
+        date: "2026-12-01",
+        amount: 500,
+        outstanding: 0,
+        method: "Pagado",
+        category: "Fijo",
+      }),
+    ],
+    "month",
+    "2026-12-22",
+  );
+  assert.equal(report.expenses.total, 2000);
+  assert.equal(report.pendingExpenses.total, 1000);
+  assert.equal(report.pendingExpenses.count, 1);
+});

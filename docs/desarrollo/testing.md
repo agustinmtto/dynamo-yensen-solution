@@ -38,3 +38,15 @@ Las pruebas de navegador controlan las respuestas de `GET /api/catalogo` con dat
 Las [pruebas de tesorería](../../tests/treasury.test.ts) se ejecutan con `npm test`. PGlite aplica las migraciones de negocio con usuarios sintéticos. Se prueban los límites de los importes, una única apertura, reenvío con clave repetida, reversión, rechazo de una segunda reversión, baja y restauración, normalización de cheques, permisos y trazabilidad de los cambios.
 
 La [prueba de concurrencia](../../tests/e2e/treasury.ts) forma parte del recorrido de acceso en Supabase local. Seguir la [guía del entorno descartable](../../supabase/README.md) y ejecutar `npm run test:e2e` después del build. Dos usuarios con sesiones distintas intentan revertir la apertura de ARS 1.000,75. Debe haber un éxito y un conflicto, dos asientos enlazados y saldo cero. Revocar el permiso de ajuste y comprobar la denegación con la sesión abierta. Al registrar y depositar un cheque de ARS 8.500,01 desde una pantalla móvil, el libro debe seguir teniendo dos asientos.
+
+## Etapas 4 a 6 · Circuitos de Gestión
+
+El [recorrido de Gestión](../../tests/e2e/gestion.spec.ts) utiliza el panel original, una sesión individual con permisos de prueba y datos sintéticos. Para ejecutarlo, preparar la instancia local descartable siguiendo el [flujo de validación](../../.github/workflows/validacion.yml), incluidas las variables de entorno del proceso y el build. Ejecutar `npm run test:e2e -- gestion.spec.ts` para repetir solo estos circuitos. Sin `YENSEN_TEST_STACK` se omiten. El recorrido general de acceso necesita una instancia vacía al inicio.
+
+| Circuito | Preparación | Resultado que se debe comprobar |
+|---|---|---|
+| Caja, gasto y taller | Dos cuentas creadas por RPC. Vehículo y taller sintéticos. | Apertura única de 500.000. Un gasto de 1.500 se paga en dos partes. Rechazar 1.001 cuando quedan 1.000. Dos arreglos suman 140.000 y dos pagos reducen la deuda a 90.000. La caja termina en 448.500. |
+| Cuotas y cheque de tercero | Venta financiada de 5.000 en dos cuotas creada por RPC. | El cobro cancela la primera cuota sin acreditar el banco hasta conciliar. Depositar conserva el saldo. Conciliar acredita 2.500. Cobrar 1.000 en efectivo de la segunda cuota deja 1.500 pendientes y un único ingreso vinculado al cobro. |
+| Cheque propio y extracto | Banco y caja con saldo cero. | Un gasto pagado con cheque de 1.200 no mueve fondos al emitirlo o entregarlo. El egreso del extracto se vincula al debitarlo y mantiene el banco en −1.200. Un ajuste independiente se revierte con motivo, conservando el asiento original. |
+
+La prueba de [caja](../../tests/cash-accounts.test.ts) distingue cuentas con nombres similares mediante sus identificadores. La de [Finanzas](../../tests/finance-dashboard.test.ts) compara el gasto completo del período con el saldo pendiente tras pagos parciales. Revisar además la [matriz de equivalencia](../infraestructura/paridad-gestion.md) para las comprobaciones con permisos restringidos y las variantes sin cobertura.
