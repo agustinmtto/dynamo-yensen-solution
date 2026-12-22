@@ -514,7 +514,7 @@ export async function POST(req: Request) {
         "confirmar_panel",
         args("venta", {
           ingreso_id: d.car,
-          version: original?.rev,
+          version: d.rev ?? original?.rev,
           comprador_id: d.client,
           nuevo_comprador: d.customer?.name,
           telefono: d.customer?.phone,
@@ -615,7 +615,7 @@ export async function POST(req: Request) {
             : "Revisá los datos, el estado y las cuentas de la operación.",
     );
   const updated = await read(client);
-  if (!updated) return error("Actualizá el panel antes de continuar.");
+  if (!updated) return reply({ error: "No se pudo leer el resultado." }, 503);
   const id =
     d.kind === "gastos" && d.id ? d.id : (result.data as { id: string }).id;
   if (!d.action && !updated.rows.some((x) => x.id === id))

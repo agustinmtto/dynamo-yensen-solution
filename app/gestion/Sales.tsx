@@ -1,5 +1,6 @@
 "use client";
 
+import { usePanelCommand } from "./usePanelCommand";
 import { useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { Modal } from "../shared";
@@ -227,35 +228,28 @@ export function SaleWizard({
     }
     setStep(step + 1);
   }
+  const submitCommand = usePanelCommand();
   async function submit() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/panel", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-peticion": crypto.randomUUID(),
-        },
-        body: JSON.stringify({
-          action: "sale",
-          car,
-          client: newCustomer ? undefined : client,
-          customer: newCustomer ? customer : undefined,
-          date,
-          price: money(price) / 100,
-          payments: payments.map((p) => ({
-            ...p,
-            amount: money(p.amount) / 100,
-          })),
-          installments: Number(installments),
-          firstDue,
-          interestMode: principal > 0 ? interestMode : "Sin interés",
-          interestValue: principal > 0 ? money(interestValue) / 100 : 0,
-        }),
+      const data = await submitCommand({
+        action: "sale",
+        rev: vehicle?.rev,
+        car,
+        client: newCustomer ? undefined : client,
+        customer: newCustomer ? customer : undefined,
+        date,
+        price: money(price) / 100,
+        payments: payments.map((p) => ({
+          ...p,
+          amount: money(p.amount) / 100,
+        })),
+        installments: Number(installments),
+        firstDue,
+        interestMode: principal > 0 ? interestMode : "Sin interés",
+        interestValue: principal > 0 ? money(interestValue) / 100 : 0,
       });
-      const data = await res.json();
-      if (!res.ok) throw Error(data.error || "No se pudo registrar la venta.");
       complete(data.updates);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al guardar.");
@@ -838,26 +832,18 @@ export function SaleDetails({
     [liquidDate, setLiquidDate] = useState(day()),
     [liquidError, setLiquidError] = useState(""),
     [liquidBusy, setLiquidBusy] = useState(false);
+  const submitCommand = usePanelCommand();
   async function liquidate() {
     setLiquidBusy(true);
     setLiquidError("");
     try {
-      const res = await fetch("/api/panel", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-peticion": crypto.randomUUID(),
-        },
-        body: JSON.stringify({
-          action: "settleMandate",
-          sale: sale.id,
-          amount: money(liquidAmount) / 100,
-          account: liquidAccount,
-          date: liquidDate,
-        }),
+      const data = await submitCommand({
+        action: "settleMandate",
+        sale: sale.id,
+        amount: money(liquidAmount) / 100,
+        account: liquidAccount,
+        date: liquidDate,
       });
-      const data = await res.json();
-      if (!res.ok) throw Error(data.error);
       onUpdate(data.updates);
       setLiquidating(false);
     } catch (e) {

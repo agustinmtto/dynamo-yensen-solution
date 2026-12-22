@@ -36,7 +36,7 @@ Cada fila requiere operar desde Gestión, recargar, contrastar el registro y sus
 - **Cuentas**. La selección usa identificadores y tipos de cuenta, incluidas las cuentas vacías. Verificar baja con el formulario abierto y dos operadores.
 - **Personas y trabajos**. El modelo actual registra el costo y el taller sin número de factura. Se ocultó ese campo sin persistencia. Resolver comprobantes antes de abrir. El seguimiento de interesados está fuera de alcance.
 - **Listas de precios**. El enlace histórico `#precios` redirige a Vehículos. Las listas de mercado quedan fuera de alcance según el contrato del producto.
-- **Trazabilidad**. Probar la pérdida de respuesta después de confirmar. El navegador genera una clave por envío. El ensayo SQL de idempotencia reutiliza la misma clave y por sí solo no certifica el reintento desde la interfaz.
+- **Trazabilidad**. Se simuló un pago de 500 cuya respuesta se perdió después de confirmar. Al reintentar sin cambiar el formulario se reutilizó la misma clave y se registró un solo egreso. Si el resultado es incierto, el editor bloquea el envío de datos distintos. La clave se mantiene en memoria mientras siga abierto ese formulario. Si se cierra o se recarga, revisar el libro antes de volver a pagar. Pendiente repetir el corte en ventas y liquidaciones.
 
 ## Orden de cierre
 

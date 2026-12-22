@@ -568,3 +568,54 @@ test("Inicio y Finanzas concilian períodos y saldos actuales con Supabase", asy
     );
   }
 });
+test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", async ({
+  page,
+}) => {
+  const { run, hoy, cash, balance, open, field, panel, dialog, save } =
+    await setup(page);
+  const expense = await run("operar_comercio", "gasto", {
+    fecha: hoy,
+    importe: "3000",
+    concepto: "Servicio pendiente",
+    categoria: "Variable",
+  });
+  await open("gastos", expense.id);
+  await field("amount").fill("500");
+  await field("account").selectOption(cash.id);
+  const keys: string[] = [];
+  await page.route("**/api/panel", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    keys.push(route.request().headers()["x-peticion"]);
+    if (keys.length > 1) return route.continue();
+    const committed = await route.fetch();
+    expect(committed.status()).toBe(200);
+    await route.abort("connectionreset");
+  });
+  const pay = dialog.getByRole("button", { name: "Registrar pago de gasto" });
+  await pay.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "No se recibió confirmación",
+  );
+  expect(await balance(cash.id)).toBe(-500);
+  await field("amount").fill("800");
+  await pay.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "El envío anterior quedó sin confirmar",
+  );
+  expect(keys).toHaveLength(1);
+  await field("amount").fill("500");
+  await save("Registrar pago de gasto");
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+  expect(await balance(cash.id)).toBe(-500);
+  const snapshot = await panel();
+  expect(snapshot.rows.find((r) => r.id === expense.id)?.v.outstanding).toBe(
+    2500,
+  );
+  expect(
+    snapshot.rows.filter(
+      (r) => r.kind === "cuentas" && r.v.accountId === cash.id,
+    ),
+  ).toHaveLength(1);
+});

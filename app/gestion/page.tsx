@@ -9,6 +9,7 @@ async function readPhoto(file: File) {
   return canvas.toDataURL("image/webp", 0.8);
 }
 
+import { usePanelCommand } from "./usePanelCommand";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -351,6 +352,7 @@ function Editor({
   ) => void;
 }) {
   const { has, canCreate } = access(store);
+  const submitCommand = usePanelCommand();
   const available = store.accounts ?? [];
   const cash = available.filter((a) => a.tipo === "caja");
   const defaultCash = cash.length === 1 ? cash[0].id : "";
@@ -530,7 +532,7 @@ function Editor({
     wait(true);
     try {
       if (reverse) {
-        const result = await request({
+        const result = await submitCommand({
           action: cancelPayment ? "cancelPayment" : "reverse",
           id: r.id,
           v: { date: day(), reason: get("reason") },
@@ -600,7 +602,7 @@ function Editor({
         v.operation = "Pago al taller";
         if (!v.name) v.name = "Pago al taller";
       }
-      const { row, extra, linkedCheque, unlinkedCheque } = await request({
+      const { row } = await submitCommand({
         paidMethod: paidNow ? paidMethod : undefined,
         paidAccount: paidNow ? paidAccount : undefined,
         paidCheck: paidNow && paidMethod === "Cheque" ? paidCheck : undefined,
@@ -614,7 +616,7 @@ function Editor({
         mandate: inlineMandate ? mandate : undefined,
         resolution: get("resolution"),
       });
-      save(row, extra, linkedCheque, unlinkedCheque);
+      save(row);
     } catch (err) {
       fail(msg(err));
     } finally {
