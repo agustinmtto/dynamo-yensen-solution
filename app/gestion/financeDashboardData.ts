@@ -4,6 +4,7 @@ import {
   choices,
   due,
   operationFor,
+  workshopOutstanding,
   type Item,
   type PanelAccount,
 } from "../business";
@@ -259,6 +260,11 @@ export function financeDashboardData(
       !sourceIds.has(record.id) &&
       inPeriod(record.v.date, range),
   ).length;
+  const flows = ledger.filter((r) => inPeriod(r.v.date, range));
+  const workshops = rows
+    .filter((r) => r.kind === "trabajos" && r.v.billing === "Facturado")
+    .map((r) => workshopOutstanding(r, rows))
+    .filter((value) => value > 0);
   const expenses = rows.filter((r) => r.kind === "gastos");
   const periodExpenses = expenses.filter((r) => inPeriod(r.v.date, range));
   const categories = [
@@ -321,6 +327,11 @@ export function financeDashboardData(
   return {
     today,
     range,
+    workshops: totalKnown(workshops),
+    flows: {
+      incoming: amounts(flows.filter((r) => operationFor(r) === "Ingreso")),
+      outgoing: amounts(flows.filter((r) => operationFor(r) === "Egreso")),
+    },
     cash: { ...cash, available: roundMoney(cash.net - held) },
     payableToOwners: {
       held,

@@ -185,7 +185,15 @@ test("Los paneles renderizan indicadores operativos y monetarios en sus pantalla
     }),
   ];
   const open = () => {};
-  const home = renderToStaticMarkup(createElement(Dashboard, { rows, open }));
+  const home = renderToStaticMarkup(
+    createElement(Dashboard, {
+      canSeeSales: true,
+      canSeeStock: true,
+      canSeeMandates: true,
+      rows,
+      open,
+    }),
+  );
   const finance = renderToStaticMarkup(
     createElement(FinanceDashboard, { rows, ledger: cashRows(rows), open }),
   );
@@ -231,7 +239,13 @@ test("Inicio reúne las ventas y solo propone tareas comerciales", () => {
     item("mandate", "mandatos", { name: "Eva", status: "Activo", due: day(4) }),
   ];
   const html = renderToStaticMarkup(
-    createElement(Dashboard, { rows, open: () => {} }),
+    createElement(Dashboard, {
+      canSeeSales: true,
+      canSeeStock: true,
+      canSeeMandates: true,
+      rows,
+      open: () => {},
+    }),
   );
   assert.doesNotMatch(
     html,

@@ -9,6 +9,7 @@ import {
   HandCoins,
   ReceiptText,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -175,6 +176,12 @@ function CurrentBalances({ data }: { data: Data }) {
           icon={Wallet}
           href="#ventas"
           {...balanceFigure(owners.pending, owners.unconfirmed > 0)}
+        />
+        <Card
+          label="Deuda con talleres"
+          icon={Wrench}
+          href="#trabajos"
+          {...outstanding(data.workshops)}
         />
         <Card
           label="Gastos por pagar"
@@ -344,13 +351,36 @@ const expenseColors: Record<string, string> = {
 };
 function PeriodBreakdown({ data }: { data: Data }) {
   const { sales, collected, expenses } = data;
-  if (!sales.revenue.count && !collected.count && !expenses.count) return null;
+  if (
+    !sales.revenue.count &&
+    !collected.count &&
+    !expenses.count &&
+    !data.flows.incoming.count &&
+    !data.flows.outgoing.count
+  )
+    return null;
   return (
     <details className="dashboard-panel dashboard-chart-details finance-breakdown">
       <summary>
         Desglose del período <ChevronDown size={16} />
       </summary>
       <div className="finance-breakdown-grid">
+        <section>
+          <h4>Libro de caja y bancos</h4>
+          <Breakdown
+            label="Entradas"
+            value={money(data.flows.incoming.total)}
+          />
+          <Breakdown label="Salidas" value={money(data.flows.outgoing.total)} />
+          <Breakdown
+            label="Variación neta"
+            value={money(
+              (Math.round(data.flows.incoming.total * 100) -
+                Math.round(data.flows.outgoing.total * 100)) /
+                100,
+            )}
+          />
+        </section>
         {sales.revenue.count > 0 && (
           <section>
             <h4>Ingresos propios</h4>

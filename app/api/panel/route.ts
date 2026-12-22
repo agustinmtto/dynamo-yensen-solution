@@ -67,6 +67,8 @@ async function read(client: Client) {
       ].includes(row.kind)
     )
       row.v.libroReal = 1;
+    if (row.kind === "vencimientos" && row.v.operation === "Pago de crédito")
+      row.v.operation = "Pago del crédito";
     if (row.kind === "pagos" && row.v.method === "Permuta")
       row.v.method = "Vehículo recibido";
     if (row.v.entryType === "Mandato") row.v.entryType = "Mandato de venta";

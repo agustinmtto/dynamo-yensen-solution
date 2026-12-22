@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { localContainer } from "./local";
 import { test, expect } from "@playwright/test";
 import { financeDashboardData } from "../../app/gestion/financeDashboardData";
+import { dashboardData, monthPeriod } from "../../app/gestion/dashboardData";
+import { amountLabel } from "../../app/business";
 import type { Store } from "../../app/business";
 import { book } from "../../src/modules/treasury/application/contracts";
 import { commercialUser } from "./commercial-user";
@@ -488,4 +490,81 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
     ).error,
   ).not.toBeNull();
   expect(await balance(cash.id)).toBe(0);
+});
+
+test("Inicio y Finanzas concilian períodos y saldos actuales con Supabase", async ({
+  page,
+}) => {
+  const { run, api, cash, hoy, go, panel, button } = await setup(page);
+  const prior = monthPeriod(hoy, -1).end;
+  await run("operar_caja", "apertura", {
+    cuenta_id: cash.id,
+    fecha: prior,
+    sentido: "ingreso",
+    importe: "2750.32",
+    motivo: "Apertura anterior",
+  });
+  await run("operar_caja", "ajuste", {
+    cuenta_id: cash.id,
+    fecha: hoy,
+    sentido: "egreso",
+    importe: "20.12",
+    motivo: "Ajuste actual",
+  });
+  const snapshot = await panel();
+  const home = dashboardData(snapshot.rows, hoy);
+  await go("finanzas");
+  await expect(page.getByText("Deuda con talleres")).toBeVisible();
+  let firstBalance: number | undefined;
+  for (const [period, label] of [
+    ["month", "Este mes"],
+    ["quarter", "Últimos 3 meses"],
+    ["year", "Este año"],
+  ] as const) {
+    const report = financeDashboardData(
+      snapshot.rows,
+      period,
+      hoy,
+      undefined,
+      snapshot.accounts,
+    );
+    const { data, error } = await api.rpc("informes", {
+      desde: report.range.start,
+      hasta: hoy,
+    });
+    expect(error).toBeNull();
+    expect(report.flows.incoming.total).toBe(Number(data.periodo.entradas));
+    expect(report.flows.outgoing.total).toBe(Number(data.periodo.salidas));
+    expect(report.cash.net).toBe(Number(data.saldo));
+    firstBalance ??= report.cash.net;
+    expect(report.cash.net).toBe(firstBalance);
+    expect(report.cash.available).toBe(Number(data.disponible));
+    expect(report.payableToOwners.held).toBe(Number(data.reservado));
+    expect(report.workshops.total).toBe(Number(data.deudas.taller));
+    expect(report.credits.total).toBe(Number(data.deudas.creditos));
+    expect(report.pendingExpenses.total).toBe(Number(data.deudas.gastos));
+    expect(report.receivables.total).toBe(Number(data.deudas.cobrar));
+    expect(report.sales.gross.total).toBe(Number(data.periodo.ventas));
+    expect(report.sales.revenue.total).toBe(
+      Number(data.periodo.ingreso_comercial),
+    );
+    expect(data.meses).toHaveLength(6);
+    for (const [i, m] of home.months.entries()) {
+      expect(m.start).toBe(data.meses[i].mes);
+      expect(m.own).toBe(data.meses[i].propios);
+      expect(m.mandates).toBe(data.meses[i].mandatos);
+    }
+    await button(label).click();
+    await expect(button(label)).toHaveAttribute("aria-pressed", "true");
+    await page.getByText("Desglose del período").click();
+    const bookSection = page
+      .locator(".finance-breakdown-grid section")
+      .filter({ hasText: "Libro de caja y bancos" });
+    await expect(bookSection).toContainText(
+      amountLabel(Number(data.periodo.entradas), "$"),
+    );
+    await expect(bookSection).toContainText(
+      amountLabel(Number(data.periodo.salidas), "$"),
+    );
+  }
 });

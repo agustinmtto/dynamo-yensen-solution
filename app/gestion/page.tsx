@@ -2571,7 +2571,19 @@ export default function Admin() {
               {ok}
             </p>
           )}
-          {page === "resumen" && !q && <Dashboard rows={rows} open={open} />}
+          {page === "resumen" && !q && (
+            <Dashboard
+              canSeeSales={has("comercio.ver")}
+              canSeeStock={has("stock.ver")}
+              canSeeMandates={has(
+                "stock.ver",
+                "personas.ver",
+                "mandatos.gestionar",
+              )}
+              rows={rows}
+              open={open}
+            />
+          )}
           {page === "finanzas" && !has("finanzas.ver") && (
             <p role="status">Sin permiso para consultar Finanzas.</p>
           )}

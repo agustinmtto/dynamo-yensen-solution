@@ -137,9 +137,15 @@ function SalesChart({ data }: { data: Data }) {
 }
 
 export function Dashboard({
+  canSeeSales,
+  canSeeStock,
+  canSeeMandates,
   rows,
   open,
 }: {
+  canSeeSales: boolean;
+  canSeeStock: boolean;
+  canSeeMandates: boolean;
   rows: Item[];
   open: (row: Item) => void;
 }) {
@@ -152,85 +158,96 @@ export function Dashboard({
         <CalendarClock size={17} /> Al {dateLabel(today)}
       </div>
       <div className="operational-overview">
-        <SalesChart data={data} />
+        {canSeeSales ? (
+          <SalesChart data={data} />
+        ) : (
+          <p role="status">Sin permiso para consultar las ventas.</p>
+        )}
         <div className="operational-kpis">
-          <a className="dashboard-kpi dashboard-featured" href="#stock">
-            <div className="dashboard-kpi-head">
-              <span>
-                <CarFront size={18} /> Stock propio
-              </span>
-              <ArrowUpRight size={17} />
-            </div>
-            <strong>
-              <CountUp value={stock.total} />
-            </strong>
-            <dl className="operational-metric-breakdown">
-              <dt>Disponibles</dt>
-              <dd>{fmt(stock.available)}</dd>
-              <dt>Reservadas</dt>
-              <dd>{fmt(stock.reserved)}</dd>
-              <dt>En preparación</dt>
-              <dd>{fmt(stock.preparing)}</dd>
-            </dl>
-          </a>
-          <a className="dashboard-kpi" href="#mandatos">
-            <div className="dashboard-kpi-head">
-              <span>
-                <FileSignature size={18} /> Mandatos activos
-              </span>
-              <ArrowUpRight size={17} />
-            </div>
-            <strong>
-              <CountUp value={mandates.active} />
-            </strong>
-          </a>
+          {canSeeStock && (
+            <a className="dashboard-kpi dashboard-featured" href="#stock">
+              <div className="dashboard-kpi-head">
+                <span>
+                  <CarFront size={18} /> Stock propio
+                </span>
+                <ArrowUpRight size={17} />
+              </div>
+              <strong>
+                <CountUp value={stock.total} />
+              </strong>
+              <dl className="operational-metric-breakdown">
+                <dt>Disponibles</dt>
+                <dd>{fmt(stock.available)}</dd>
+                <dt>Reservadas</dt>
+                <dd>{fmt(stock.reserved)}</dd>
+                <dt>En preparación</dt>
+                <dd>{fmt(stock.preparing)}</dd>
+              </dl>
+            </a>
+          )}
+          {canSeeMandates && (
+            <a className="dashboard-kpi" href="#mandatos">
+              <div className="dashboard-kpi-head">
+                <span>
+                  <FileSignature size={18} /> Mandatos activos
+                </span>
+                <ArrowUpRight size={17} />
+              </div>
+              <strong>
+                <CountUp value={mandates.active} />
+              </strong>
+            </a>
+          )}
         </div>
       </div>
-      <ReportTasks
-        heading="Tareas comerciales"
-        empty="Sin tareas comerciales pendientes"
-        open={open}
-        groups={[
-          {
-            label: "Clientes por contactar",
-            icon: MessageCircle,
-            tasks: contacts.pending.map((record) => {
-              const follow = record.v.follow;
-              const late = validDate(follow) && follow < today;
-              return {
-                record,
-                name: title(record, index),
-                detail: late
-                  ? "Contacto pendiente desde el " + dateLabel(follow)
-                  : follow === today
-                    ? "Contactar hoy"
-                    : "Consulta nueva",
-                urgent: late,
-                action: "Ver contacto",
-              };
-            }),
-          },
-          {
-            label: "Mandatos vencidos o por vencer en 30 días",
-            icon: FileSignature,
-            tasks: mandates.alerts.map((record) => {
-              const car = index.get(String(record.v.car));
-              const late = due(record) < today;
-              return {
-                record,
-                name:
-                  [car?.v.name || record.v.vehicle, record.v.name]
-                    .filter(Boolean)
-                    .join(" · ") || title(record, index),
-                detail:
-                  (late ? "Venció el " : "Vence el ") + dateLabel(due(record)),
-                urgent: late,
-                action: "Gestionar mandato",
-              };
-            }),
-          },
-        ]}
-      />
+      {canSeeMandates && (
+        <ReportTasks
+          heading="Tareas comerciales"
+          empty="Sin tareas comerciales pendientes"
+          open={open}
+          groups={[
+            {
+              label: "Clientes por contactar",
+              icon: MessageCircle,
+              tasks: contacts.pending.map((record) => {
+                const follow = record.v.follow;
+                const late = validDate(follow) && follow < today;
+                return {
+                  record,
+                  name: title(record, index),
+                  detail: late
+                    ? "Contacto pendiente desde el " + dateLabel(follow)
+                    : follow === today
+                      ? "Contactar hoy"
+                      : "Consulta nueva",
+                  urgent: late,
+                  action: "Ver contacto",
+                };
+              }),
+            },
+            {
+              label: "Mandatos vencidos o por vencer en 30 días",
+              icon: FileSignature,
+              tasks: mandates.alerts.map((record) => {
+                const car = index.get(String(record.v.car));
+                const late = due(record) < today;
+                return {
+                  record,
+                  name:
+                    [car?.v.name || record.v.vehicle, record.v.name]
+                      .filter(Boolean)
+                      .join(" · ") || title(record, index),
+                  detail:
+                    (late ? "Venció el " : "Vence el ") +
+                    dateLabel(due(record)),
+                  urgent: late,
+                  action: "Gestionar mandato",
+                };
+              }),
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }
