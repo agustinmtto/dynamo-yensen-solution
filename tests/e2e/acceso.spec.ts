@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { testApi, treasuryFlow } from "./treasury";
 import { inventoryFlow } from "./inventory";
 
 process.loadEnvFile(".env.local");
@@ -131,10 +132,15 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
     expect((await assign()).error?.message).toBe("conflicto");
     const page = await browser.newPage();
     await login(page, email, pass);
-    return page;
+    return { page, email, pass, destino };
   }
-  const reader = await operator("Lectura", ["personas.ver", "stock.ver"]);
-  const reviewer = await operator("Revisión", [
+  const {
+    page: reader,
+    email: secondEmail,
+    pass: secondPass,
+    destino,
+  } = await operator("Lectura", ["personas.ver", "stock.ver"]);
+  const { page: reviewer } = await operator("Revisión", [
     "personas.ver",
     "personas.editar",
     "registros.ver_papelera",
@@ -204,6 +210,16 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
       hasta=privado.hoy()-1 where id='${id}' returning id`),
     ).toContain(id);
   });
+  const secondApi = testApi();
+  expect(
+    (
+      await secondApi.auth.signInWithPassword({
+        email: secondEmail,
+        password: secondPass,
+      })
+    ).error,
+  ).toBeNull();
+  await treasuryFlow(admin, reader, management, secondApi, destino);
   await reader.close();
   await reviewer.close();
   await button(p, "Cerrar sesión").click();

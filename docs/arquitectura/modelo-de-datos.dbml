@@ -277,7 +277,7 @@ Table negocio.cuentas {
   tipo text [not null, note: 'caja o banco en ARS']
   banco text
   referencia text
-  Note: 'El saldo se calcula a partir de movimientos_caja.'
+  Note: 'Banco obligatorio para cuentas bancarias. El saldo se calcula a partir de movimientos_caja.'
 }
 
 Table negocio.pagos {
@@ -304,7 +304,7 @@ Table negocio.cheques {
   id uuid [pk]
   tipo text [not null, note: 'propio o de tercero']
   numero text [not null]
-  banco text
+  banco text [not null]
   librador text
   cuenta_emisora_id uuid
   recibido_de text
@@ -313,7 +313,7 @@ Table negocio.cheques {
   emision date
   vencimiento date [not null]
   estado text [not null]
-  Note: 'Identidad bancaria única según tipo. Mueve caja al acreditarse o debitarse.'
+  Note: 'Propio por cuenta y número. Tercero por banco, librador y número. El cheque solo mueve caja al acreditarse o debitarse.'
 }
 
 Table negocio.eventos_cheque {
@@ -336,7 +336,7 @@ Table negocio.movimientos_caja {
   clase text [not null]
   detalle text [not null]
   reversa_de_id uuid [unique]
-  Note: 'Libro inmutable. Una reversión por movimiento original.'
+  Note: 'Libro inmutable. Una apertura por cuenta. Una reversión por movimiento original.'
 }
 
 Table negocio.acreditaciones {

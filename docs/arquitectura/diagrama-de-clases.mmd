@@ -269,6 +269,7 @@ class pagos {
     +text estado
 }
 
+%% Propio por cuenta y numero. Tercero por banco, librador y numero. El banco se conserva en ambos casos.
 class cheques {
     +uuid id
     +text tipo
@@ -294,6 +295,7 @@ class eventos_cheque {
     +uuid usuario_id
 }
 
+%% Una apertura por cuenta. Reversion unica con igual importe, misma cuenta y sentido opuesto.
 class movimientos_caja {
     +uuid id
     +uuid cuenta_id

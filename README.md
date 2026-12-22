@@ -2,9 +2,9 @@
 
 Para desarrollar el producto real, empezar por la [guía para agentes e ingeniería](AGENTS.md), el [roadmap](docs/arquitectura/roadmap.md) y el [registro de decisiones](docs/arquitectura/decisiones/README.md). Las instrucciones locales siguientes corresponden al prototipo.
 
-## Acceso, personas y stock
+## Acceso, personas, stock y caja
 
-El [directorio de personas](http://127.0.0.1:3120/personas) y el [panel de equipo y permisos](http://127.0.0.1:3120/personas/equipo) funcionan con Supabase local. Seguir la [guía de instalación, primer administrador y pruebas de navegador](supabase/README.md). El [stock y los mandatos](http://127.0.0.1:3120/stock) también usan Supabase. El portal y `/gestion` siguen usando el prototipo. Las fichas de ambos entornos son independientes.
+El [directorio de personas](http://127.0.0.1:3120/personas) y el [panel de equipo y permisos](http://127.0.0.1:3120/personas/equipo) funcionan con Supabase local. Seguir la [guía de instalación, primer administrador y pruebas de navegador](supabase/README.md). Las pantallas de [Stock y mandatos](http://127.0.0.1:3120/stock) y [Caja y cheques](http://127.0.0.1:3120/caja) también usan Supabase. Para registrar una apertura o un ajuste se requieren los permisos de lectura y ajuste de caja. El portal y `/gestion` siguen usando el prototipo. Las fichas de ambos entornos son independientes.
 
 ## Portal y WhatsApp
 

@@ -153,12 +153,21 @@ erDiagram
 
 | Tabla de `negocio` | Columnas principales | Integridad y uso |
 |---|---|---|
-| `cuentas` | `nombre`, `tipo`, `banco?`, `referencia?` | Caja o banco en ARS. Nombre normalizado único entre activas. Un saldo es una suma de movimientos. |
+| `cuentas` | `nombre`, `tipo`, `banco?`, `referencia?` | Caja o banco en ARS. El banco es obligatorio solo para las cuentas bancarias. Nombre normalizado único entre activas. Un saldo es una suma de movimientos. |
 | `pagos` | `concepto`, `venta_id?`, `plan_id?`, `credito_id?`, `trabajo_id?`, `gasto_id?`, `medio`, `importe`, `fecha`, `destino`, `imputacion?`, `cuenta_id?`, `cheque_id?`, `referencia?`, `estado` | Una fila por entrega o recepción de valor. Exactamente una FK de origen según la matriz inferior. Trabajo → `trabajos`. Anular preserva el registro y el motivo. |
-| `cheques` | `tipo`, `numero`, `banco?`, `librador?`, `cuenta_emisora_id?`, `recibido_de?`, `beneficiario?`, `importe`, `emision?`, `vencimiento`, `estado` | Propio o de tercero. Cuenta emisora → cuenta bancaria propia. Un solo pago de origen por cheque en esta versión. Identidad bancaria normalizada por tipo para impedir duplicados. |
+| `cheques` | `tipo`, `numero`, `banco`, `librador?`, `cuenta_emisora_id?`, `recibido_de?`, `beneficiario?`, `importe`, `emision?`, `vencimiento`, `estado` | Propio o de tercero. Cuenta emisora → cuenta bancaria propia. Un solo pago de origen por cheque en esta versión. Identidad bancaria normalizada por tipo para impedir duplicados. |
 | `eventos_cheque` | `cheque_id`, `estado_anterior?`, `estado_nuevo`, `fecha`, `motivo?`, `usuario_id` | Historial inmutable. Actualizar evento y estado actual en la misma transacción. |
 | `movimientos_caja` | `cuenta_id`, `fecha`, `sentido`, `importe`, `clase`, `detalle`, `reversa_de_id?` | Libro inmutable en ARS. Apertura, ajuste, operación, movimiento bancario o reversión. Una sola reversión por original, mismo importe y cuenta, sentido contrario. |
 | `acreditaciones` | `pago_id`, `movimiento_id`, `fecha_conciliacion`, `usuario_id` | Vínculo inmutable uno a uno. Ambos identificadores únicos. Movimiento → `movimientos_caja`. Permite conciliar contra un movimiento existente sin editarlo ni duplicarlo. Incluye débitos. |
+
+### Alcance operativo de la etapa 4
+
+La [migración de caja](../../supabase/migrations/20261222160000_caja_cheques.sql) implementa cuentas, movimientos, cheques y eventos. La consulta requiere `caja.ver`. Los comandos exigen además `caja.ajustar` para cuentas y movimientos o `cheques.conciliar` para la cartera. Las restricciones de baja, papelera y restauración siguen vigentes.
+
+- La apertura se registra antes del primer movimiento o cheque propio. Una reversión conserva la apertura histórica y se corrige el saldo con un ajuste explícito. No se admiten asientos anteriores a la apertura ni reversiones anteriores al asiento original.
+- El libro distingue movimientos bancarios de aperturas y ajustes. Cada reversión toma la cuenta y el importe del original bajo bloqueo y cambia el sentido. Una cuenta con saldo o cheques propios pendientes no puede darse de baja.
+- Un tercero entra en cartera y puede pasar a depositado. Un propio nace emitido y puede pasar a entregado. En ambos casos se admite anulación con motivo antes del depósito o la entrega. Estos eventos no mueven dinero. Rechazo y endoso esperan definición comercial.
+- La etapa 5 incorpora pagos y acreditaciones. Al implementarla, excluir del comando de reversión manual cualquier movimiento ya vinculado y resolver su corrección con la operación de origen.
 
 ### Qué puede originar un pago
 
@@ -202,7 +211,7 @@ El botón de baja nunca ejecuta `DELETE`. Revocar borrado físico a identidades 
 ## 6. Integridad bajo concurrencia
 
 - **Unicidad parcial** en ingresos abiertos por vehículo, reservas activas por ingreso, mandatos activos por ingreso, anuncios vigentes por ingreso y ventas confirmadas por ingreso. Incluir `deleted_at is null` donde corresponda. Acotar por estado persistido, sin depender de la hora actual en el índice. Cerrar la reserva vencida al tomar una nueva bajo el mismo bloqueo.
-- **Unicidad permanente** para identidades de acceso vinculadas, claves de solicitudes, acreditaciones y referencias de reversión. En cheques propios usar cuenta y número. En terceros usar banco, librador y número normalizados. Definir qué exigir si faltan banco o librador antes de aceptar una identidad incompleta.
+- **Unicidad permanente** para identidades de acceso vinculadas, claves de solicitudes, acreditaciones y referencias de reversión. En cheques propios usar cuenta y número. En terceros usar banco, librador y número normalizados. En la etapa 4 se exige banco y librador para terceros. Conservar ceros iniciales, quitar espacios y guiones del número y comparar banco y librador sin distinguir mayúsculas ni espacios repetidos. Para un cheque propio, obtener el banco de la cuenta emisora. Anular no libera la identidad.
 - **Bloqueos** en orden estable de ingreso, contrato, trabajo, cheque y cuenta según corresponda. Al comprobar un saldo, bloquear primero su fila padre y recalcular dentro de la operación. Para dos pagos simultáneos sobre el mismo trabajo, solo confirmar ambos si caben en el saldo. Un `CHECK` aislado no controla sumas entre filas.
 - **Reintentos** con clave generada una sola vez por intención. Registrar solicitud y operación juntas. Misma clave y contenido devuelve los identificadores anteriores tras autorizar de nuevo. Misma clave con contenido diferente devuelve conflicto. No llamar a Storage, WhatsApp ni servicios externos con bloqueos abiertos.
 - **Índices de lectura** para movimientos por `(cuenta_id, fecha, id)`, ventas por `(fecha, id)`, agenda por vencimiento, pagos por `trabajo_id`, auditoría por `(tabla, registro_id, created_at)` y permisos activos por usuario. Medir consultas reales con planes de ejecución y paginar con orden estable.

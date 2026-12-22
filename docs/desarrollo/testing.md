@@ -32,3 +32,9 @@ Incorporar Vitest por grupos de pruebas y mantener `npm test` como entrada de re
 Con Node 24, ejecutar `npm run check`, `npm test` y `npm run build`. Para probar solo el portal, usar `npm run test:e2e -- portal.spec.ts` con Chromium instalado o seleccionar Edge con `$env:PLAYWRIGHT_CHANNEL="msedge"` en PowerShell. Este recorrido se puede repetir sin reiniciar Supabase. El puerto 3132 debe estar libre.
 
 Las pruebas de navegador controlan las respuestas de `GET /api/catalogo` con datos sintéticos. Revisan el texto completo de los enlaces, el cambio de destacado, los favoritos, el catálogo vacío y la recuperación de un error. La navegación a WhatsApp se intercepta antes de salir del equipo. El formulario se prueba por separado con los manejadores reales de GET y POST en una base SQLite temporal. Se comprueba que un vehículo reservado deja de aparecer y que el POST responde con 409 sin guardar una consulta hasta que vuelva a estar disponible.
+
+## Etapa 4 · Caja y cheques
+
+Las [pruebas de tesorería](../../tests/treasury.test.ts) se ejecutan con `npm test`. PGlite aplica las migraciones de negocio con usuarios sintéticos. Se prueban los límites de los importes, una única apertura, reenvío con clave repetida, reversión, rechazo de una segunda reversión, baja y restauración, normalización de cheques, permisos y trazabilidad de los cambios.
+
+La [prueba de concurrencia](../../tests/e2e/treasury.ts) forma parte del recorrido de acceso en Supabase local. Seguir la [guía del entorno descartable](../../supabase/README.md) y ejecutar `npm run test:e2e` después del build. Dos usuarios con sesiones distintas intentan revertir la apertura de ARS 1.000,75. Debe haber un éxito y un conflicto, dos asientos enlazados y saldo cero. Revocar el permiso de ajuste y comprobar la denegación con la sesión abierta. Al registrar y depositar un cheque de ARS 8.500,01 desde una pantalla móvil, el libro debe seguir teniendo dos asientos.
