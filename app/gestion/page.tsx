@@ -1847,6 +1847,7 @@ export default function Admin() {
     set((current) =>
       current
         ? {
+            ...current,
             rows: [
               ...updates,
               ...current.rows.filter(
@@ -2483,22 +2484,12 @@ export default function Admin() {
       </div>
       {selling && (
         <SaleWizard
+          accounts={store.accounts ?? []}
           rows={rows}
           initialCar={saleCar}
           close={() => setSelling(false)}
           complete={(updates) => {
-            set((current) =>
-              current
-                ? {
-                    rows: [
-                      ...updates,
-                      ...current.rows.filter(
-                        (x) => !updates.some((u) => u.id === x.id),
-                      ),
-                    ],
-                  }
-                : current,
-            );
+            set({ ...store, rows: updates });
             setSelling(false);
             notify("Venta registrada");
           }}
@@ -2510,7 +2501,8 @@ export default function Admin() {
           rows={rows}
           close={pop}
           open={open}
-          onUpdate={persist}
+          accounts={store.accounts ?? []}
+          onUpdate={(updates) => set({ ...store, rows: updates })}
         />
       )}
       {top && top.kind !== "ventas" && (

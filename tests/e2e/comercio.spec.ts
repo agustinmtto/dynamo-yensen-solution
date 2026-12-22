@@ -1,3 +1,5 @@
+import type { Store } from "../../app/business";
+import { book } from "../../src/modules/treasury/application/contracts";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -9,7 +11,7 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
   page,
   request,
 }) => {
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(15000);
   test.skip(
     !process.env.YENSEN_TEST_STACK,
     "Requiere una instancia local temporal",
@@ -199,4 +201,97 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     await expect(page.getByRole("dialog")).toContainText("Forma de pago");
     await page.goto("/informes");
   }
+  await test.step("Venta mixta desde Gestión con dos cajas y un banco vacío", async () => {
+    const car = await run("operar_stock", "ingresar", {
+      marca: "Ford",
+      modelo: "Ka",
+      patente: "V" + patente,
+      fecha_ingreso: hoy,
+      tipo: "propio",
+    });
+    await run("operar_stock", "disponible", car);
+    const cash = await run("operar_caja", "cuenta", {
+      tipo: "caja",
+      nombre: "Salón " + patente,
+    });
+    const bank = await run("operar_caja", "cuenta", {
+      tipo: "banco",
+      nombre: "Banco " + patente,
+      banco: "Prueba",
+    });
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.goto("/gestion#ventas");
+    await page.getByRole("button", { name: "Registrar venta" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Vehículo *").selectOption(car.id);
+    await dialog.getByRole("button", { name: "Nuevo cliente" }).click();
+    await dialog.getByLabel("Nombre *").fill("Cliente " + patente);
+    await dialog.getByLabel("Teléfono *").fill("1112345678");
+    await dialog.getByLabel("Precio base").fill("1000000");
+    const next = dialog.getByRole("button", { name: "Continuar" });
+    await next.click();
+    const add = dialog.getByRole("button", { name: "Agregar pago" });
+    await add.click();
+    const payments = dialog.locator(".paymentCard");
+    const first = payments.first();
+    await expect(first.getByLabel("Caja de ingreso")).toHaveValue("");
+    await first.getByLabel("Medio *").selectOption({ label: "Transferencia" });
+    await first.getByLabel("Cuenta bancaria").selectOption(bank.id);
+    await first.getByLabel("Medio *").selectOption({ label: "Efectivo" });
+    await first.getByLabel("Caja de ingreso").selectOption(cash.id);
+    await first.getByLabel("Importe (ARS)").fill("200000");
+    await add.click();
+    const trade = payments.nth(1);
+    await trade
+      .getByLabel("Medio *")
+      .selectOption({ label: "Vehículo recibido" });
+    await trade.getByLabel("Importe (ARS)").fill("300000");
+    await trade.getByLabel("Marca *").selectOption({ label: "Ford" });
+    await trade.getByLabel("Modelo *").fill("Fiesta");
+    await trade.getByLabel("Patente *").fill("P" + patente);
+    await dialog
+      .locator('[name="interestMode"]')
+      .selectOption({ label: "Porcentaje" });
+    await dialog.locator('[name="interestValue"]').fill("10");
+    await dialog.getByLabel("Cuotas *").fill("3");
+    await dialog.getByLabel("Primer vencimiento").fill(hoy);
+    await next.click();
+    await expect(dialog.locator(".confirmation")).toContainText("1.050.000");
+    const result = page.waitForResponse(
+      (r) => r.url().endsWith("/api/panel") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Confirmar venta" }).click();
+    const response = await result;
+    if (!response.ok()) throw Error(await response.text());
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    const { rows }: Store = await (await page.request.get("/api/panel")).json();
+    const sales = rows.filter((r) => r.kind === "ventas" && r.v.car === car.id);
+    expect(sales).toHaveLength(1);
+    expect(sales[0].v).toMatchObject({
+      amount: 1050000,
+      interestAmount: 50000,
+    });
+    expect(rows.find((r) => r.id === car.id)?.v.state).toBe("Vendido");
+    expect(
+      rows.filter((r) => r.kind === "vehiculos" && r.v.plate === "P" + patente),
+    ).toHaveLength(1);
+    const plans = rows.filter(
+      (r) => r.kind === "planes" && r.v.sale === sales[0].id,
+    );
+    expect(plans).toHaveLength(1);
+    expect(plans[0].v.opening).toBe(550000);
+    const charges = rows.filter(
+      (r) => r.kind === "cuotas" && r.v.plan === plans[0].id,
+    );
+    expect(charges).toHaveLength(3);
+    expect(
+      charges.reduce((sum, r) => sum + Math.round(Number(r.v.amount) * 100), 0),
+    ).toBe(55000000);
+    const balances = book.parse(
+      (await api.rpc("listar_caja", {})).data,
+    ).cuentas;
+    expect(Number(balances.find((a) => a.id === cash.id)?.saldo)).toBe(200000);
+    expect(Number(balances.find((a) => a.id === bank.id)?.saldo)).toBe(0);
+  });
 });

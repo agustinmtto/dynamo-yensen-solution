@@ -10,7 +10,12 @@ export type Item = {
   suggest: string;
   rev: number;
 };
-export type Store = { rows: Item[] };
+export type PanelAccount = {
+  id: string;
+  nombre: string;
+  tipo: "caja" | "banco";
+};
+export type Store = { rows: Item[]; accounts?: PanelAccount[] };
 export const sections: Record<string, string> = {
   vehiculos: "Vehículos",
   ventas: "Ventas",

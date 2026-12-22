@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { Modal } from "../shared";
 import { day, dateLabel } from "../model";
-import { accountsList, commissionSplit, saleSettlement } from "../finance";
+import { commissionSplit, saleSettlement } from "../finance";
 import {
   amountLabel,
   financingTotals,
@@ -17,6 +17,7 @@ import {
   title,
   byId,
   type Item,
+  type PanelAccount,
   type Fields,
 } from "../business";
 
@@ -46,19 +47,26 @@ const blankPayment = (): PaymentDraft => ({
   model: "",
   plate: "",
   bank: "",
-  account: "Caja",
+  account: "",
   destination: "Yensen",
   allocation: "Automática",
 });
 const money = (value: string) =>
   Number.isFinite(readMoney(value)) ? Math.round(readMoney(value) * 100) : 0;
 type Props = {
+  accounts: PanelAccount[];
   rows: Item[];
   initialCar?: string;
   close: () => void;
   complete: (updates: Item[]) => void;
 };
-export function SaleWizard({ rows, close, complete, initialCar }: Props) {
+export function SaleWizard({
+  accounts,
+  rows,
+  close,
+  complete,
+  initialCar,
+}: Props) {
   const [step, setStep] = useState(0),
     [car, setCar] = useState(initialCar || ""),
     [client, setClient] = useState(""),
@@ -90,7 +98,8 @@ export function SaleWizard({ rows, close, complete, initialCar }: Props) {
   const mandate = rows.find(
     (x) => x.kind === "mandatos" && x.v.car === car && x.v.status === "Activo",
   );
-  const accountNames = accountsList(rows, true);
+  const cash = accounts.filter((a) => a.tipo === "caja");
+  const defaultCash = cash.length === 1 ? cash[0].id : "";
   const eligible = rows.filter(
     (r) =>
       r.kind === "vehiculos" &&
@@ -150,7 +159,7 @@ export function SaleWizard({ rows, close, complete, initialCar }: Props) {
               [key]: value,
               ...(key === "method"
                 ? {
-                    account: value === "Transferencia" ? "" : "Caja",
+                    account: value === "Efectivo" ? defaultCash : "",
                     ...(mandate && value === "Vehículo recibido"
                       ? { destination: "Titular" }
                       : {}),
@@ -185,7 +194,7 @@ export function SaleWizard({ rows, close, complete, initialCar }: Props) {
           (p) =>
             money(p.amount) <= 0 ||
             (p.method === "Cheque" && (!p.checkNumber || !p.due)) ||
-            (p.method === "Transferencia" &&
+            (["Transferencia", "Efectivo"].includes(p.method) &&
               p.destination !== "Titular" &&
               !p.account) ||
             (p.method === "Vehículo recibido" &&
@@ -480,9 +489,11 @@ export function SaleWizard({ rows, close, complete, initialCar }: Props) {
                       </label>
                     )}
                     {p.destination === "Yensen" &&
-                      p.method === "Transferencia" && (
+                      ["Transferencia", "Efectivo"].includes(p.method) && (
                         <label>
-                          Cuenta bancaria *
+                          {p.method === "Efectivo"
+                            ? "Caja de ingreso *"
+                            : "Cuenta bancaria *"}
                           <select
                             required
                             value={p.account}
@@ -490,14 +501,18 @@ export function SaleWizard({ rows, close, complete, initialCar }: Props) {
                               modify(i, "account", e.target.value)
                             }
                           >
-                            <option value="">
-                              Seleccionar cuenta bancaria
-                            </option>
-                            {accountNames.map((a) => (
-                              <option key={a} value={a}>
-                                {a}
-                              </option>
-                            ))}
+                            <option value="">Seleccionar cuenta</option>
+                            {accounts
+                              .filter(
+                                (a) =>
+                                  a.tipo ===
+                                  (p.method === "Efectivo" ? "caja" : "banco"),
+                              )
+                              .map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.nombre}
+                                </option>
+                              ))}
                           </select>
                         </label>
                       )}
@@ -599,6 +614,7 @@ export function SaleWizard({ rows, close, complete, initialCar }: Props) {
                       ...a,
                       {
                         ...blankPayment(),
+                        account: defaultCash,
                         amount:
                           principal > 0
                             ? formatMoneyInput(
@@ -803,18 +819,20 @@ export function SaleDetails({
   rows,
   close,
   open,
+  accounts,
   onUpdate,
 }: {
   sale: Item;
   rows: Item[];
   close: () => void;
   open: (row: Item) => void;
-  onUpdate?: (row: Item) => void;
+  accounts: PanelAccount[];
+  onUpdate: (rows: Item[]) => void;
 }) {
   const settlement = saleSettlement(sale, rows),
     [liquidating, setLiquidating] = useState(false),
     [liquidAmount, setLiquidAmount] = useState(""),
-    [liquidAccount, setLiquidAccount] = useState("Caja"),
+    [liquidAccount, setLiquidAccount] = useState(""),
     [liquidDate, setLiquidDate] = useState(day()),
     [liquidError, setLiquidError] = useState(""),
     [liquidBusy, setLiquidBusy] = useState(false);
@@ -838,7 +856,7 @@ export function SaleDetails({
       });
       const data = await res.json();
       if (!res.ok) throw Error(data.error);
-      onUpdate?.(data.row);
+      onUpdate(data.updates);
       setLiquidating(false);
     } catch (e) {
       setLiquidError(e instanceof Error ? e.message : "Error al liquidar");
@@ -938,11 +956,15 @@ export function SaleDetails({
                   <label>
                     Cuenta
                     <select
+                      required
                       value={liquidAccount}
                       onChange={(e) => setLiquidAccount(e.target.value)}
                     >
-                      {accountsList(rows).map((x) => (
-                        <option key={x}>{x}</option>
+                      <option value="">Seleccionar cuenta</option>
+                      {accounts.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.nombre}
+                        </option>
                       ))}
                     </select>
                   </label>

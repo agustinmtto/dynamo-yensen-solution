@@ -12,6 +12,14 @@ const reply = (data: unknown, status = 200) =>
   });
 const denied = () => reply({ error: "Ingresá al panel." }, 401);
 type Client = NonNullable<Awaited<ReturnType<typeof sessionClient>>>;
+async function activeAccounts(client: Client) {
+  const result = book.safeParse((await client.rpc("listar_caja", {})).data);
+  return result.success
+    ? result.data.cuentas
+        .filter((a) => !a.motivo)
+        .map(({ id, nombre, tipo }) => ({ id, nombre, tipo }))
+    : [];
+}
 async function read(client: Client) {
   const { data, error } = await client.rpc("panel");
   if (error || !data) return null;
@@ -68,7 +76,9 @@ export async function GET(request: Request) {
     return reply(data ?? [], error ? 403 : 200);
   }
   const data = await read(client);
-  return data ? reply(data) : denied();
+  return data
+    ? reply({ ...data, accounts: await activeAccounts(client) })
+    : denied();
 }
 const fields = z.record(z.string(), z.union([z.string(), z.number()]));
 const input = z.object({
@@ -218,9 +228,7 @@ export async function POST(req: Request) {
         "cheques",
       ].includes(d.kind ?? "")
     ) {
-      const accounts =
-        book.safeParse((await c.rpc("listar_caja", {})).data).data?.cuentas ??
-        [];
+      const accounts = await activeAccounts(c);
       const account = (name: unknown) =>
         accounts.find((a) => a.nombre === name)?.id ??
         (name === "Caja" &&
@@ -386,8 +394,11 @@ export async function POST(req: Request) {
             id: d.sale,
             importe: amount(d.amount),
             fecha: d.date,
-            medio: d.account === "Caja" ? "efectivo" : "transferencia",
-            cuenta_id: account(d.account),
+            medio:
+              accounts.find((a) => a.id === d.account)?.tipo === "caja"
+                ? "efectivo"
+                : "transferencia",
+            cuenta_id: accounts.find((a) => a.id === d.account)?.id,
           }),
         );
       const anticipos = (d.payments ?? []).map((p: Fields) => ({
@@ -400,7 +411,11 @@ export async function POST(req: Request) {
           p.destination === "Titular" ||
           !["Efectivo", "Transferencia"].includes(String(p.method))
             ? undefined
-            : account(p.account),
+            : accounts.find(
+                (a) =>
+                  a.id === p.account &&
+                  a.tipo === (p.method === "Efectivo" ? "caja" : "banco"),
+              )?.id,
         destino: p.destination === "Titular" ? "titular" : "yensen",
         imputacion:
           p.allocation === "Comisión"
