@@ -9,6 +9,7 @@ export async function inventoryFlow(
   admin: Page,
   reader: Page,
   api: ReturnType<typeof inventoryApi>,
+  expireMandate: (id: string) => void,
 ) {
   const units = async () =>
     stock.parse(
@@ -94,13 +95,11 @@ export async function inventoryFlow(
     await form.getByText("Registrar ingreso").click();
     await expect(record.getByText(/Ficha sintética/)).toBeVisible();
     await record.getByText(/Documentos privados/).click();
-    await record
-      .getByLabel("PDF de hasta")
-      .setInputFiles({
-        name: "acuerdo.pdf",
-        mimeType: "application/pdf",
-        buffer: Buffer.from("%PDF-1.4\n% ejemplo\n%%EOF"),
-      });
+    await record.getByLabel("PDF de hasta").setInputFiles({
+      name: "acuerdo.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n% ejemplo\n%%EOF"),
+    });
     await record.getByText("Adjuntar PDF").click();
     await expect(record.getByText("Documentos privados (1)")).toBeVisible();
     await record.getByText("Documentos privados (1)").click();
@@ -117,12 +116,54 @@ export async function inventoryFlow(
         )
       ).ok(),
     ).toBe(false);
-    await record.getByText("Dar de baja documento").click();
-    await record.locator("input[name=motivo]:visible").fill("Reemplazo");
-    await record.getByText("Confirmar", { exact: true }).click();
-    await expect(record.getByText("Documentos privados (1)")).toBeVisible();
+    const documents = record.locator("details").filter({
+      has: admin.getByText("Documentos privados (1)", { exact: true }),
+    });
+    await documents.getByText("Dar de baja documento").click();
+    await documents.getByLabel("Motivo").fill("Reemplazo");
+    await documents
+      .getByRole("button", { name: "Confirmar", exact: true })
+      .click();
     await expect
       .poll(async () => (await admin.request.get(link!)).status())
       .toBe(404);
+    await record.getByText("Documentos privados (1)").click();
+    await expect(documents.getByText("acuerdo.pdf · Baja")).toBeVisible();
+    await documents.getByText("Restaurar documento").click();
+    await documents.getByLabel("Motivo").fill("Corrección");
+    await documents
+      .getByRole("button", { name: "Confirmar", exact: true })
+      .click();
+    await expect
+      .poll(async () => (await admin.request.get(link!)).status())
+      .toBe(200);
+    expect((await reader.request.get(link!)).status()).toBe(404);
+  });
+  await test.step("Vencimiento del mandato y retiro", async () => {
+    const [unit] = (await units()).filas;
+    expect(unit.mandato?.estado).toBe("activo");
+    expireMandate(unit.mandato!.id);
+    await admin.reload();
+    await expect(record.getByText("Mandato vencido")).toBeVisible();
+    await expect(record.getByText("Reservar", { exact: true })).toHaveCount(0);
+    await expect(record.getByText("Marcar disponible")).toHaveCount(0);
+    for (const accion of ["reservar", "disponible"]) {
+      const { error } = await api.rpc("operar_stock", {
+        accion,
+        clave_peticion: randomUUID(),
+        datos: { id: unit.id, version: unit.version },
+      });
+      expect(error?.message).toBe("sin_vigencia");
+    }
+    await record.getByText("Cerrar mandato y retirar").click();
+    await record
+      .getByRole("textbox", { name: "Motivo" })
+      .fill("Fin del mandato");
+    await record
+      .getByRole("button", { name: "Confirmar", exact: true })
+      .click();
+    await expect(record).toHaveCount(0);
+    await admin.getByText("Historial", { exact: true }).click();
+    await expect(record).toHaveCount(2);
   });
 }

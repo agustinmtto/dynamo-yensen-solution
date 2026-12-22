@@ -197,7 +197,13 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
   await reviewer.getByText("Últimos cambios").click();
   await expect(reviewer.getByText(/Operador de prueba · baja/)).toBeVisible();
   await expect(reviewer.getByText(/Revisión · restaurar/)).toBeVisible();
-  await inventoryFlow(admin, reader, management);
+  await inventoryFlow(admin, reader, management, (id) => {
+    // Solo sobre el mandato sintético de esta prueba en Supabase local.
+    expect(
+      sql(`update negocio.mandatos set desde=privado.hoy()-2,
+      hasta=privado.hoy()-1 where id='${id}' returning id`),
+    ).toContain(id);
+  });
   await reader.close();
   await reviewer.close();
   await button(p, "Cerrar sesión").click();

@@ -1,11 +1,11 @@
-# Supabase local · Etapa 1
+# Supabase local · Etapas 1 y 2
 
 La ruta [Personas](http://127.0.0.1:3120/personas) utiliza Auth y el esquema `api`. El portal y Gestión del prototipo siguen separados. Aquí no se ejecuta `prototype:init` ni se importan Excel o SQLite.
 
 ## Instalación
 
-1. Ejecutar Docker Desktop en modo Linux, `npm ci` y `npx supabase start` desde la raíz. Usar la CLI fijada en el proyecto. Para una instalación mínima sin Studio, usar `npx supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor`.
-2. En una base local existente, comprobar el destino y ejecutar `npx supabase migration up`. Las migraciones crean los esquemas, el rol interno y siete permisos. El primer arranque no crea empleados, personas ni contraseñas.
+1. Ejecutar Docker Desktop en modo Linux, `npm ci` y `npx supabase start` desde la raíz. Usar la CLI fijada en el proyecto. Para una instalación mínima sin Studio, usar `npx supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor`.
+2. En una base local existente, comprobar el destino y ejecutar `npx supabase migration up`. Las migraciones crean los esquemas, el rol interno y trece permisos. El primer arranque no crea empleados, personas ni contraseñas.
 3. Si falta `.env.local`, copiar `.env.example`. Obtener los valores locales con `npx supabase status` y completar `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`. La última clave solo se usa en el servidor para administración de Auth y en el entorno de pruebas. Nunca agregarle el prefijo `NEXT_PUBLIC_` ni versionarla.
 4. Ejecutar `npm run dev` y abrir `/personas`. La aplicación requiere una cuenta habilitada. Una conexión faltante o fallida nunca activa SQLite en esta ruta.
 
@@ -28,11 +28,20 @@ select privado.alta_usuario('<uuid de Auth>'::uuid, 'Responsable inicial');
 - Suspender una cuenta exige motivo, revoca asignaciones, cierra sesiones y bloquea nuevos ingresos en Auth. Si falla el último paso, usar «Reintentar bloqueo en Auth». El bloqueo interno sigue activo. No se permite cambiar los permisos propios ni suspender la propia cuenta.
 - La invitación y el alta interna ocurren en servicios distintos. Si se envió la invitación y falló la vinculación, verificar el UUID y el destinatario en Auth. El operador de base puede completar la vinculación mediante `privado.alta_usuario` tras comprobar que la identidad no está vinculada. El alta posterior al primer usuario nunca concede permisos automáticamente.
 
+## Stock y mandatos
+
+Abrir [Stock](http://127.0.0.1:3120/stock) con `stock.ver`. Conservar Storage activo y el bucket privado `mandatos`. En instalaciones anteriores asignar los permisos operativos desde Equipo a cada usuario según su tarea. El administrador no puede modificar sus propios permisos.
+
+- Para cargar una unidad se requiere `stock.editar`. El costo en ARS es opcional y exclusivo del ingreso propio con `stock.ver_costos`. Retirar con motivo y reingresar desde Historial para conservar la misma ficha.
+- Para un mandato, agregar `personas.ver` y `mandatos.gestionar`. Elegir una persona activa con rol titular. El último día es inclusivo en Buenos Aires. Una vez vencido, liberar cualquier reserva pendiente y cerrar el mandato con motivo.
+- Con `stock.reservar` se puede reservar sin seña y liberar sin cambiar el estado base. Comprador y vencimiento son opcionales. Si se indica una fecha, debe quedar dentro del mandato.
+- Para descargar se exige `mandatos.ver_documentos`. Para adjuntar también se requiere gestión de mandatos. Se admiten PDF de hasta 700 000 bytes. La baja lógica requiere permiso de baja y corta la descarga. Para restaurar se necesitan permisos de papelera y restauración.
+
 ## Verificación
 
-1. Ejecutar `npm run check`, `npm test` y `npm run build`. Las pruebas de personas aplican las cuatro migraciones a PGlite con identidades simuladas.
+1. Ejecutar `npm run check`, `npm test` y `npm run build`. Las pruebas de personas aplican las cuatro primeras migraciones a PGlite con identidades simuladas.
 2. Para la [prueba de navegador](../tests/e2e/acceso.spec.ts) usar un entorno local descartable, con Auth y Personas vacíos, Mailpit y las claves locales en `.env.local`. Requiere Docker, el proyecto local `Yensen_Software` y el puerto 3132 libre. Instalar Chromium con `npx playwright install chromium` o seleccionar Chrome instalado con `$env:PLAYWRIGHT_CHANNEL='chrome'` en PowerShell.
-3. Ejecutar `npm run test:e2e`. Playwright inicia la compilación local, comprueba el destino de los enlaces y abre el mismo recorrido en el puerto aislado. Crea cuatro identidades sintéticas y una ficha. La prueba deja esos datos para inspección y rechaza una base no vacía.
+3. Ejecutar `npm run test:e2e`. Playwright inicia la compilación local, comprueba el destino de los enlaces y abre el mismo recorrido en el puerto aislado. Crea cuatro identidades sintéticas, una ficha y dos ingresos de la misma unidad. Adjunta un PDF sintético y ajusta las fechas del mandato de prueba para ensayar su vencimiento. La prueba deja esos datos para inspección y rechaza una base no vacía.
 4. Solo en una base local descartable, `npx supabase db reset --no-seed` elimina los datos de prueba y reconstruye el esquema. Nunca usarlo para actualizar datos operativos.
 5. Para regenerar tipos ejecutar `npx supabase gen types --schema api > src/server/database.types.ts` y `npx prettier --write src/server/database.types.ts`. Revisar el diff y ejecutar `npx supabase db advisors`.
 

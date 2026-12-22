@@ -2,7 +2,7 @@
 
 ## Línea de base actual
 
-Desde la raíz, ejecutar `npm ci` en una copia nueva, `npm run check` para tipos, `npm test` para la suite existente y `npm run build` para compilación de la aplicación. El prototipo utiliza `node:test` con `tsx` y SQLite en memoria para las reglas de negocio. Las pruebas automatizadas deben aislarse de la base local del operador.
+Usar Node 24 para disponer de `DatabaseSync.isTransaction` en las pruebas de SQLite. Desde la raíz, ejecutar `npm ci` en una copia nueva, `npm run check` para tipos, `npm test` para la suite existente y `npm run build` para compilación de la aplicación. El prototipo utiliza `node:test` con `tsx` y SQLite en memoria para las reglas de negocio. Las pruebas automatizadas deben aislarse de la base local del operador.
 
 ## Cobertura objetivo
 

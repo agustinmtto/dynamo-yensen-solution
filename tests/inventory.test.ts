@@ -24,8 +24,12 @@ test("Stock · reingreso, idempotencia, límites de vigencia y retiro", async ()
       set role authenticated; set request.jwt.claim.sub='${actor}'`);
     const list = async (view = "actual") =>
       stock.parse(
-        (await db.query("select api.listar_stock($1,0,'') as result", [view]))
-          .rows[0].result,
+        (
+          await db.query<{ result: unknown }>(
+            "select api.listar_stock($1,0,'') as result",
+            [view],
+          )
+        ).rows[0].result,
       );
     const run = async (
       action: string,

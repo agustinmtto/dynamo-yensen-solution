@@ -131,4 +131,11 @@ A crea y da de baja una ficha. B deja de verla y tampoco puede consultarla por I
 - **1.3 y 1.4** · [Pruebas de persistencia](../../tests/personas.test.ts) para reintentos, conflicto de versión, documento ocupado al restaurar y rollback sin duplicar auditoría.
 - **1.5** · [Prueba de navegador](../../tests/e2e/acceso.spec.ts) con administrador y usuarios A, B y C. Cubre la matriz anterior, recuperación, intento de reutilización del enlace, revocación con sesión abierta y rechazo directo por API. La prueba usa el entorno local descrito en la [guía de instalación](../../supabase/README.md).
 
-**Próximo hito** · Etapa 2, stock y mandatos. Confirmar si una reserva requiere comprador, vencimiento o seña. El despliegue y los permisos de empleados reales siguen pendientes.
+## Etapa 2 · Stock y mandatos
+
+La [implementación de stock](../../app/stock/page.tsx) separa el vehículo de sus ingresos. Se conserva la propuesta de reserva simple sin seña, con comprador y fecha opcionales, pendiente de confirmación comercial.
+
+- La [prueba de persistencia](../../tests/inventory.test.ts) comprueba el ingreso único, la separación de costos al reingresar, la idempotencia y la vigencia inclusiva. Avanza la fecha solo en PGlite para ensayar el rechazo de operaciones vencidas y el retiro.
+- El [recorrido de navegador](../../tests/e2e/inventory.ts) enfrenta dos solicitudes de reserva sobre la misma versión. Exige un éxito y un conflicto. Comprueba también el PDF privado, la baja, la restauración, el vencimiento y el historial.
+
+Para cerrar la aceptación integral, ejecutar el recorrido con PostgreSQL, Auth, Storage y Mailpit en un [entorno local descartable](../../supabase/README.md). La validación con servicios simulados no acredita concurrencia entre conexiones ni la configuración de Storage.
