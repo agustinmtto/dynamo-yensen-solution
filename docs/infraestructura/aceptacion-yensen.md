@@ -1,5 +1,7 @@
 # Yensen · Guía de capacitación y aceptación
 
+[Control de equivalencia de Gestión y pendientes de producción](paridad-gestion.md)
+
 Realizar esta práctica en una instancia de pruebas con datos sintéticos. Reservar producción para la carga inicial verificada. Registrar por ejercicio quién lo hizo, fecha, versión de Git, resultado y diferencias sin copiar documentos ni claves.
 
 | Responsable | Ejercicio | Resultado esperado |

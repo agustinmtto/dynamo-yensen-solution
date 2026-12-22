@@ -1,5 +1,7 @@
 # Yensen Automotores · Dynamo IT
 
+[Control de equivalencia de Gestión y pendientes de producción](docs/infraestructura/paridad-gestion.md)
+
 Para desarrollar el producto real, empezar por la [guía para agentes e ingeniería](AGENTS.md), el [roadmap](docs/arquitectura/roadmap.md) y el [registro de decisiones](docs/arquitectura/decisiones/README.md). El producto usa Supabase para Gestión y el catálogo.
 
 ## Acceso, personas, stock y caja

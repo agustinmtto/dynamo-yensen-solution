@@ -1,5 +1,7 @@
 # Yensen Automotores · Del prototipo a producción
 
+[Control de equivalencia de Gestión y pendientes de producción](../infraestructura/paridad-gestion.md)
+
 **Interfaz acordada** · Usar `/gestion` y la versión `prototipo-v1.0` como referencia de UX. Conservar nombres, jerarquía, barra de navegación, formularios, tableros y pasos del asistente de ventas. Las vistas independientes por módulo son auxiliares y no reemplazan la interfaz validada. No diseñar pantallas adicionales por cada tabla. El [adaptador del panel](../../app/api/panel/route.ts) traduce las solicitudes a Supabase. Verificar paridad caso por caso, incluidos adjuntos de mandato, historial, estados de cheques, pagos, liquidaciones e informes con datos. El acceso individual aún requiere correo además de clave.
 
 **Estado** · 29 tablas propias en Supabase local. Ventas, obligaciones, agenda, informes, anuncios, archivos y contacto por WhatsApp implementados. La aceptación operativa sigue pendiente. Ver los criterios al final.
