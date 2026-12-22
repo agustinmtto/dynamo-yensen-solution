@@ -14,8 +14,7 @@ import {
   SiFord,
   SiChevrolet,
 } from "react-icons/si";
-import type { Car } from "./model";
-import { whatsapp, type Intent } from "./whatsapp";
+import { whatsapp, type Intent, type Unit } from "./whatsapp";
 
 const badges: Record<string, IconType> = {
   Citroën: SiCitroen,
@@ -44,7 +43,7 @@ export function WhatsApp({
   children = "WhatsApp",
   styleName = "",
 }: {
-  car?: Car;
+  car?: Unit;
   intent?: Intent;
   children?: React.ReactNode;
   styleName?: string;

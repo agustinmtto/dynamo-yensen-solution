@@ -168,7 +168,7 @@ export default function Home({ initial }: { initial: Car[] }) {
     </>
   );
   const contact = (
-    <WhatsApp car={hero} styleName="btn contact">
+    <WhatsApp styleName="btn contact">
       Contactanos
     </WhatsApp>
   );

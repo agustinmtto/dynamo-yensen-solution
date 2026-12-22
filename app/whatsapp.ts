@@ -1,21 +1,26 @@
-import { type Car, fmt } from "./model";
-
 export const phone = "5493562569930";
 export type Intent = "disponibilidad" | "financiacion" | "salon";
-type Unit = Pick<Car, "name" | "version" | "year" | "km">;
+// Solo texto público de la unidad. El enlace no necesita una ficha ni su ID.
+export type Unit = Readonly<{
+  name: string;
+  version: string;
+  year: number | null;
+  km: number | null;
+}>;
 
 export function whatsapp(car?: Unit, intent: Intent = "disponibilidad") {
   const greeting = "¡Hola, Yensen! ";
-  const unit = car
-    ? [
-        car.name,
-        car.version,
-        car.year,
-        car.km === null ? null : fmt(car.km) + " km",
-      ]
-        .filter((v) => v !== null && v !== "")
-        .join(" ")
-    : "";
+  const unit =
+    car && intent !== "salon"
+      ? [
+          car.name,
+          car.version,
+          car.year,
+          car.km === null ? null : car.km.toLocaleString("es-AR") + " km",
+        ]
+          .filter((v) => v !== null && v !== "")
+          .join(" ")
+      : "";
   let message = car
     ? "Vi el " +
       unit +
