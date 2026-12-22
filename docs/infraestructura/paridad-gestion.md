@@ -14,7 +14,7 @@ Cada fila requiere operar desde Gestión, recargar, contrastar el registro y sus
 
 | Etapa y responsable | Formulario u operación | Evidencia parcial | Comprobación restante |
 |---|---|---|---|
-| 1 Administración | Ingreso, salida, recuperación, Equipo | Navegador en acceso y Personas | Probar sesión vencida y permiso revocado con un editor de Gestión abierto. Revisar costos y exportaciones por rol. |
+| 1 Administración | Ingreso, salida, recuperación, Equipo | Navegador en acceso y Personas | Se comprobó revocación de pagos con el editor abierto. Probar sesión vencida. Revisar costos y exportaciones por rol. |
 | 1 Administración | Clientes y talleres | API de alta y edición | Alta rápida y completa, teléfono, localidad, documento duplicado, edición concurrente, relaciones, baja y restauración. Comprobar una persona con varios roles. |
 | 2 Stock | Vehículo propio | Stock auxiliar y API | Alta, edición sin perder foto, preparación, disponibilidad, costo restringido, retiro con motivo y reingreso sin perder historial. |
 | 2 Stock | Mandato de venta | Alta por API, PDF privado, historial | Adjuntar desde el editor, reemplazar y descargar, rechazar archivo inválido, comprobar vencimiento, cierre, comisión fija y porcentual. |
@@ -27,12 +27,12 @@ Cada fila requiere operar desde Gestión, recargar, contrastar el registro y sus
 | 6 Taller | Trabajo y pago al taller | Gestión registra trabajos por 100.000 y 40.000. Dos pagos de 30.000 y 20.000 dejan 50.000 en el primero y 40.000 en el segundo | Pago inmediato, otros medios y sobrepago desde el editor. Contrastar el informe de preparación. |
 | 6 Caja | Gastos | Gestión registra 1.500 sin mover caja. Paga 500, rechaza 1.001 y completa 1.000 con saldo cero. Finanzas conserva el gasto original del período y descuenta los pagos del pendiente | Pago inmediato con cheque propio comprobado. Quedan transferencia, pago en efectivo al crear y anulación. |
 | 6 Caja | Créditos y vencimientos | Comandos de crédito | Alta, ingreso sin venta, cargo, cuota, pago parcial y cancelación. Comparar deuda con libro y agenda. |
-| 7 Dirección | Inicio, Finanzas, Agenda y reportes | Informes auxiliares y navegación | Comparar períodos con datos, filtros, vencidos, tareas, detalle e impresión disponible. Distinguir ventas, disponible y fondos de terceros. |
+| 7 Dirección | Inicio, Finanzas, Agenda y reportes | Comparación automática de Gestión con informes de Supabase antes y después de anular un pago. Coinciden saldo, disponible, reserva, deudas de clientes y gastos, cantidad de ventas, total vendido e ingreso comercial | Comparar períodos con datos, filtros, vencidos, tareas, detalle e impresión disponible. Distinguir ventas, disponible y fondos de terceros. |
 | Todas | Navegación, buscador, editor, historial | Ancho de cuatro secciones | Volver desde relaciones, filtros, campos obligatorios, errores, historial con autor, foco y teclado. Inventariar diferencias de edición o baja sin comando equivalente. |
 
 ## Diferencias concretas que requieren resolución
 
-- **Caja y obligaciones**. El [adaptador](../../app/api/panel/route.ts) registra pagos posteriores de gastos y trabajos. Las operaciones confirmadas se consultan sin reescribir importes. Se verificó la reversión de un ajuste con motivo. Falta validar el rechazo por permiso insuficiente desde Gestión y los casos de anulación de pagos.
+- **Caja y obligaciones**. El [adaptador](../../app/api/panel/route.ts) registra pagos posteriores de gastos y trabajos. Las operaciones confirmadas se consultan sin reescribir importes. Se verificó la reversión de un ajuste con motivo. Desde Caja y bancos se admite anular con motivo un pago simple autorizado. Se probó la revocación con el formulario abierto, la anulación de un pago parcial de gasto al recuperar el permiso y el rechazo de un segundo intento. Quedan cobros de planes propios, trabajos y créditos desde el libro. Los anticipos, los cheques, las liquidaciones y los cobros de mandatos quedan excluidos por la regla de pago simple.
 - **Cuentas**. La selección usa identificadores y tipos de cuenta, incluidas las cuentas vacías. Verificar baja con el formulario abierto y dos operadores.
 - **Personas y trabajos**. El modelo actual registra el costo y el taller sin número de factura. Se ocultó ese campo sin persistencia. Resolver comprobantes antes de abrir. El seguimiento de interesados está fuera de alcance.
 - **Listas de precios**. El enlace histórico `#precios` redirige a Vehículos. Las listas de mercado quedan fuera de alcance según el contrato del producto.

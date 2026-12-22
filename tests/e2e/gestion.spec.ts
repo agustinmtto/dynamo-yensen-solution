@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { localContainer } from "./local";
 import { test, expect } from "@playwright/test";
 import { financeDashboardData } from "../../app/gestion/financeDashboardData";
 import type { Store } from "../../app/business";
@@ -362,4 +365,127 @@ test("Gestión debita un cheque propio contra un movimiento existente y revierte
   expect(
     (await panel()).rows.find((r) => r.id === adjustment.id)?.v.reversible,
   ).toBe(0);
+});
+
+test("Gestión respeta permisos revocados al anular pagos y concilia con informes", async ({
+  page,
+}) => {
+  const { api, run, cash, hoy, balance, go, panel, field, save, button } =
+    await setup(page);
+  const operator = await commercialUser(page);
+  const auth = await api.auth.getUser();
+  const destino = execFileSync(
+    "docker",
+    [
+      "exec",
+      localContainer,
+      "psql",
+      "-U",
+      "postgres",
+      "-Atc",
+      "select id from privado.usuarios where auth_user_id='" +
+        auth.data.user!.id +
+        "'",
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  const grants = (await panel()).permissions!;
+  const grant = async (nuevos: string[]) => {
+    const anteriores = (await panel()).permissions!;
+    const { error } = await operator.api.rpc("actualizar_permisos", {
+      destino,
+      anteriores,
+      nuevos,
+    });
+    expect(error).toBeNull();
+  };
+  const expense = await run("operar_comercio", "gasto", {
+    fecha: hoy,
+    importe: "1200.50",
+    concepto: "Servicio",
+    categoria: "Fijo",
+  });
+  const payment = await run("operar_comercio", "pagar_gasto", {
+    id: expense.id,
+    fecha: hoy,
+    importe: "800.25",
+    medio: "efectivo",
+    cuenta_id: cash.id,
+  });
+  const id = (await panel()).rows.find(
+    (r) => r.kind === "cuentas" && r.v.cancelPayment === payment.id,
+  )!.id;
+  const inspect = async () => {
+    const snapshot = await panel();
+    const report = financeDashboardData(
+      snapshot.rows,
+      "month",
+      hoy,
+      undefined,
+      snapshot.accounts,
+    );
+    const { data, error } = await api.rpc("informes", {});
+    expect(error).toBeNull();
+    expect(report.cash.net).toBe(Number(data.saldo));
+    expect(report.cash.available).toBe(Number(data.disponible));
+    expect(report.pendingExpenses.total).toBe(Number(data.deudas.gastos));
+    expect(report.payableToOwners.held).toBe(Number(data.reservado));
+    expect(report.receivables.total).toBe(Number(data.deudas.cobrar));
+    expect(report.sales.count).toBe(data.periodo.operaciones);
+    expect(report.sales.gross.total).toBe(Number(data.periodo.ventas));
+    expect(report.sales.revenue.total).toBe(
+      Number(data.periodo.ingreso_comercial),
+    );
+    return snapshot.rows.find((r) => r.id === expense.id)?.v.outstanding;
+  };
+  expect(await inspect()).toBe(400.25);
+  const openPayment = async () => {
+    await go("cuentas");
+    await page.getByPlaceholder("Buscar movimiento").fill("#" + id);
+    await page.locator(".cash-movement-row").click();
+  };
+  await openPayment();
+  await field("reason").fill("Importe incorrecto");
+  await grant(["caja.ver", "comercio.ver"]);
+  await save("Anular pago", 403);
+  expect(await balance(cash.id)).toBe(-800.25);
+  expect((await api.rpc("informes", {})).error?.code).toBe("42501");
+  expect(
+    (
+      await api.rpc("anular_pago", {
+        pago: payment.id,
+        clave_peticion: randomUUID(),
+        razon: "Sin permiso",
+      })
+    ).error?.code,
+  ).toBe("42501");
+  await openPayment();
+  await expect(button("Anular pago")).toHaveCount(0);
+  await expect(button("Saldo inicial o ajuste")).toHaveCount(0);
+  await go("finanzas");
+  await expect(
+    page.getByText("Sin permiso para consultar Finanzas."),
+  ).toBeVisible();
+  await grant(["finanzas.ver"]);
+  await go("finanzas");
+  await expect(
+    page.getByRole("link", { name: "Inicio y finanzas" }),
+  ).toBeVisible();
+  expect((await panel()).rows).toHaveLength(0);
+  await grant(grants);
+  await openPayment();
+  await field("reason").fill("Importe incorrecto");
+  await save("Anular pago");
+  expect(await balance(cash.id)).toBe(0);
+  expect(await inspect()).toBe(1200.5);
+  expect(
+    (
+      await api.rpc("anular_pago", {
+        pago: payment.id,
+        clave_peticion: randomUUID(),
+        razon: "Segundo intento",
+      })
+    ).error,
+  ).not.toBeNull();
+  expect(await balance(cash.id)).toBe(0);
 });

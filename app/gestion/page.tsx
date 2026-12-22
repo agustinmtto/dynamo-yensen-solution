@@ -178,6 +178,44 @@ const actions: Record<string, string> = {
   gastos: "Nuevo gasto",
 };
 
+function access(store: Store) {
+  const has = (...codes: string[]) =>
+    codes.every((c) => store.permissions?.includes(c));
+  const canCreate = (kind: string) => {
+    switch (kind) {
+      case "cheques":
+        return has("caja.ver", "cheques.conciliar");
+      case "cuentas":
+        return has("caja.ver", "caja.ajustar");
+      case "trabajos":
+        return has(
+          "comercio.ver",
+          "obligaciones.registrar",
+          "stock.ver",
+          "personas.ver",
+        );
+      case "gastos":
+      case "creditos":
+        return has("comercio.ver", "obligaciones.registrar", "personas.ver");
+      case "movimientos":
+      case "vencimientos":
+        return has("comercio.ver", "obligaciones.pagar", "caja.ver");
+      case "cuotas":
+        return has("comercio.ver", "planes.cobrar", "caja.ver");
+      case "ventas":
+        return has(
+          "comercio.ver",
+          "ventas.registrar",
+          "stock.ver",
+          "personas.ver",
+          "caja.ver",
+        );
+      default:
+        return true;
+    }
+  };
+  return { has, canCreate };
+}
 const api = "/api/panel";
 async function request(data?: unknown) {
   const res = await fetch(
@@ -312,15 +350,26 @@ function Editor({
     unlinkedCheque?: Item,
   ) => void;
 }) {
+  const { has, canCreate } = access(store);
   const available = store.accounts ?? [];
   const cash = available.filter((a) => a.tipo === "caja");
   const defaultCash = cash.length === 1 ? cash[0].id : "";
   const expensePayment =
-    r.kind === "gastos" && !!r.id && Number(r.v.outstanding) > 0;
-  const reverse = r.kind === "cuentas" && r.v.reversible === 1;
+    r.kind === "gastos" &&
+    !!r.id &&
+    Number(r.v.outstanding) > 0 &&
+    canCreate("movimientos");
+  const cancelPayment =
+    r.kind === "cuentas" &&
+    !!r.v.cancelPayment &&
+    has("pagos.anular", "comercio.ver", "caja.ver");
+  const reverse =
+    cancelPayment ||
+    (r.kind === "cuentas" && r.v.reversible === 1 && canCreate("cuentas"));
   const confirmed =
     !!r.id &&
-    ((r.kind === "cheques" && chequeStates(r, r.v.category).length === 1) ||
+    ((!canCreate(r.kind) && r.kind !== "gastos") ||
+      (r.kind === "cheques" && chequeStates(r, r.v.category).length === 1) ||
       ["cuentas", "trabajos", "movimientos"].includes(r.kind) ||
       (r.kind === "gastos" && !expensePayment) ||
       (["cuotas", "vencimientos"].includes(r.kind) &&
@@ -482,7 +531,7 @@ function Editor({
     try {
       if (reverse) {
         const result = await request({
-          action: "reverse",
+          action: cancelPayment ? "cancelPayment" : "reverse",
           id: r.id,
           v: { date: day(), reason: get("reason") },
         });
@@ -756,6 +805,7 @@ function Editor({
                       <button
                         type="button"
                         className="back"
+                        disabled={!canCreate("cuotas")}
                         onClick={() => open(blank("cuotas", { plan: plan.id }))}
                       >
                         <Plus size={15} />
@@ -1124,6 +1174,7 @@ function Editor({
                       {target &&
                         f !== "bankMovement" &&
                         actions[target] &&
+                        canCreate(target) &&
                         !locked &&
                         !["vehiculos", "mandatos", "planes"].includes(
                           target,
@@ -1591,7 +1642,9 @@ function Editor({
             )}
             {reverse && (
               <label>
-                Motivo de reversión
+                {cancelPayment
+                  ? "Motivo de anulación del pago"
+                  : "Motivo de reversión"}
                 <input required name="reason" maxLength={300} />
               </label>
             )}
@@ -1601,7 +1654,9 @@ function Editor({
                   {busy
                     ? "Guardando…"
                     : reverse
-                      ? "Revertir movimiento"
+                      ? cancelPayment
+                        ? "Anular pago"
+                        : "Revertir movimiento"
                       : expensePayment
                         ? "Registrar pago de gasto"
                         : "Guardar cambios"}
@@ -1623,7 +1678,7 @@ function Editor({
                     Facturado {amountLabel(r.v.amount, "$")} · Pagado{" "}
                     {amountLabel(workshopPaid(r, rows), "$")}
                   </small>
-                  {workBalance > 0 && (
+                  {workBalance > 0 && canCreate("movimientos") && (
                     <button
                       className="btn"
                       type="button"
@@ -1702,6 +1757,7 @@ function Editor({
                             r.kind === "vehiculos"
                           ),
                       )
+                      .filter(([kind]) => canCreate(kind))
                       .map(([kind, key]) => (
                         <button
                           key={kind}
@@ -2023,6 +2079,7 @@ export default function Admin() {
     notify("Cambios guardados");
   }
 
+  const { has, canCreate } = access(store);
   const area = areas.find((a) => Object.hasOwn(a.tabs, page))!;
   const accounts = clientAccounts(rows);
   const stats = [...accounts.values()];
@@ -2274,6 +2331,7 @@ export default function Admin() {
           </span>
         </button>
         <button
+          disabled={!canCreate("ventas")}
           className="sellIcon"
           title="Registrar venta"
           aria-label={"Registrar venta de " + v.name}
@@ -2376,7 +2434,7 @@ export default function Admin() {
                 />
               </div>
             )}
-            {page === "ventas" && (
+            {page === "ventas" && canCreate("ventas") && (
               <button
                 className="btn"
                 onClick={() => {
@@ -2394,7 +2452,7 @@ export default function Admin() {
                 Nuevo vehículo
               </button>
             )}
-            {page === "mecanicos" && (
+            {page === "mecanicos" && canCreate("movimientos") && (
               <button
                 className="btn"
                 onClick={() =>
@@ -2410,7 +2468,7 @@ export default function Admin() {
                 Registrar pago a taller
               </button>
             )}
-            {page === "cuentas" && (
+            {page === "cuentas" && canCreate("cuentas") && (
               <button
                 className="back"
                 onClick={() => open(blank("cuentas", { date: day() }))}
@@ -2420,6 +2478,7 @@ export default function Admin() {
               </button>
             )}
             {actions[page] &&
+              canCreate(page) &&
               !["mecanicos", "trabajos", "cuentas"].includes(page) && (
                 <button className="btn" onClick={() => open(blank(page))}>
                   <Plus size={18} />
@@ -2513,16 +2572,37 @@ export default function Admin() {
             </p>
           )}
           {page === "resumen" && !q && <Dashboard rows={rows} open={open} />}
-          {page === "finanzas" && (
-            <FinanceDashboard
-              accounts={store.accounts}
+          {page === "finanzas" && !has("finanzas.ver") && (
+            <p role="status">Sin permiso para consultar Finanzas.</p>
+          )}
+          {page === "finanzas" &&
+            has("finanzas.ver") &&
+            !has("comercio.ver", "caja.ver") && (
+              <p role="status">
+                Tu acceso permite consultar los totales en{" "}
+                <a href="/informes">Inicio y finanzas</a>. El detalle requiere
+                permisos de caja y comercio.
+              </p>
+            )}
+          {page === "finanzas" &&
+            has("finanzas.ver", "comercio.ver", "caja.ver") && (
+              <FinanceDashboard
+                accounts={store.accounts}
+                rows={rows}
+                ledger={finances.ledger}
+                open={open}
+              />
+            )}
+          {page === "cuentas" && !has("caja.ver") && (
+            <p role="status">Sin permiso para consultar caja y bancos.</p>
+          )}
+          {page === "cuentas" && has("caja.ver") && (
+            <CashAccounts
+              showAllocation={has("comercio.ver")}
+              summary={finances}
               rows={rows}
-              ledger={finances.ledger}
               open={open}
             />
-          )}
-          {page === "cuentas" && (
-            <CashAccounts summary={finances} rows={rows} open={open} />
           )}
           {page !== "finanzas" && page !== "cuentas" && page !== "resumen" && (
             <div className="tools">
@@ -2649,6 +2729,7 @@ export default function Admin() {
       )}
       {top?.kind === "ventas" && (
         <SaleDetails
+          canSettle={has("comercio.ver", "caja.ver", "mandatos.liquidar")}
           sale={top}
           rows={rows}
           close={pop}

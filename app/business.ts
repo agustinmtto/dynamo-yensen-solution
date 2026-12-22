@@ -15,7 +15,11 @@ export type PanelAccount = {
   nombre: string;
   tipo: "caja" | "banco";
 };
-export type Store = { rows: Item[]; accounts?: PanelAccount[] };
+export type Store = {
+  rows: Item[];
+  accounts?: PanelAccount[];
+  permissions?: string[];
+};
 export const sections: Record<string, string> = {
   vehiculos: "Vehículos",
   ventas: "Ventas",

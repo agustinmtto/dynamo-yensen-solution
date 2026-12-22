@@ -30,36 +30,40 @@ const unassignedAccount = "__sin_cuenta__";
 type Direction = "" | "Ingreso" | "Egreso";
 
 function BalanceOverview({
+  showAllocation,
   summary,
   withoutInitial,
 }: {
   summary: CashSummary;
   withoutInitial: number;
+  showAllocation: boolean;
 }) {
   const allocationPending = summary.unallocatedMandateReceipts > 0;
   return (
     <section className="cash-overview" aria-label="Dinero en caja y bancos">
-      <div className="cash-available">
-        <span>
-          <Wallet size={18} /> Disponible de Yensen
-        </span>
-        <strong>
-          {allocationPending ? (
-            "Por confirmar"
-          ) : (
-            <CountUp value={summary.available} format={money} />
-          )}
-        </strong>
-        <p>
-          {allocationPending
-            ? "Hay cobros de mandatos sin comisión definida."
-            : summary.available < 0
-              ? withoutInitial > 0
-                ? "Saldo negativo registrado · Faltan saldos iniciales"
-                : "Saldo propio registrado negativo"
-              : "Saldo total menos los fondos de titulares"}
-        </p>
-      </div>
+      {showAllocation && (
+        <div className="cash-available">
+          <span>
+            <Wallet size={18} /> Disponible de Yensen
+          </span>
+          <strong>
+            {allocationPending ? (
+              "Por confirmar"
+            ) : (
+              <CountUp value={summary.available} format={money} />
+            )}
+          </strong>
+          <p>
+            {allocationPending
+              ? "Hay cobros de mandatos sin comisión definida."
+              : summary.available < 0
+                ? withoutInitial > 0
+                  ? "Saldo negativo registrado · Faltan saldos iniciales"
+                  : "Saldo propio registrado negativo"
+                : "Saldo total menos los fondos de titulares"}
+          </p>
+        </div>
+      )}
       <div className="cash-overview-detail">
         <span>Saldo total en caja y bancos</span>
         <strong className={summary.net < 0 ? "cash-negative" : ""}>
@@ -67,17 +71,19 @@ function BalanceOverview({
         </strong>
         <p>Dinero según los movimientos registrados.</p>
       </div>
-      <div className="cash-overview-detail">
-        <span>Fondos de titulares</span>
-        <strong>
-          <CountUp value={summary.held} format={money} />
-          {allocationPending && " *"}
-        </strong>
-        <p>Dinero recibido que corresponde a los titulares.</p>
-        <a href="#finanzas">
-          Ver liquidaciones <ArrowRight size={13} />
-        </a>
-      </div>
+      {showAllocation && (
+        <div className="cash-overview-detail">
+          <span>Fondos de titulares</span>
+          <strong>
+            <CountUp value={summary.held} format={money} />
+            {allocationPending && " *"}
+          </strong>
+          <p>Dinero recibido que corresponde a los titulares.</p>
+          <a href="#finanzas">
+            Ver liquidaciones <ArrowRight size={13} />
+          </a>
+        </div>
+      )}
     </section>
   );
 }
@@ -249,12 +255,14 @@ function MovementRow({
 }
 
 export function CashAccounts({
+  showAllocation,
   summary,
   rows,
   open,
 }: {
   summary: CashSummary;
   rows: Item[];
+  showAllocation: boolean;
   open: (row: Item) => void;
 }) {
   const [selected, select] = useState("");
@@ -292,7 +300,11 @@ export function CashAccounts({
     );
   return (
     <div className="cash-accounts">
-      <BalanceOverview summary={summary} withoutInitial={data.withoutInitial} />
+      <BalanceOverview
+        showAllocation={showAllocation}
+        summary={summary}
+        withoutInitial={data.withoutInitial}
+      />
       <p className="cash-data-note">
         Saldos calculados con los movimientos cargados.
         {data.withoutInitial > 0 &&

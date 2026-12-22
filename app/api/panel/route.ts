@@ -23,9 +23,11 @@ async function activeAccounts(client: Client) {
 async function read(client: Client) {
   const { data, error } = await client.rpc("panel");
   if (error || !data) return null;
-  const { vinculos, ...store } = data as unknown as Store & {
+  const { vinculos, anulables, ...store } = data as unknown as Store & {
     vinculos: unknown;
+    anulables: unknown;
   };
+  const cancellations = z.record(z.uuid(), z.uuid()).parse(anulables);
   const relations = z
     .record(z.uuid(), z.record(z.string(), z.union([z.string(), z.number()])))
     .parse(vinculos);
@@ -45,6 +47,8 @@ async function read(client: Client) {
   for (const row of store.rows) {
     if (row.kind === "cheques" || row.kind === "cuentas")
       Object.assign(row.v, relations[row.id]);
+    if (row.kind === "cuentas" && cancellations[row.id])
+      row.v.cancelPayment = cancellations[row.id];
     if (row.kind === "cheques") Object.assign(row.v, checks[row.id]);
     const photo = meta.data.fotos?.[row.id],
       pdf = meta.data.documentos?.[row.id];
@@ -215,7 +219,31 @@ export async function POST(req: Request) {
   const optional = (x: unknown) =>
     x === "" || x == null ? undefined : String(x);
   const amount = (x: unknown) => (Number(x) > 0 ? String(x) : undefined);
+  if (d.action === "cancelPayment" || d.action === "reverse") {
+    const required =
+      d.action === "reverse"
+        ? ["caja.ver", "caja.ajustar"]
+        : ["caja.ver", "comercio.ver", "pagos.anular"];
+    if (!required.every((p) => current.permissions?.includes(p)))
+      return reply({ error: "Sin permiso para esta operación." }, 403);
+    if (
+      !d.id ||
+      original?.kind !== "cuentas" ||
+      typeof v.reason !== "string" ||
+      !v.reason.trim() ||
+      v.reason.length > 300
+    )
+      return error("Indicá un movimiento y el motivo de la corrección.");
+    if (d.action === "cancelPayment" && !original.v.cancelPayment)
+      return error("Este pago no admite anulación simple.");
+  }
   async function command(c: Client) {
+    if (d.action === "cancelPayment")
+      return c.rpc("anular_pago", {
+        pago: String(original?.v.cancelPayment),
+        clave_peticion,
+        razon: String(v.reason).trim(),
+      });
     if (
       d.action === "reverse" &&
       original?.kind === "cuentas" &&
@@ -572,17 +600,17 @@ export async function POST(req: Request) {
   const result = await command(client);
   if (!result)
     return error("Esta operación todavía no está conectada a Supabase.");
+  if (result.error?.code === "42501")
+    return reply({ error: "Sin permiso para esta operación." }, 403);
   if (result.error)
     return error(
-      result.error.code === "42501"
-        ? "Sin permiso para esta operación."
-        : result.error.message === "sobrepago"
-          ? "El importe supera el saldo pendiente."
-          : result.error.message === "apertura_tardia"
-            ? "La cuenta ya tiene actividad. No admite otro saldo inicial."
-            : result.error.message === "seleccionar_movimiento"
-              ? "Seleccioná el movimiento bancario coincidente."
-              : "Revisá los datos, el estado y las cuentas de la operación.",
+      result.error.message === "sobrepago"
+        ? "El importe supera el saldo pendiente."
+        : result.error.message === "apertura_tardia"
+          ? "La cuenta ya tiene actividad. No admite otro saldo inicial."
+          : result.error.message === "seleccionar_movimiento"
+            ? "Seleccioná el movimiento bancario coincidente."
+            : "Revisá los datos, el estado y las cuentas de la operación.",
     );
   const updated = await read(client);
   if (!updated) return error("Actualizá el panel antes de continuar.");

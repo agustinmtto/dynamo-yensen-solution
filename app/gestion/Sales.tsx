@@ -815,6 +815,7 @@ export function SaleWizard({
 }
 
 export function SaleDetails({
+  canSettle,
   sale,
   rows,
   close,
@@ -823,6 +824,7 @@ export function SaleDetails({
   onUpdate,
 }: {
   sale: Item;
+  canSettle: boolean;
   rows: Item[];
   close: () => void;
   open: (row: Item) => void;
@@ -920,7 +922,7 @@ export function SaleDetails({
               <span>Pendiente de liquidación</span>
               <b>{amountLabel(settlement.pending, "$")}</b>
             </div>
-            {settlement.pending > 0 && (
+            {canSettle && settlement.held > 0 && (
               <button
                 className="inlineAdd"
                 type="button"
