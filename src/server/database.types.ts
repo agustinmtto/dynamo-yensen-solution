@@ -30,6 +30,7 @@ export type Database = {
         Returns: undefined;
       };
       catalogo: { Args: Record<PropertyKey, never>; Returns: Json };
+      cheques_panel: { Args: Record<PropertyKey, never>; Returns: Json };
       confirmar_panel: {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;

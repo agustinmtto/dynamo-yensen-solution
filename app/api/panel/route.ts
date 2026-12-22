@@ -24,7 +24,13 @@ async function read(client: Client) {
     })
     .safeParse(files.data);
   if (!meta.success) return null;
+  const checks = store.rows.some((r) => r.kind === "cheques")
+    ? z
+        .record(z.uuid(), z.record(z.string(), z.string()))
+        .parse((await client.rpc("cheques_panel")).data)
+    : {};
   for (const row of store.rows) {
+    if (row.kind === "cheques") Object.assign(row.v, checks[row.id]);
     const photo = meta.data.fotos?.[row.id],
       pdf = meta.data.documentos?.[row.id];
     if (photo && row.kind === "vehiculos")
@@ -238,6 +244,61 @@ export async function POST(req: Request) {
               : account((d.paidNow ? d.paidAccount : v.account) || "Caja"),
           cheque_id: medio === "cheque" ? d.paidCheck || v.check : undefined,
         };
+        if (d.kind === "cheques" && d.id && original?.kind === "cheques") {
+          const previous = original.v;
+          if (
+            [
+              "name",
+              "amount",
+              "category",
+              "bank",
+              "due",
+              "account",
+              "issuer",
+              "received",
+              "beneficiary",
+              "date",
+            ].some(
+              (k) => v[k] != null && String(v[k]) !== String(previous[k] ?? ""),
+            )
+          )
+            return null;
+          const base = { id: d.id, version: d.rev };
+          if (
+            v.status === "Depositado" ||
+            v.status === "Entregado" ||
+            v.status === "Anulado"
+          ) {
+            const action =
+              v.status === "Depositado"
+                ? "depositar"
+                : v.status === "Entregado"
+                  ? "entregar"
+                  : "anular";
+            return c.rpc(
+              "operar_caja",
+              args(action, {
+                ...base,
+                motivo: "Cambio de estado en Gestión · " + v.status,
+              }),
+            );
+          }
+          if (
+            (v.status === "Cobrado" && previous.category === "Tercero") ||
+            (v.status === "Debitado" && previous.category === "Propio")
+          ) {
+            return c.rpc(
+              "operar_comercio",
+              args("conciliar", {
+                ...base,
+                cuenta_id: account(v.settlementAccount || v.account),
+                fecha: v.settlementDate,
+                movimiento_id: optional(v.bankMovement),
+              }),
+            );
+          }
+          return null;
+        }
         if (d.kind === "cheques" && !d.id)
           return c.rpc(
             "operar_caja",
