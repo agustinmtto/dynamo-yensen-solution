@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { prototypeRecords } from "../app/prototype";
+import { links, requiredFields } from "../app/business";
 import {
   available,
   clean,
@@ -55,25 +56,46 @@ test("La fecha respeta medianoche de Argentina y cambio de año", () => {
 test("Búsqueda ignora tildes, espacios laterales y mayúsculas", () =>
   assert.equal(clean("  DIÉSEL "), "diesel"));
 
-test("El catálogo muestra las 23 publicaciones y sus 69 imágenes sin inventar precios o trabajos", () => {
+test("La demostración contiene únicamente cuatro registros íntegros y un catálogo ficticio", () => {
   const { cars, clients } = seed();
-  assert.equal(cars.length, 23);
-  assert.equal(new Set(cars.map((c) => c.id)).size, 23);
-  assert.equal(cars.filter((c) => c.km === 0).length, 2);
-  assert.equal(cars.filter((c) => c.year === null).length, 3);
+  const records = prototypeRecords();
+  assert.equal(records.length, 4);
+  assert.equal(new Set(records.map((r) => r.id)).size, 4);
+  assert.equal(cars.length, 2);
+  assert.deepEqual(
+    cars.map((c) => c.id),
+    records.filter((r) => r.kind === "vehiculos").map((r) => r.id),
+  );
   assert.ok(
     cars.every(
       (c) =>
-        c.price === null &&
+        c.price! > 0 &&
+        c.year! > 0 &&
+        c.km! >= 0 &&
         !c.tasks.length &&
-        c.gallery?.length === 3 &&
-        c.photo === c.gallery[0] &&
-        !c.name.includes("208"),
+        c.id.startsWith("demo-") &&
+        !c.photo &&
+        !c.gallery,
     ),
   );
-  const urls = new Set(cars.flatMap((c) => c.gallery!));
-  assert.equal(urls.size, 69);
-  for (const path of urls) assert.ok(existsSync("public" + path));
+  for (const r of records) {
+    assert.ok(!r.issue && !r.suggest && !r.sheet && !r.loc);
+    assert.ok(
+      requiredFields(r.kind, r.v).every(
+        (key) => r.v[key] != null && r.v[key] !== "",
+      ),
+    );
+    for (const [key, kind] of Object.entries(links)) {
+      if (r.v[key])
+        assert.ok(
+          records.some((item) => item.id === r.v[key] && item.kind === kind),
+        );
+    }
+  }
+  assert.deepEqual(
+    [...new Set(records.map((r) => r.kind))],
+    ["vehiculos", "clientes", "mecanicos"],
+  );
   assert.equal(clients.length, 0);
   assert.equal(seed().checks.length, 0);
 });

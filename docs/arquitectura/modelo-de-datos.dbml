@@ -1,0 +1,446 @@
+// Modelo lógico v0.2 de Yensen Automotores
+// Copiar el archivo completo en https://dbdiagram.io
+// Las columnas comunes de autoría, versión y baja lógica se documentan
+// en modelo-de-datos.md. Se omiten del dibujo para priorizar las relaciones de negocio.
+
+Project Yensen {
+  database_type: 'PostgreSQL'
+  Note: 'Propuesta para Supabase. 29 tablas propias. Una empresa, una sede. Operaciones en ARS.'
+}
+
+Table auth.users {
+  id uuid [pk]
+  Note: 'Identidad administrada por Supabase Auth.'
+}
+
+Table privado.usuarios {
+  id uuid [pk]
+  auth_user_id uuid [unique]
+  nombre text [not null]
+  estado text [not null]
+}
+
+Table privado.permisos {
+  id uuid [pk]
+  codigo text [not null, unique]
+  descripcion text [not null]
+}
+
+Table privado.usuarios_permisos {
+  id uuid [pk]
+  usuario_id uuid [not null]
+  permiso_id uuid [not null]
+  otorgado_por uuid [not null]
+  deleted_at timestamptz
+  Note: 'Un otorgamiento activo por usuario y permiso. Revocación lógica.'
+}
+
+Table privado.solicitudes {
+  id uuid [pk]
+  usuario_id uuid [not null]
+  accion text [not null]
+  clave text [not null]
+  huella text [not null]
+  resultado jsonb
+
+  indexes {
+    (usuario_id, accion, clave) [unique]
+  }
+}
+
+Table privado.auditoria {
+  id uuid [pk]
+  usuario_id uuid
+  canal text [not null]
+  solicitud_id uuid
+  accion text [not null]
+  tabla text [not null]
+  registro_id uuid [not null]
+  cambios jsonb [not null]
+  motivo text
+  created_at timestamptz [not null]
+  Note: 'Historial inmutable. Tabla y registro_id describen el registro histórico.'
+}
+
+Table negocio.personas {
+  id uuid [pk]
+  tipo text [not null]
+  nombre text [not null]
+  documento_fiscal text
+  telefono text
+  localidad text
+  notas text
+  Note: 'Persona humana o jurídica. Documento único entre fichas activas.'
+}
+
+Table negocio.roles_persona {
+  id uuid [pk]
+  persona_id uuid [not null]
+  rol text [not null, note: 'cliente, titular, proveedor, taller, acreedor']
+  Note: 'Una asignación activa por persona y rol.'
+}
+
+Table negocio.vehiculos {
+  id uuid [pk]
+  patente_normalizada text
+  chasis text
+  marca text [not null]
+  modelo text [not null]
+  version_modelo text
+  anio integer
+  carroceria text
+  combustible text
+  caja text
+  Note: 'Identidad física de la unidad. Se reutiliza si vuelve a ingresar.'
+}
+
+Table negocio.ingresos_stock {
+  id uuid [pk]
+  vehiculo_id uuid [not null]
+  tipo text [not null, note: 'propio o mandato']
+  fecha_ingreso date [not null]
+  km integer
+  color text
+  costo_ingreso numeric(18,2)
+  estado text [not null, note: 'preparación, disponible, vendido, retirado']
+  fecha_salida date
+  nota_interna text
+  Note: 'Cada ingreso tiene su propio costo e historial. Un solo ingreso abierto por vehículo.'
+}
+
+Table negocio.reservas {
+  id uuid [pk]
+  ingreso_id uuid [not null]
+  persona_id uuid
+  inicio timestamptz [not null]
+  vence_at timestamptz
+  estado text [not null]
+  fin timestamptz
+  Note: 'Una reserva activa por ingreso. El estado reservado se deriva de esta tabla.'
+}
+
+Table negocio.mandatos {
+  id uuid [pk]
+  ingreso_id uuid [not null]
+  titular_id uuid [not null]
+  desde date [not null]
+  hasta date [not null]
+  precio_acordado numeric(18,2) [not null]
+  tipo_comision text [not null, note: 'fija o porcentual']
+  valor_comision numeric(18,4) [not null]
+  referencia text
+  estado text [not null]
+  Note: 'Un mandato activo por ingreso. Comisión y vigencia verificadas al vender.'
+}
+
+Table negocio.documentos_mandato {
+  id uuid [pk]
+  mandato_id uuid [not null]
+  ruta text [not null, unique]
+  nombre text [not null]
+  tamano bigint [not null]
+  tipo_mime text [not null]
+  Note: 'Metadatos de archivos privados en Supabase Storage. Cada versión tiene su ruta.'
+}
+
+Table negocio.publicaciones {
+  id uuid [pk]
+  ingreso_id uuid [not null]
+  descripcion text [not null]
+  precio_ars numeric(18,2)
+  estado text [not null, note: 'borrador, publicado, pausado, retirado']
+  publicada_at timestamptz
+  orden_destacado integer
+  Note: 'Un anuncio vigente por ingreso. El precio nulo significa Consultar.'
+}
+
+Table negocio.fotos_publicacion {
+  id uuid [pk]
+  publicacion_id uuid [not null]
+  ruta text [not null, unique]
+  posicion integer [not null]
+  texto_alternativo text
+  Note: 'Posición activa única por anuncio. La primera foto es la portada.'
+}
+
+Table negocio.ventas {
+  id uuid [pk]
+  ingreso_id uuid [not null]
+  comprador_id uuid [not null]
+  mandato_id uuid
+  fecha date [not null]
+  precio_base numeric(18,2) [not null]
+  modalidad_interes text [not null]
+  valor_interes numeric(18,4) [not null]
+  interes numeric(18,2) [not null]
+  total numeric(18,2) [not null]
+  tipo_comision text
+  valor_comision numeric(18,4)
+  comision numeric(18,2)
+  importe_titular numeric(18,2)
+  estado text [not null]
+  Note: 'Una venta confirmada por ingreso. Conserva las condiciones e identificación al cierre.'
+}
+
+Table negocio.permutas {
+  id uuid [pk]
+  pago_id uuid [not null, unique]
+  ingreso_recibido_id uuid [unique]
+  marca text [not null]
+  modelo text [not null]
+  patente text [not null]
+  Note: 'Si recibe Yensen, abre un ingreso propio. Si recibe el titular, registra la unidad sin ingreso.'
+}
+
+Table negocio.planes {
+  id uuid [pk]
+  venta_id uuid [not null, unique]
+  capital numeric(18,2) [not null]
+  interes numeric(18,2) [not null]
+  importe_financiado numeric(18,2) [not null]
+  cantidad_cuotas integer [not null]
+  primer_vencimiento date [not null]
+  estado text [not null]
+}
+
+Table negocio.creditos {
+  id uuid [pk]
+  acreedor_id uuid [not null]
+  concepto text [not null]
+  capital numeric(18,2) [not null]
+  fecha date [not null]
+  vencimiento date
+  estado text [not null]
+  Note: 'Deuda de Yensen con un acreedor.'
+}
+
+Table negocio.cuotas {
+  id uuid [pk]
+  plan_id uuid
+  credito_id uuid
+  numero integer [not null]
+  vencimiento date [not null]
+  importe numeric(18,2) [not null]
+  estado text [not null]
+  Note: 'Exactamente un padre: plan o crédito. Número único por padre vigente.'
+}
+
+Table negocio.cargos {
+  id uuid [pk]
+  plan_id uuid
+  credito_id uuid
+  concepto text [not null]
+  fecha date [not null]
+  importe numeric(18,2) [not null]
+  estado text [not null]
+  Note: 'Cargo adicional de exactamente un plan o crédito.'
+}
+
+Table negocio.aplicaciones_cuota {
+  id uuid [pk]
+  pago_id uuid [not null]
+  cuota_id uuid [not null]
+  importe numeric(18,2) [not null]
+
+  indexes {
+    (pago_id, cuota_id) [unique]
+  }
+  Note: 'Distribución de un pago entre cuotas. Admite pagos parciales.'
+}
+
+Table negocio.trabajos {
+  id uuid [pk]
+  ingreso_id uuid [not null]
+  taller_id uuid [not null]
+  fecha date [not null]
+  concepto text [not null]
+  cantidad numeric
+  precio_unitario numeric(18,2)
+  costo numeric(18,2) [not null]
+  estado text [not null]
+  Note: 'Cada trabajo admite varios pagos. El saldo es el costo menos sus pagos vigentes.'
+}
+
+Table negocio.gastos {
+  id uuid [pk]
+  concepto text [not null]
+  categoria text [not null]
+  fecha date [not null]
+  importe numeric(18,2) [not null]
+  proveedor_id uuid
+  estado text [not null]
+}
+
+Table negocio.cuentas {
+  id uuid [pk]
+  nombre text [not null]
+  tipo text [not null, note: 'caja o banco en ARS']
+  banco text
+  referencia text
+  Note: 'El saldo se calcula a partir de movimientos_caja.'
+}
+
+Table negocio.pagos {
+  id uuid [pk]
+  concepto text [not null]
+  venta_id uuid
+  plan_id uuid
+  credito_id uuid
+  trabajo_id uuid
+  gasto_id uuid
+  medio text [not null]
+  importe numeric(18,2) [not null]
+  fecha date [not null]
+  destino text [not null]
+  imputacion text
+  cuenta_id uuid
+  cheque_id uuid [unique]
+  referencia text
+  estado text [not null]
+  Note: 'Exactamente una FK de origen según el concepto. Registra entregas o recepciones de valor.'
+}
+
+Table negocio.cheques {
+  id uuid [pk]
+  tipo text [not null, note: 'propio o de tercero']
+  numero text [not null]
+  banco text
+  librador text
+  cuenta_emisora_id uuid
+  recibido_de text
+  beneficiario text
+  importe numeric(18,2) [not null]
+  emision date
+  vencimiento date [not null]
+  estado text [not null]
+  Note: 'Identidad bancaria única según tipo. Mueve caja al acreditarse o debitarse.'
+}
+
+Table negocio.eventos_cheque {
+  id uuid [pk]
+  cheque_id uuid [not null]
+  estado_anterior text
+  estado_nuevo text [not null]
+  fecha timestamptz [not null]
+  motivo text
+  usuario_id uuid [not null]
+  Note: 'Historial inmutable de estados del cheque.'
+}
+
+Table negocio.movimientos_caja {
+  id uuid [pk]
+  cuenta_id uuid [not null]
+  fecha date [not null]
+  sentido text [not null, note: 'ingreso o egreso']
+  importe numeric(18,2) [not null]
+  clase text [not null]
+  detalle text [not null]
+  reversa_de_id uuid [unique]
+  Note: 'Libro inmutable. Una reversión por movimiento original.'
+}
+
+Table negocio.acreditaciones {
+  id uuid [pk]
+  pago_id uuid [not null, unique]
+  movimiento_id uuid [not null, unique]
+  fecha_conciliacion timestamptz [not null]
+  usuario_id uuid [not null]
+  Note: 'Vínculo único entre pago y movimiento efectivo; incluye débitos.'
+}
+
+// Relaciones entre tablas
+Ref: auth.users.id - privado.usuarios.auth_user_id
+Ref: privado.usuarios_permisos.usuario_id > privado.usuarios.id
+Ref: privado.usuarios_permisos.permiso_id > privado.permisos.id
+Ref: privado.usuarios_permisos.otorgado_por > privado.usuarios.id
+Ref: privado.solicitudes.usuario_id > privado.usuarios.id
+Ref: privado.auditoria.usuario_id > privado.usuarios.id
+Ref: privado.auditoria.solicitud_id > privado.solicitudes.id
+Ref: negocio.roles_persona.persona_id > negocio.personas.id
+Ref: negocio.ingresos_stock.vehiculo_id > negocio.vehiculos.id
+Ref: negocio.reservas.ingreso_id > negocio.ingresos_stock.id
+Ref: negocio.reservas.persona_id > negocio.personas.id
+Ref: negocio.mandatos.ingreso_id > negocio.ingresos_stock.id
+Ref: negocio.mandatos.titular_id > negocio.personas.id
+Ref: negocio.documentos_mandato.mandato_id > negocio.mandatos.id
+Ref: negocio.publicaciones.ingreso_id > negocio.ingresos_stock.id
+Ref: negocio.fotos_publicacion.publicacion_id > negocio.publicaciones.id
+Ref: negocio.ventas.ingreso_id > negocio.ingresos_stock.id
+Ref: negocio.ventas.comprador_id > negocio.personas.id
+Ref: negocio.ventas.mandato_id > negocio.mandatos.id
+Ref: negocio.pagos.id - negocio.permutas.pago_id
+Ref: negocio.ingresos_stock.id - negocio.permutas.ingreso_recibido_id
+Ref: negocio.ventas.id - negocio.planes.venta_id
+Ref: negocio.creditos.acreedor_id > negocio.personas.id
+Ref: negocio.cuotas.plan_id > negocio.planes.id
+Ref: negocio.cuotas.credito_id > negocio.creditos.id
+Ref: negocio.cargos.plan_id > negocio.planes.id
+Ref: negocio.cargos.credito_id > negocio.creditos.id
+Ref: negocio.aplicaciones_cuota.pago_id > negocio.pagos.id
+Ref: negocio.aplicaciones_cuota.cuota_id > negocio.cuotas.id
+Ref: negocio.trabajos.ingreso_id > negocio.ingresos_stock.id
+Ref: negocio.trabajos.taller_id > negocio.personas.id
+Ref: negocio.gastos.proveedor_id > negocio.personas.id
+Ref: negocio.pagos.venta_id > negocio.ventas.id
+Ref: negocio.pagos.plan_id > negocio.planes.id
+Ref: negocio.pagos.credito_id > negocio.creditos.id
+Ref: negocio.pagos.trabajo_id > negocio.trabajos.id
+Ref: negocio.pagos.gasto_id > negocio.gastos.id
+Ref: negocio.pagos.cuenta_id > negocio.cuentas.id
+Ref: negocio.cheques.id - negocio.pagos.cheque_id
+Ref: negocio.cheques.cuenta_emisora_id > negocio.cuentas.id
+Ref: negocio.eventos_cheque.cheque_id > negocio.cheques.id
+Ref: negocio.eventos_cheque.usuario_id > privado.usuarios.id
+Ref: negocio.movimientos_caja.cuenta_id > negocio.cuentas.id
+Ref: negocio.movimientos_caja.id - negocio.movimientos_caja.reversa_de_id
+Ref: negocio.pagos.id - negocio.acreditaciones.pago_id
+Ref: negocio.movimientos_caja.id - negocio.acreditaciones.movimiento_id
+Ref: negocio.acreditaciones.usuario_id > privado.usuarios.id
+
+TableGroup acceso_trazabilidad {
+  auth.users
+  privado.usuarios
+  privado.permisos
+  privado.usuarios_permisos
+  privado.solicitudes
+  privado.auditoria
+}
+
+TableGroup personas_y_roles {
+  negocio.personas
+  negocio.roles_persona
+}
+
+TableGroup stock_y_catalogo {
+  negocio.vehiculos
+  negocio.ingresos_stock
+  negocio.reservas
+  negocio.mandatos
+  negocio.documentos_mandato
+  negocio.publicaciones
+  negocio.fotos_publicacion
+}
+
+TableGroup ventas_y_financiacion {
+  negocio.ventas
+  negocio.permutas
+  negocio.planes
+  negocio.creditos
+  negocio.cuotas
+  negocio.cargos
+  negocio.aplicaciones_cuota
+}
+
+TableGroup taller_y_gastos {
+  negocio.trabajos
+  negocio.gastos
+}
+
+TableGroup tesoreria {
+  negocio.cuentas
+  negocio.pagos
+  negocio.cheques
+  negocio.eventos_cheque
+  negocio.movimientos_caja
+  negocio.acreditaciones
+}

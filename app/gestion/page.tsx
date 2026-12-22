@@ -1863,11 +1863,6 @@ export default function Admin() {
       stats.filter((c) => c.positive).length,
       "algún plan en positivo",
     ],
-    [
-      "Para revisar",
-      stats.filter((c) => c.pending).length,
-      "datos o cobros a validar",
-    ],
   ];
   const base =
     page === "cuentas" || page === "finanzas"
@@ -1914,9 +1909,7 @@ export default function Admin() {
         (page === "clientes"
           ? filter === "Con compras"
             ? rows.some((x) => x.kind === "ventas" && x.v.client === r.id)
-            : filter === "Con saldo"
-              ? accounts.get(r.id)?.positive
-              : accounts.get(r.id)?.pending
+            : filter === "Con saldo" && accounts.get(r.id)?.positive
           : filter === facet(r))) &&
       (!q ||
         (q.startsWith("#")
@@ -2334,9 +2327,8 @@ export default function Admin() {
           )}
           {page === "clientes" && (
             <p className="helpLine">
-              Abrí un cliente para ver sus compras, financiaciones y cobros. Los
-              saldos se calculan con los movimientos registrados y pueden
-              requerir revisión.
+              Abrí un cliente para ver sus compras, financiaciones y cobros.
+              Los saldos se calculan con los movimientos registrados.
             </p>
           )}
           {ok && (
@@ -2436,19 +2428,6 @@ export default function Admin() {
                   confirma que exista deuda.
                 </p>
               )}
-              {page === "cheques" && (
-                <p>
-                  Los cheques importados quedan por confirmar hasta verificar su
-                  estado con el banco.
-                </p>
-              )}
-              {page === "gastos" && (
-                <p>
-                  Los importes pendientes de confirmación quedan fuera del
-                  total. Verificá el año de los gastos sin fecha.
-                </p>
-              )}
-
               {page === "movimientos" && filter && (
                 <div className="balance">
                   Neto de los movimientos filtrados ·{" "}

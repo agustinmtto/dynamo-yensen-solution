@@ -54,10 +54,9 @@ const { chromium } = require("playwright-core"),
     );
     assert.ok(rows.every((r) => r.v.amount == null || r.v.amount >= 0));
 
-    assert.equal(
-      rows.filter((x) => x.kind === "movimientos" && x.v.check).length,
-      6,
-    );
+    assert.equal(rows.length, 4);
+    assert.ok(rows.every((r) => r.id.startsWith("demo-") && !r.issue && !r.suggest));
+    assert.deepEqual([...new Set(rows.map((r) => r.kind))].sort(), ["clientes", "mecanicos", "vehiculos"]);
     const tabs = await page
       .locator(".sideNav a")
       .evaluateAll((a) => a.map((el) => el.getAttribute("href")));
@@ -84,7 +83,7 @@ const { chromium } = require("playwright-core"),
 
         assert.ok(clipped <= 1, hash + " dialog overflow");
         if (hash === "#clientes") {
-          assert.equal(await page.locator(".clientStats button").count(), 4);
+          assert.equal(await page.locator(".clientStats button").count(), 3);
           if (await page.locator(".planCard .payment").count()) {
             await page.locator(".planCard .payment").first().click();
             await page
@@ -118,8 +117,6 @@ const { chromium } = require("playwright-core"),
       for (const hash of [
         "agenda",
         "finanzas",
-        "controles",
-
         "mecanicos",
         "cuentas",
         "creditos",

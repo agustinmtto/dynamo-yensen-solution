@@ -5,7 +5,7 @@ import { balance, links, type Item } from "../../app/business";
 import { migrateVehicles } from "../../app/api/vehicle-migration";
 import { operationalItem, change, rows, stock } from "../../app/api/storage";
 const source = new DatabaseSync(
-  join(process.env.LOCALAPPDATA!, "YensenLocal", "gestion.sqlite"),
+  join(process.env.LOCALAPPDATA!, "YensenLocal", "archivo", "importacion-excel", "gestion.sqlite"),
   { readOnly: true },
 );
 const db = new DatabaseSync(":memory:");
@@ -37,6 +37,7 @@ for (const r of list) {
       assert.equal(balance(r, list), r.v.reported, r.id);
     total++;
   }
+  if (r.kind === "controles") continue;
   const res = change(db, operationalItem(r));
   if (!res.ok) {
     errors.push(r.id);

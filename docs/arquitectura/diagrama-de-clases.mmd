@@ -1,0 +1,362 @@
+classDiagram
+direction LR
+%% Yensen - propuesta de clases con taller simplificado
+%% 29 tablas propias y la identidad externa de Supabase Auth
+%% Campos principales. Multiplicidades historicas, sujetas a las reglas de vigencia.
+%% Los importes se expresan en ARS con decimales exactos.
+%% Cada pago tiene exactamente un origen. Las cuotas y cargos tienen un solo contrato padre.
+
+class auth_users {
+    +uuid id
+}
+
+class usuarios {
+    +uuid id
+    +uuid auth_user_id
+    +text nombre
+    +text estado
+}
+
+class permisos {
+    +uuid id
+    +text codigo
+    +text descripcion
+}
+
+class usuarios_permisos {
+    +uuid id
+    +uuid usuario_id
+    +uuid permiso_id
+    +uuid otorgado_por
+    +timestamptz deleted_at
+}
+
+class solicitudes {
+    +uuid id
+    +uuid usuario_id
+    +text accion
+    +text clave
+    +text huella
+    +jsonb resultado
+}
+
+class auditoria {
+    +uuid id
+    +uuid usuario_id
+    +text canal
+    +uuid solicitud_id
+    +text accion
+    +text tabla
+    +uuid registro_id
+    +jsonb cambios
+    +text motivo
+    +timestamptz created_at
+}
+
+class personas {
+    +uuid id
+    +text tipo
+    +text nombre
+    +text documento_fiscal
+    +text telefono
+    +text localidad
+    +text notas
+}
+
+class roles_persona {
+    +uuid id
+    +uuid persona_id
+    +text rol
+}
+
+class vehiculos {
+    +uuid id
+    +text patente_normalizada
+    +text chasis
+    +text marca
+    +text modelo
+    +text version_modelo
+    +integer anio
+    +text carroceria
+    +text combustible
+    +text caja
+}
+
+class ingresos_stock {
+    +uuid id
+    +uuid vehiculo_id
+    +text tipo
+    +date fecha_ingreso
+    +integer km
+    +text color
+    +decimal costo_ingreso
+    +text estado
+    +date fecha_salida
+    +text nota_interna
+}
+
+class reservas {
+    +uuid id
+    +uuid ingreso_id
+    +uuid persona_id
+    +timestamptz inicio
+    +timestamptz vence_at
+    +text estado
+    +timestamptz fin
+}
+
+class mandatos {
+    +uuid id
+    +uuid ingreso_id
+    +uuid titular_id
+    +date desde
+    +date hasta
+    +decimal precio_acordado
+    +text tipo_comision
+    +decimal valor_comision
+    +text referencia
+    +text estado
+}
+
+class documentos_mandato {
+    +uuid id
+    +uuid mandato_id
+    +text ruta
+    +text nombre
+    +bigint tamano
+    +text tipo_mime
+}
+
+class publicaciones {
+    +uuid id
+    +uuid ingreso_id
+    +text descripcion
+    +decimal precio_ars
+    +text estado
+    +timestamptz publicada_at
+    +integer orden_destacado
+}
+
+class fotos_publicacion {
+    +uuid id
+    +uuid publicacion_id
+    +text ruta
+    +integer posicion
+    +text texto_alternativo
+}
+
+class ventas {
+    +uuid id
+    +uuid ingreso_id
+    +uuid comprador_id
+    +uuid mandato_id
+    +date fecha
+    +decimal precio_base
+    +text modalidad_interes
+    +decimal valor_interes
+    +decimal interes
+    +decimal total
+    +text tipo_comision
+    +decimal valor_comision
+    +decimal comision
+    +decimal importe_titular
+    +text estado
+}
+
+class permutas {
+    +uuid id
+    +uuid pago_id
+    +uuid ingreso_recibido_id
+    +text marca
+    +text modelo
+    +text patente
+}
+
+class planes {
+    +uuid id
+    +uuid venta_id
+    +decimal capital
+    +decimal interes
+    +decimal importe_financiado
+    +integer cantidad_cuotas
+    +date primer_vencimiento
+    +text estado
+}
+
+class creditos {
+    +uuid id
+    +uuid acreedor_id
+    +text concepto
+    +decimal capital
+    +date fecha
+    +date vencimiento
+    +text estado
+}
+
+class cuotas {
+    +uuid id
+    +uuid plan_id
+    +uuid credito_id
+    +integer numero
+    +date vencimiento
+    +decimal importe
+    +text estado
+}
+
+class cargos {
+    +uuid id
+    +uuid plan_id
+    +uuid credito_id
+    +text concepto
+    +date fecha
+    +decimal importe
+    +text estado
+}
+
+class aplicaciones_cuota {
+    +uuid id
+    +uuid pago_id
+    +uuid cuota_id
+    +decimal importe
+}
+
+class trabajos {
+    +uuid id
+    +uuid ingreso_id
+    +uuid taller_id
+    +date fecha
+    +text concepto
+    +decimal cantidad
+    +decimal precio_unitario
+    +decimal costo
+    +text estado
+}
+
+class gastos {
+    +uuid id
+    +text concepto
+    +text categoria
+    +date fecha
+    +decimal importe
+    +uuid proveedor_id
+    +text estado
+}
+
+class cuentas {
+    +uuid id
+    +text nombre
+    +text tipo
+    +text banco
+    +text referencia
+}
+
+class pagos {
+    +uuid id
+    +text concepto
+    +uuid venta_id
+    +uuid plan_id
+    +uuid credito_id
+    +uuid trabajo_id
+    +uuid gasto_id
+    +text medio
+    +decimal importe
+    +date fecha
+    +text destino
+    +text imputacion
+    +uuid cuenta_id
+    +uuid cheque_id
+    +text referencia
+    +text estado
+}
+
+class cheques {
+    +uuid id
+    +text tipo
+    +text numero
+    +text banco
+    +text librador
+    +uuid cuenta_emisora_id
+    +text recibido_de
+    +text beneficiario
+    +decimal importe
+    +date emision
+    +date vencimiento
+    +text estado
+}
+
+class eventos_cheque {
+    +uuid id
+    +uuid cheque_id
+    +text estado_anterior
+    +text estado_nuevo
+    +timestamptz fecha
+    +text motivo
+    +uuid usuario_id
+}
+
+class movimientos_caja {
+    +uuid id
+    +uuid cuenta_id
+    +date fecha
+    +text sentido
+    +decimal importe
+    +text clase
+    +text detalle
+    +uuid reversa_de_id
+}
+
+class acreditaciones {
+    +uuid id
+    +uuid pago_id
+    +uuid movimiento_id
+    +timestamptz fecha_conciliacion
+    +uuid usuario_id
+}
+
+usuarios "0..1" --> "0..1" auth_users : identidad
+usuarios_permisos "0..*" --> "1" usuarios : usuario
+usuarios_permisos "0..*" --> "1" permisos : permiso
+usuarios_permisos "0..*" --> "1" usuarios : otorgado por
+solicitudes "0..*" --> "1" usuarios : usuario
+auditoria "0..*" --> "0..1" usuarios : usuario
+auditoria "0..*" --> "0..1" solicitudes : solicitud
+roles_persona "0..*" --> "1" personas : persona
+ingresos_stock "0..*" --> "1" vehiculos : vehiculo
+reservas "0..*" --> "1" ingresos_stock : ingreso
+reservas "0..*" --> "0..1" personas : persona
+mandatos "0..*" --> "1" ingresos_stock : ingreso
+mandatos "0..*" --> "1" personas : titular
+documentos_mandato "0..*" --> "1" mandatos : mandato
+publicaciones "0..*" --> "1" ingresos_stock : ingreso
+fotos_publicacion "0..*" --> "1" publicaciones : publicacion
+ventas "0..*" --> "1" ingresos_stock : ingreso
+ventas "0..*" --> "1" personas : comprador
+ventas "0..*" --> "0..1" mandatos : mandato
+permutas "0..1" --> "1" pagos : pago
+permutas "0..1" --> "0..1" ingresos_stock : ingreso recibido
+planes "0..1" --> "1" ventas : venta
+creditos "0..*" --> "1" personas : acreedor
+cuotas "0..*" --> "0..1" planes : plan
+cuotas "0..*" --> "0..1" creditos : credito
+cargos "0..*" --> "0..1" planes : plan
+cargos "0..*" --> "0..1" creditos : credito
+aplicaciones_cuota "0..*" --> "1" pagos : pago
+aplicaciones_cuota "0..*" --> "1" cuotas : cuota
+trabajos "0..*" --> "1" ingresos_stock : ingreso
+trabajos "0..*" --> "1" personas : taller
+gastos "0..*" --> "0..1" personas : proveedor
+pagos "0..*" --> "0..1" ventas : venta
+pagos "0..*" --> "0..1" planes : plan
+pagos "0..*" --> "0..1" creditos : credito
+pagos "0..*" --> "0..1" gastos : gasto
+pagos "0..*" --> "0..1" cuentas : cuenta
+pagos "0..1" --> "0..1" cheques : cheque
+cheques "0..*" --> "0..1" cuentas : cuenta emisora
+eventos_cheque "0..*" --> "1" cheques : cheque
+eventos_cheque "0..*" --> "1" usuarios : usuario
+movimientos_caja "0..*" --> "1" cuentas : cuenta
+movimientos_caja "0..1" --> "0..1" movimientos_caja : reversa
+acreditaciones "0..1" --> "1" pagos : pago
+acreditaciones "0..1" --> "1" movimientos_caja : movimiento
+acreditaciones "0..*" --> "1" usuarios : usuario
+pagos "0..*" --> "0..1" trabajos : trabajo

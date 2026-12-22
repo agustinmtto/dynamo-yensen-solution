@@ -28,7 +28,6 @@ export const sections: Record<string, string> = {
   mandatos: "Mandatos",
   creditos: "Créditos recibidos",
   vencimientos: "Cuotas de créditos",
-  controles: "Conciliaciones",
 };
 const forms: Record<string, string> = {
   vehiculos:
@@ -53,7 +52,6 @@ const forms: Record<string, string> = {
   creditos: "name category amount date due account",
   vencimientos:
     "credit operation name due date amount status method account check",
-  controles: "name date supplier invoice vehicle shop movement",
 };
 export const fields = (kind: string) => [
   ...new Set(((forms[kind] || "") + " note").split(" ")),

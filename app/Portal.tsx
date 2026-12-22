@@ -38,8 +38,8 @@ import {
 import Keyring from "./Keyring";
 
 const highlights = [
-  { id: "y-4739", name: "Fiat Cronos", film: "cronos" },
-  { id: "y-4624", name: "Fiat Titano", film: "titano" },
+  { id: "demo-vehiculo-1", name: "Fiat Cronos", film: "cronos" },
+  { id: "demo-vehiculo-2", name: "Fiat Titano", film: "titano" },
 ] as const;
 const instagram = "https://www.instagram.com/yensen_automotores/";
 const defaults = {
@@ -223,7 +223,7 @@ export default function Home({ initial }: { initial: Car[] }) {
               </p>
               <Film model={featured[current].film} name={hero.name} hero />
               <div className="specs">
-                <span>Video de referencia · Fotos reales en la ficha</span>
+                <span>Video de referencia</span>
               </div>
               <div className="row">
                 <button

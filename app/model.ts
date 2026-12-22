@@ -1,4 +1,4 @@
-import catalog from "./catalog.json";
+import { prototypeVehicles } from "./prototype";
 export const states = [
   "Disponible",
   "En preparación",
@@ -89,27 +89,10 @@ export const clean = (s: string) =>
 export const id = () => crypto.randomUUID();
 export function seed(): Data {
   return {
-    cars: catalog.map(
-      ({ src, name, year, version, gear, fuel, km, note }): Car => {
-        const gallery = [1, 2, 3].map(
-          (n) => "/catalogo/" + src + "-" + n + ".webp",
-        );
-        return {
-          id: "y-" + src,
-          name,
-          year,
-          version,
-          gear,
-          fuel,
-          km,
-          note,
-          price: null,
-          photo: gallery[0],
-          gallery,
-          state: "Disponible",
-          tasks: [],
-        };
-      },
+    cars: prototypeVehicles.map(
+      ({ id, name, year, version, gear, fuel, km, note, price, state }): Car => ({
+        id, name, year, version, gear, fuel, km, note, price, state, tasks: [],
+      }),
     ),
     clients: [],
     checks: [],

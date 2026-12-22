@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prototype:init": "tsx studio/init-prototype.ts",
     "dev": "next dev -H 127.0.0.1 -p 3120",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3120",

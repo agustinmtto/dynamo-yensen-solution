@@ -1,12 +1,12 @@
-"""Read-only ingestion of the four original books. Never overwrite a live database."""
+"""Legacy Excel inspection. Persisted copies stay in the private archive."""
 import datetime as dt, hashlib, json, os, pathlib, re, secrets, sqlite3, sys, collections, unicodedata
 import openpyxl as xl
 from decimal import Decimal
 
 root=pathlib.Path(__file__).resolve().parents[1]
 folder=root/'Excels Del Negocio'
-target=pathlib.Path(os.environ['LOCALAPPDATA'])/'YensenLocal'
-target.mkdir(exist_ok=True)
+target=pathlib.Path(os.environ['LOCALAPPDATA'])/'YensenLocal'/'archivo'/'importacion-excel'
+target.mkdir(parents=True,exist_ok=True)
 files=[folder/(s+'.xlsx') for s in ('CUOTAS CLIENTES','FICHAS TECNICAS AUTOS','MECANICOS','YENSEN AUTOMOTORES')]
 books=[xl.load_workbook(f) for f in files]
 assert [len(b.worksheets) for b in books]==[1,47,16,11], 'Revisar estructura de los libros'
