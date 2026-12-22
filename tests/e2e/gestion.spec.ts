@@ -619,3 +619,36 @@ test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", 
     ),
   ).toHaveLength(1);
 });
+
+for (const width of [390, 1280]) {
+  test(`Gestión · crédito, desembolso parcial y Agenda a ${width} px`, async ({page}) => {
+    await page.setViewportSize({ width, height: 850 });
+    const {go,open,button,dialog,field,hoy,patente,save,panel,balance,cash} = await setup(page);
+    await go("creditos");
+    await button("Nuevo crédito").click();
+    await expect(field("category")).toHaveCount(0);
+    await field("name").fill("Financiera " + patente);
+    await field("amount").fill("10000");
+    await field("date").fill(hoy);
+    await field("due").fill(hoy);
+    const credit = await save();
+    expect(await balance(cash.id)).toBe(0);
+    await open("creditos", credit.id);
+    await expect(button("Guardar cambios")).toHaveCount(0);
+    await dialog.getByLabel("Importe recibido").fill("3000");
+    await dialog.getByLabel("Cuenta de ingreso").selectOption(cash.id);
+    await save("Registrar desembolso");
+    expect(await balance(cash.id)).toBe(3000);
+    const snapshot = await panel();
+    expect(snapshot.rows.find(r=>r.id===credit.id)?.v.receivable).toBe(7000);
+    const scheduled = snapshot.rows.find(r=>r.v.credit===credit.id && r.v.status==="Programado")!;
+    await open("agenda", scheduled.id);
+    await expect(field("status").locator("option[value=Programado]")).toHaveCount(0);
+    await field("amount").fill("500");
+    await field("account").selectOption(cash.id);
+    await save();
+    expect(await balance(cash.id)).toBe(2500);
+    await open("agenda", scheduled.id);
+    expect((await panel()).rows.find(r=>r.id===scheduled.id)?.v.amount).toBe(9500);
+  });
+}

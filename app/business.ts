@@ -18,6 +18,7 @@ export type PanelAccount = {
 export type Store = {
   rows: Item[];
   accounts?: PanelAccount[];
+  creditors?: { id: string; name: string }[];
   permissions?: string[];
 };
 export const sections: Record<string, string> = {
@@ -47,7 +48,7 @@ const forms: Record<string, string> = {
   clientes: "name phone city tax car source stage follow",
   planes: "name client number opening car",
   cuotas:
-    "plan operation name status date due amount method account check destination allocation",
+    "plan operation name status date due amount method account check destination allocation reference",
   cheques:
     "name category amount due status date bank received issuer account beneficiary operationId settlementAccount settlementDate bankMovement",
   mecanicos: "name phone city tax",
@@ -58,7 +59,7 @@ const forms: Record<string, string> = {
   gastos: "category name amount date method account check",
   mandatos:
     "car name phone tax date due agreedPrice commissionType commission status saleDate salePrice buyer agreement",
-  creditos: "name category amount date due account",
+  creditos: "creditor name amount date due account",
   vencimientos:
     "credit operation name due date amount status method account check",
 };
@@ -127,6 +128,7 @@ export const labels: Record<string, string> = {
   settlementAccount: "Cuenta de acreditación",
   settlementDate: "Fecha de cobro o débito",
   destination: "Recibe el pago",
+  reference: "N.º de cheque entregado al titular",
   allocation: "Imputación",
   bank: "Banco",
   issuer: "Librador",
@@ -141,6 +143,7 @@ export const labels: Record<string, string> = {
   outPlate: "Patente saliente",
   outFile: "Ficha saliente",
   credit: "Crédito",
+  creditor: "Acreedor",
   movement: "Movimiento",
   reported: "Total de control",
   alternate: "Valor de referencia",
@@ -165,6 +168,7 @@ const specific: Record<string, Record<string, string>> = {
     date: "Fecha de emisión",
     note: "Motivo u operación",
   },
+  creditos: { account: "Recibir el capital ahora en", name: "Concepto o nombre del acreedor nuevo" },
   cuotas: {
     amount: "Importe",
     date: "Fecha registrada",
@@ -303,13 +307,8 @@ export const choices: Record<string, string[]> = {
     "Rechazado",
     "Anulado",
   ],
-  "cuotas.status": ["Por confirmar", "Programado", "Registrado", "Anulado"],
-  "vencimientos.status": [
-    "Por confirmar",
-    "Programado",
-    "Registrado",
-    "Anulado",
-  ],
+  "cuotas.status": ["Registrado"],
+  "vencimientos.status": ["Registrado"],
   method: ["Efectivo", "Transferencia", "Cheque", "Pendiente"],
   destination: ["Yensen", "Titular"],
   allocation: ["Automática", "Comisión", "Fondos del titular"],
@@ -474,6 +473,8 @@ export function related(r: Item, rows: Item[]) {
   );
 }
 export function due(r: Item) {
+  // Un crédito de PostgreSQL ya tiene su propia cuota en Agenda.
+  if (r.kind === "creditos" && r.v.receivable != null) return "";
   if (
     [
       "Anulado",

@@ -240,6 +240,7 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     await first.getByLabel("Medio *").selectOption({ label: "Efectivo" });
     await first.getByLabel("Caja de ingreso").selectOption(cash.id);
     await first.getByLabel("Importe (ARS)").fill("200000");
+    await first.getByLabel("Referencia opcional").fill("CONTROL-123");
     await add.click();
     const trade = payments.nth(1);
     await trade
@@ -268,6 +269,21 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     const { rows }: Store = await (await page.request.get("/api/panel")).json();
     const sales = rows.filter((r) => r.kind === "ventas" && r.v.car === car.id);
     expect(sales).toHaveLength(1);
+    const deposits = rows.filter(
+      (r) => r.kind === "pagos" && r.v.sale === sales[0].id,
+    );
+    expect(deposits.find((r) => r.v.method === "Efectivo")?.v.reference).toBe(
+      "CONTROL-123",
+    );
+    const tradeCar = deposits.find((r) => r.v.method === "Vehículo recibido")?.v
+      .tradeCar;
+    expect(rows.find((r) => r.id === tradeCar)?.v.plate).toBe("P" + patente);
+    await page
+      .getByPlaceholder("Buscar en esta sección")
+      .fill("#" + sales[0].id);
+    await page.locator("button.record-entry").click();
+    await expect(dialog).toContainText("CONTROL-123");
+    await expect(dialog).toContainText("Ford Fiesta P" + patente);
     expect(sales[0].v).toMatchObject({
       amount: 1050000,
       interestAmount: 50000,

@@ -28,6 +28,7 @@ async function read(client: Client) {
     vinculos: unknown;
     anulables: unknown;
   };
+  store.creditors = z.array(z.object({ id: z.uuid(), name: z.string() })).parse(store.creditors);
   const cancellations = z.record(z.uuid(), z.uuid()).parse(anulables);
   const relations = z
     .record(z.uuid(), z.record(z.string(), z.union([z.string(), z.number()])))
@@ -265,6 +266,23 @@ export async function POST(req: Request) {
     if (d.action === "cancelPayment" && !original.v.cancelPayment)
       return error("Este pago no admite anulación simple.");
   }
+  if (d.kind === "creditos" && (v.category || v.note))
+    return error("El crédito no admite categoría ni observaciones. Actualizá la ficha.");
+  if (d.kind === "cuotas" || d.kind === "vencimientos") {
+    if (v.status !== "Registrado" || (!d.id && v.due))
+      return error("Los vencimientos se generan con la venta o el crédito.");
+    if (d.id && (!original || original.kind !== d.kind || original.v.status !== "Programado" ||
+      v.operation !== original.v.operation || v.plan !== original.v.plan ||
+      v.credit !== original.v.credit || v.due !== original.v.due))
+      return error("La cuota cambió. Revisá el saldo pendiente en Agenda.");
+    if (v.method === "Cheque" && v.destination === "Titular" && !v.reference)
+      return error("Indicá el número de cheque entregado al titular.");
+  }
+  if (d.kind === "movimientos" && !d.id && !current.rows.some((r) =>
+    r.kind === "trabajos" && r.id === v.work && r.v.shop === v.shop))
+    return error("Seleccioná un arreglo facturado del taller indicado.");
+  if (d.kind === "cheques" && d.id && original?.v.status === v.status)
+    return error("El cheque ya tiene ese estado.");
   async function command(c: Client) {
     if (d.action === "cancelPayment")
       return c.rpc("anular_pago", {
@@ -429,7 +447,7 @@ export async function POST(req: Request) {
               fecha,
               importe,
               id: v.car,
-              persona_id: v.shop,
+              persona_id: accion === "credito" ? optional(v.creditor) : v.shop,
               categoria: v.category,
               vencimiento: optional(v.due),
               pago: paid ? pago : undefined,
@@ -472,6 +490,7 @@ export async function POST(req: Request) {
               {
                 id: plan ? v.plan : v.credit,
                 concepto: v.name || v.operation,
+                referencia: optional(v.reference),
                 fecha,
                 importe,
                 ...pago,
@@ -488,6 +507,17 @@ export async function POST(req: Request) {
         }
         return null;
       }
+      if (d.action === "disburse" && original?.kind === "creditos") {
+        const selected = accounts.find((a) => a.id === v.account);
+        if (!selected) return null;
+        return c.rpc("operar_comercio", args("desembolso", {
+          id: original.id,
+          cuenta_id: selected.id,
+          medio: selected.tipo === "caja" ? "efectivo" : "transferencia",
+          fecha: v.date,
+          importe: amount(v.amount),
+        }));
+      }
       if (d.action === "settleMandate")
         return c.rpc(
           "operar_comercio",
@@ -502,6 +532,7 @@ export async function POST(req: Request) {
             cuenta_id: accounts.find((a) => a.id === d.account)?.id,
           }),
         );
+      if (d.action !== "sale") return null;
       const anticipos = (d.payments ?? []).map((p: Fields) => ({
         medio:
           p.method === "Vehículo recibido"
@@ -527,7 +558,11 @@ export async function POST(req: Request) {
         marca: p.brand,
         modelo: p.model,
         patente: p.plate,
-        referencia: p.reference || p.checkNumber,
+        referencia: p.method === "Cheque"
+          ? p.checkNumber
+          : ["Efectivo", "Transferencia"].includes(String(p.method))
+            ? p.reference
+            : undefined,
         numero: p.checkNumber,
         librador: p.issuer,
         banco: p.bank,
@@ -643,7 +678,7 @@ export async function POST(req: Request) {
   }
   const result = await command(client);
   if (!result)
-    return error("Esta operación todavía no está conectada a Supabase.");
+    return error("Revisá si la ficha cambió y seleccioná una operación válida.");
   if (result.error && d.kind === "vehiculos") {
     const messages: Record<string, string> = {
       costo_inmutable: "El costo de ingreso no se puede corregir desde la ficha.",
@@ -671,7 +706,9 @@ export async function POST(req: Request) {
   const updated = await read(client);
   if (!updated) return reply({ error: "No se pudo leer el resultado." }, 503);
   const id =
-    d.kind === "gastos" && d.id ? d.id : (result.data as { id: string }).id;
+    (d.kind === "gastos" || d.action === "disburse") && d.id
+      ? d.id
+      : (result.data as { id: string }).id;
   if (!d.action && !updated.rows.some((x) => x.id === id))
     return error("Actualizá para consultar el movimiento.");
   return reply({

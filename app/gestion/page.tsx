@@ -169,12 +169,12 @@ const actions: Record<string, string> = {
   clientes: "Nuevo cliente",
   mecanicos: "Nuevo taller",
   vehiculos: "Nuevo vehículo",
-  cuotas: "Cargar cuota o cobro",
+  cuotas: "Registrar cargo o cobro",
   cheques: "Nuevo cheque",
   trabajos: "Nuevo arreglo",
   movimientos: "Registrar pago a taller",
   creditos: "Nuevo crédito",
-  vencimientos: "Registrar cuota o pago",
+  vencimientos: "Registrar cargo o pago",
   cuentas: "Saldo inicial o ajuste",
   gastos: "Nuevo gasto",
 };
@@ -372,7 +372,7 @@ function Editor({
     !!r.id &&
     ((!canCreate(r.kind) && r.kind !== "gastos") ||
       (r.kind === "cheques" && chequeStates(r, r.v.category).length === 1) ||
-      ["cuentas", "trabajos", "movimientos"].includes(r.kind) ||
+      ["cuentas", "trabajos", "movimientos", "planes", "creditos"].includes(r.kind) ||
       (r.kind === "gastos" && !expensePayment) ||
       (r.kind === "mandatos" && r.v.status !== "Activo") ||
       (["cuotas", "vencimientos"].includes(r.kind) &&
@@ -391,6 +391,14 @@ function Editor({
     [addingAccount, setAddingAccount] = useState(false),
     [draft, setDraft] = useState<Fields>({
       ...r.v,
+      ...(["cuotas", "vencimientos"].includes(r.kind) && r.v.status !== "Registrado"
+        ? {
+            status: "Registrado",
+            date: day(),
+            method: r.v.check ? "Cheque" : "Efectivo",
+            account: defaultCash,
+          }
+        : {}),
       ...(expensePayment
         ? {
             amount: r.v.outstanding,
@@ -411,7 +419,9 @@ function Editor({
                 ? "Activo"
                 : r.kind === "cheques"
                   ? chequeStates(r, r.v.category)[0]
-                  : "Por confirmar",
+                  : ["cuotas", "vencimientos"].includes(r.kind)
+                    ? "Registrado"
+                    : "Por confirmar",
             ...(["gastos", "movimientos"].includes(r.kind)
               ? {
                   method: r.v.check ? "Cheque" : "Efectivo",
@@ -440,7 +450,11 @@ function Editor({
     draft.entryType === "Mandato de venta" &&
     !activeMandate &&
     !hasMandate;
+  const installment = ["cuotas", "vencimientos"].includes(r.kind);
+  const charge = installment && String(draft.operation).startsWith("Cargo");
   const required = (f: string) =>
+    (r.kind === "movimientos" && !r.id && f === "work") ||
+    (f === "reference" && draft.method === "Cheque" && draft.destination === "Titular") ||
     (r.kind === "cuentas" && !r.id && ["category", "name"].includes(f)) ||
     (f === "check" &&
       draft.method === "Cheque" &&
@@ -488,7 +502,10 @@ function Editor({
     ? draft.status === "Registrado"
     : isCashSource &&
       (r.kind !== "movimientos" || !r.id || r.v.operation === "Pago al taller");
-  const activeSale = r.kind === "cuotas" ? saleOf(r, rows) : undefined;
+  const activeSale =
+    r.kind === "cuotas"
+      ? saleOf({ ...r, v: { ...r.v, ...selected } }, rows)
+      : undefined;
   const mandatePayment = activeSale
     ? saleEconomics(activeSale, rows).isMandate
     : false;
@@ -853,7 +870,7 @@ function Editor({
                         onClick={() => open(blank("cuotas", { plan: plan.id }))}
                       >
                         <Plus size={15} />
-                        Cargar cuota o cobro
+                        {actions.cuotas}
                       </button>
                     </section>
                   );
@@ -925,12 +942,38 @@ function Editor({
             )}
             {["cuotas", "vencimientos"].includes(r.kind) && (
               <p>
-                Solo los movimientos registrados actualizan el saldo. Usá
-                Programado para agendar un vencimiento.
+                Los vencimientos se generan con la venta o el crédito. Al
+                registrar un pago se aplica primero a la cuota más antigua
+                pendiente. Un cargo aumenta la deuda sin mover caja.
+              </p>
+            )}
+            {r.kind === "creditos" && !r.id && (
+              <p>
+                Elegí un acreedor o usá el concepto como nombre de uno nuevo.
+                Sin cuenta, el desembolso queda pendiente. Con vencimiento se
+                agenda el capital sin registrar un pago.
               </p>
             )}
             <div className="split fields">
               {fields(r.kind).map((f) => {
+                if (r.kind === "creditos" && f === "creditor") {
+                  if (r.id && !r.v.creditor) return null;
+                  return (
+                    <label key={f}>
+                      Acreedor
+                      <select name={f} disabled={!!r.id} defaultValue={r.v.creditor || ""}>
+                        <option value="">Nuevo acreedor</option>
+                        {store.creditors?.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name} · {c.id.slice(0, 8)}</option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                }
+                if (r.kind === "creditos" && f === "account" &&
+                  (r.id || !has("caja.ver", "obligaciones.pagar"))) return null;
+                if (installment && ((f === "due" && !r.v.due) ||
+                  (f === "name" && !charge && !r.id))) return null;
                 if (r.kind === "cuentas" && !r.id && f === "account") {
                   const account = available.find(
                     (a) => a.id === draft.account,
@@ -1049,6 +1092,8 @@ function Editor({
                   )
                     return null;
                 }
+                if (f === "reference" &&
+                  (charge || method !== "Cheque" || draft.destination !== "Titular")) return null;
                 if (isCashSource) {
                   if (
                     ["cuotas", "vencimientos"].includes(r.kind) &&
@@ -1110,6 +1155,8 @@ function Editor({
                     "cuotas",
                     "movimientos",
                     "vencimientos",
+                    "creditos",
+                    "planes",
                   ].includes(r.kind)
                 )
                   return null;
@@ -1122,7 +1169,7 @@ function Editor({
                 if (
                   isPayment &&
                   !r.id &&
-                  ["operation", "name", "invoice", "vehicle", "car"].includes(f)
+                  ["operation", "name", "invoice", "vehicle", "car", "charge"].includes(f)
                 )
                   return null;
                 if (
@@ -1188,6 +1235,7 @@ function Editor({
                         (f === "state" && r.v.state === "Reservado") ||
                         (["price", "note"].includes(f) && !has("publicaciones.editar")))) ||
                     confirmed ||
+                    (installment && !!r.id && ["plan", "credit", "due", "name", "operation"].includes(f)) ||
                     (expensePayment && ["name", "category"].includes(f)) ||
                     (r.kind === "cheques" &&
                       !!r.id &&
@@ -1593,8 +1641,8 @@ function Editor({
             )}
             {isPayment && !r.id && (
               <p>
-                Seleccioná el arreglo facturado o una factura anterior. El pago
-                reducirá su saldo pendiente.
+                Seleccioná el arreglo facturado. El pago reducirá su saldo
+                pendiente.
               </p>
             )}
             {inlineMandate && (
@@ -1709,7 +1757,10 @@ function Editor({
             )}
             {(!confirmed || reverse) && (
               <div className="editorSubmit">
-                <button className="btn" disabled={busy}>
+                <button
+                  className="btn"
+                  disabled={busy || (r.kind === "cheques" && !!r.id && draft.status === r.v.status)}
+                >
                   {busy
                     ? "Guardando…"
                     : reverse
@@ -1816,7 +1867,11 @@ function Editor({
                             r.kind === "vehiculos"
                           ),
                       )
-                      .filter(([kind]) => canCreate(kind))
+                      .filter(([kind]) =>
+                        canCreate(kind) &&
+                        (r.kind !== "cheques" || (!r.v.assigned &&
+                          (kind === "cuotas" ? r.v.status === "En cartera" : r.v.status === "Emitido"))),
+                      )
                       .map(([kind, key]) => (
                         <button
                           key={kind}
@@ -1833,7 +1888,45 @@ function Editor({
               {r.kind === "creditos" && (
                 <section className="creditSchedule">
                   <h3>Cuotas, vencimientos y pagos</h3>
-                  <p>Importe recibido {amountLabel(r.v.amount, "$")}</p>
+                  <p>Capital {amountLabel(r.v.amount, "$")} · Por recibir {amountLabel(r.v.receivable, "$")}</p>
+                  {Number(r.v.receivable) > 0 && has("caja.ver", "obligaciones.pagar") && (
+                    <form onSubmit={async (event) => {
+                      event.preventDefault();
+                      const get = values(event.currentTarget);
+                      const amount = readMoney(get("amount"));
+                      if (!(amount > 0)) return fail("Revisá el importe del desembolso.");
+                      fail("");
+                      wait(true);
+                      try {
+                        const { row } = await submitCommand({
+                          action: "disburse",
+                          kind: "creditos",
+                          id: r.id,
+                          v: { amount, date: get("date"), account: get("account") },
+                        });
+                        save(row);
+                      } catch (error) {
+                        fail(msg(error));
+                      } finally {
+                        wait(false);
+                      }
+                    }}>
+                      <h3>Registrar desembolso</h3>
+                      <label>Importe recibido
+                        <input name="amount" inputMode="decimal" required defaultValue={moneyInputValue(r.v.receivable)} />
+                      </label>
+                      <label>Fecha del desembolso
+                        <input type="date" name="date" required defaultValue={day()} />
+                      </label>
+                      <label>Cuenta de ingreso
+                        <select name="account" required defaultValue="">
+                          <option value="">Seleccionar cuenta</option>
+                          {available.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+                        </select>
+                      </label>
+                      <button className="btn" disabled={busy}>Registrar desembolso</button>
+                    </form>
+                  )}
                   {rows
                     .filter(
                       (x) => x.kind === "vencimientos" && x.v.credit === r.id,

@@ -194,7 +194,8 @@ export function SaleWizard({
         payments.some(
           (p) =>
             money(p.amount) <= 0 ||
-            (p.method === "Cheque" && (!p.checkNumber || !p.due)) ||
+            (p.method === "Cheque" &&
+              (!p.checkNumber || (p.destination !== "Titular" && (!p.due || !p.bank || !p.issuer)))) ||
             (["Transferencia", "Efectivo"].includes(p.method) &&
               p.destination !== "Titular" &&
               !p.account) ||
@@ -524,13 +525,14 @@ export function SaleWizard({
                     )}
                     {p.method === "Cheque" && (
                       <div className="split">
-                        <label>
-                          Banco
+                        {p.destination !== "Titular" && <label>
+                          Banco *
                           <input
+                            required
                             value={p.bank}
                             onChange={(e) => modify(i, "bank", e.target.value)}
                           />
-                        </label>
+                        </label>}
                         <label>
                           Número *
                           <input
@@ -541,9 +543,11 @@ export function SaleWizard({
                             }
                           />
                         </label>
+                        {p.destination !== "Titular" && <>
                         <label>
-                          Librador
+                          Librador *
                           <input
+                            required
                             value={p.issuer}
                             onChange={(e) =>
                               modify(i, "issuer", e.target.value)
@@ -559,6 +563,7 @@ export function SaleWizard({
                             onChange={(e) => modify(i, "due", e.target.value)}
                           />
                         </label>
+                        </>}
                       </div>
                     )}
                     {p.method === "Vehículo recibido" && (
@@ -982,9 +987,13 @@ export function SaleDetails({
               {settlement.isMandate &&
                 " · " + String(p.v.destination || "Yensen")}
               <small>
-                {index.get(String(p.v.tradeCar))?.v.name ||
+                {p.v.tradeDetail ||
+                  index.get(String(p.v.tradeCar))?.v.name ||
                   index.get(String(p.v.check))?.v.name ||
                   p.v.note}
+                {p.v.reference && <> · Referencia {p.v.reference}</>}
+                {settlement.isMandate && p.v.destination !== "Titular" && p.v.allocation &&
+                  <> · {p.v.allocation}</>}
               </small>
             </span>
             <b>{amountLabel(p.v.amount, "$")}</b>

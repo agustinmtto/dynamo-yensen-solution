@@ -279,9 +279,15 @@ export function change(
       return fail("Fecha inválida.");
     if (links[f] && !all.some((z) => z.id === a && z.kind === links[f]))
       return fail("Vínculo incorrecto.");
+    // El prototipo admitía programación manual. Mantener su contrato
+    // histórico separado del selector operativo de Gestión.
+    const allowed =
+      f === "status" && (kind === "cuotas" || kind === "vencimientos")
+        ? ["Por confirmar", "Programado", "Registrado", "Anulado"]
+        : options(kind, f);
     if (
-      options(kind, f) &&
-      !options(kind, f)!.includes(String(a)) &&
+      allowed &&
+      !allowed.includes(String(a)) &&
       a !== old?.v[f]
     )
       return fail("Opción no válida.");

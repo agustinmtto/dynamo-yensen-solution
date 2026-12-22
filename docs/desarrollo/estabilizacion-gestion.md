@@ -257,3 +257,7 @@ C0 cerrado en [5b87f5a, CI completa](https://github.com/agustinmtto/dynamo-yense
 ### C2 · Mandatos, personas e historial
 
 [C1 4c36f8e en curso](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194406995). C2 implementa MAN-02, ARC-01, PER-01 y TRA-01. [Matriz, validaciones y recuperación](campos-mandatos.md). Reproducida mezcla de relaciones entre taller y cliente con igual UUID. Check, 56/56 y build en copia aislada tras corregirla. Se suman escenarios de navegador para CI. ARC-02 P1 abierto, una foto vinculada deja de verse al reservar. Sigue C3, crédito, Agenda y detalle comercial.
+
+### C3 · Formularios comerciales
+
+[C2 11fbdac en curso](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194661186). AGE-01, CRE-01, VEN-01 y UX-01 según [matriz comercial](campos-comercio.md). AGE-02 P1 corregida, crédito duplicado en Agenda. Dos casos de SQLite fallaron al restringir el selector operativo. Se aisló la lista histórica en el adaptador antiguo. Pasaron 60/60 locales incluyendo el trabajo de fotos y jornada aún sin confirmar en Git. Falta CI de C1–C3 y compilación conjunta. Sigue FIN-01 y FIN-02.
