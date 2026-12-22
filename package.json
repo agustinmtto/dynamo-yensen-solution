@@ -7,7 +7,7 @@
     "dev": "next dev -H 127.0.0.1 -p 3120",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3120",
-    "check": "tsc --noEmit",
+    "check": "next typegen && tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test"
   },
