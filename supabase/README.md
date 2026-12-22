@@ -1,11 +1,11 @@
-# Supabase local · Etapas 1 a 4
+# Supabase local · Producto y pruebas
 
-La ruta [Personas](http://127.0.0.1:3120/personas) utiliza Auth y el esquema `api`. El portal y Gestión del prototipo siguen separados. Aquí no se ejecuta `prototype:init` ni se importan Excel o SQLite.
+La ruta [Personas](http://127.0.0.1:3120/personas) utiliza Auth y el esquema `api`. El portal lee `api.catalogo()` como anónimo. Aquí no se ejecuta `prototype:init` ni se importan Excel o SQLite.
 
 ## Instalación
 
 1. Ejecutar Docker Desktop en modo Linux, `npm ci` y `npx supabase start` desde la raíz. Usar la CLI fijada en el proyecto. Para una instalación mínima sin Studio, usar `npx supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor`.
-2. En una base local existente, comprobar el destino y ejecutar `npx supabase migration up`. Las migraciones crean los esquemas, el rol interno y dieciséis permisos. El primer arranque no crea empleados, personas ni contraseñas.
+2. En una base local existente, comprobar el destino y ejecutar `npx supabase migration up`. Las migraciones crean los esquemas, el rol interno y los permisos individuales. El primer arranque no crea empleados, personas ni contraseñas.
 3. Si falta `.env.local`, copiar `.env.example`. Obtener los valores locales con `npx supabase status` y completar `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`. La última clave solo se usa en el servidor para administración de Auth y en el entorno de pruebas. Nunca agregarle el prefijo `NEXT_PUBLIC_` ni versionarla.
 4. Ejecutar `npm run dev` y abrir `/personas`. La aplicación requiere una cuenta habilitada. Una conexión faltante o fallida nunca activa SQLite en esta ruta.
 
@@ -70,3 +70,7 @@ Aplicar las migraciones con `npx supabase migration up` en local. Los usuarios e
 Asignar por separado `planes.cobrar`, `mandatos.liquidar`, `obligaciones.registrar`, `obligaciones.pagar`, `cheques.conciliar` y `finanzas.ver`. Registrar obligaciones requiere ver personas y, para el taller, stock. Los pagos y la conciliación requieren ver caja. Los informes exponen agregados financieros. No hay escritura de tablas por el navegador.
 
 La [migración financiera](migrations/20261222172850_ventas_cobros_obligaciones.sql) comparte una transacción por comando, incluido el alta de comprador o ingreso por permuta. La [consulta de informes](migrations/20261222173716_informes_finanzas.sql) no almacena saldos. Ante un error de red, consultar el historial y reutilizar la misma clave y carga útil para un reintento técnico. No compensar una acreditación con un ajuste manual.
+
+## Anuncios
+
+Habilitar `stock.ver` y `publicaciones.editar` para crear borradores, subir fotos y publicar desde [Anuncios](../app/publicaciones/page.tsx). Bajas y restauraciones de fotos requieren además los permisos de registros. El bucket privado `anuncios` sirve WebP solo mientras la oferta siga visible. Las subidas fallidas después de almacenar el objeto pueden dejar archivos sin referencia. No son públicos. Comparar rutas con `negocio.fotos_publicacion` antes de cualquier limpieza y preservar las bajas recuperables.

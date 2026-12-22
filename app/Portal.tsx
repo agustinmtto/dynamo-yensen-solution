@@ -10,31 +10,14 @@ import {
   MapPin,
   Search,
   X,
-  Check,
   MoveRight,
   CarFront,
 } from "lucide-react";
 import { Film, Mark, WhatsApp } from "./Showroom";
 import "./showroom.css";
 import { FaInstagram } from "react-icons/fa";
-import {
-  Logo,
-  Modal,
-  Gallery,
-  Photo,
-  Specs,
-  useCatalog,
-  values,
-} from "./shared";
-import {
-  Car,
-  available,
-  clean,
-  id,
-  priceLabel,
-  unitLabel,
-  Client,
-} from "./model";
+import { Logo, Modal, Gallery, Photo, Specs, useCatalog, values } from "./shared";
+import { Car, available, clean, priceLabel, unitLabel } from "./model";
 import Keyring from "./Keyring";
 
 const highlights = [
@@ -51,16 +34,13 @@ const defaults = {
   saved: false,
   order: "recent",
 };
-type View =
-  "detail" | "contact" | "finance" | "sent" | "menu" | "filters" | null;
+type View = "detail" | "finance" | "menu" | "filters" | null;
 export default function Home({ initial }: { initial: Car[] | null }) {
   const { data, save, error, reload } = useCatalog(initial);
   const [slide, setSlide] = useState(0),
     [view, setView] = useState<View>(null),
     [selected, select] = useState("");
   const [filters, filter] = useState(defaults);
-  const [sending, send] = useState(false),
-    [problem, report] = useState(false);
   const touch = useRef(0);
   const stock = available(data.cars);
   const brands = Array.from(
@@ -100,7 +80,6 @@ export default function Home({ initial }: { initial: Car[] | null }) {
     );
   }
   const open = (v: View, c?: Car) => {
-    report(false);
     select(c?.id || "");
     setView(v);
   };
@@ -597,12 +576,6 @@ export default function Home({ initial }: { initial: Car[] | null }) {
                 >
                   Consultar por financiación <MoveRight size={17} />
                 </button>
-                <button
-                  className="formLink"
-                  onClick={() => open("contact", car)}
-                >
-                  Dejar una consulta
-                </button>
                 <small>Confirmá disponibilidad y condiciones con Yensen.</small>
               </div>
             </div>
@@ -611,116 +584,18 @@ export default function Home({ initial }: { initial: Car[] | null }) {
           )}
         </Modal>
       )}
-      {(view === "contact" || view === "finance") && (
-        <Modal title="Consulta" close={close}>
-          <form
-            className="pad"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const get = values(e.currentTarget);
-              const client: Client = {
-                id: id(),
-                name: get("name"),
-                phone: get("phone"),
-                car: car?.id || "",
-                note: get("note"),
-                source: view === "finance" ? "Financiación web" : "Portal",
-                stage: "Nuevo",
-                follow: "",
-              };
-              send(true);
-              report(false);
-              try {
-                const res = await fetch("/api/catalogo", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify(client),
-                });
-                if (!res.ok) throw Error();
-                setView("sent");
-              } catch {
-                report(true);
-              } finally {
-                send(false);
-              }
-            }}
-          >
-            <h2>{view === "finance" ? "Financiación" : "Contactanos"}</h2>
-            {car && <h3>{unitLabel(car)}</h3>}
-            {view === "finance" && (
-              <WhatsApp car={car} styleName="btn" intent="financiacion">
-                Financiación por WhatsApp
-              </WhatsApp>
-            )}
-            <p>
-              Completá los campos obligatorios (*) para que Yensen pueda
-              responderte.
-            </p>
-            <label>
-              Nombre *
-              <input
-                name="name"
-                required
-                pattern=".*\S.*"
-                placeholder="Nombre y apellido"
-                maxLength={80}
-              />
-            </label>
-            <label>
-              WhatsApp *
-              <input
-                name="phone"
-                required
-                type="tel"
-                pattern="(?=(?:\D*\d){7,15}\D*$)[0-9 +\-]+"
-                placeholder="Ej. 3562 000000"
-                title="Ingresá de 7 a 15 dígitos"
-              />
-            </label>
-            <label>
-              Mensaje *
-              <textarea
-                name="note"
-                required
-                maxLength={500}
-                defaultValue={
-                  "Hola, quisiera conocer " +
-                  (view === "finance"
-                    ? "las opciones de financiación"
-                    : "más detalles") +
-                  (car ? " para el " + unitLabel(car) : "") +
-                  "."
-                }
-              />
-            </label>
-            {problem && (
-              <p role="alert">
-                No pudimos registrar la consulta. Probá por WhatsApp.
-              </p>
-            )}
-            <button className="btn secondary" disabled={sending}>
-              {sending ? "Enviando…" : "Enviar consulta"}{" "}
-              <ArrowRight size={18} />
-            </button>
-            <a
-              href={instagram}
-              className="textLink"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <FaInstagram />
-              Abrir Instagram de Yensen
-            </a>
-          </form>
-        </Modal>
-      )}
-      {view === "sent" && (
-        <Modal title="Consulta registrada" close={close}>
+      {view === "finance" && (
+        <Modal title="Financiación" close={close}>
           <div className="pad">
-            <Check />
-            <h2>Consulta recibida</h2>
-            <p>Tu mensaje quedó registrado en Yensen.</p>
-            <button onClick={close}>Volver al portal</button>
+            <h2>Financiación</h2>
+            <p>
+              {car
+                ? unitLabel(car)
+                : "Consultá por anticipos y cuotas con Yensen."}
+            </p>
+            <WhatsApp car={car} styleName="btn" intent="financiacion">
+              Financiación por WhatsApp
+            </WhatsApp>
           </div>
         </Modal>
       )}

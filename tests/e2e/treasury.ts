@@ -1,17 +1,14 @@
+import { localUrl } from "./local";
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { book } from "../../src/modules/treasury/application/contracts";
 
 export function testApi() {
-  return createClient(
-    "http://127.0.0.1:54321",
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    {
-      db: { schema: "api" },
-      auth: { persistSession: false },
-    },
-  );
+  return createClient(localUrl, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    db: { schema: "api" },
+    auth: { persistSession: false },
+  });
 }
 type Api = ReturnType<typeof testApi>;
 async function form(scope: Page | Locator, label: string) {

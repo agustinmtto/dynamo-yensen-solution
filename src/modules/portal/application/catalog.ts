@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Solo los campos de lectura que necesita la vidriera del prototipo.
+// Solo los campos de lectura que necesita el portal público.
 export const catalog = z.array(
   z
     .object({

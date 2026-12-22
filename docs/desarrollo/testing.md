@@ -31,7 +31,7 @@ Incorporar Vitest por grupos de pruebas y mantener `npm test` como entrada de re
 
 Con Node 24, ejecutar `npm run check`, `npm test` y `npm run build`. Para probar solo el portal, usar `npm run test:e2e -- portal.spec.ts` con Chromium instalado o seleccionar Edge con `$env:PLAYWRIGHT_CHANNEL="msedge"` en PowerShell. Este recorrido se puede repetir sin reiniciar Supabase. El puerto 3132 debe estar libre.
 
-Las pruebas de navegador controlan las respuestas de `GET /api/catalogo` con datos sintéticos. Revisan el texto completo de los enlaces, el cambio de destacado, los favoritos, el catálogo vacío y la recuperación de un error. La navegación a WhatsApp se intercepta antes de salir del equipo. El formulario se prueba por separado con los manejadores reales de GET y POST en una base SQLite temporal. Se comprueba que un vehículo reservado deja de aparecer y que el POST responde con 409 sin guardar una consulta hasta que vuelva a estar disponible.
+Las pruebas de navegador controlan las respuestas de `GET /api/catalogo` con datos sintéticos. Revisan el texto completo de los enlaces, el cambio de destacado, los favoritos, el catálogo vacío y la recuperación de un error. La navegación a WhatsApp se intercepta antes de salir del equipo. El [recorrido de venta](../../tests/e2e/comercio.spec.ts) verifica contra Supabase que el POST de contactos ya no exista, el catálogo excluya datos privados y el acceso por URL a la foto se revoque al reservar y vender.
 
 ## Etapa 4 · Caja y cheques
 

@@ -5,14 +5,14 @@ import { randomUUID } from "node:crypto";
 import { testApi, treasuryFlow } from "./treasury";
 import { inventoryFlow } from "./inventory";
 
-process.loadEnvFile(".env.local");
-const url = "http://127.0.0.1:54321";
+import { localUrl as url, localContainer, inbox } from "./local";
+if (!process.env.SUPABASE_URL) process.loadEnvFile(".env.local");
 const sql = (query: string) =>
   execFileSync(
     "docker",
     [
       "exec",
-      "supabase_db_Yensen_Software",
+      localContainer,
       "psql",
       "-U",
       "postgres",
@@ -34,7 +34,6 @@ async function login(p: Page, email: string, pass: string) {
   await expect(button(p, "Cerrar sesión")).toBeVisible();
 }
 async function mailLink(email: string, type: string) {
-  const inbox = "http://127.0.0.1:54324/api/v1";
   let fragment = "";
   await expect
     .poll(async () => {

@@ -1,16 +1,18 @@
 # Yensen Automotores · Dynamo IT
 
-Para desarrollar el producto real, empezar por la [guía para agentes e ingeniería](AGENTS.md), el [roadmap](docs/arquitectura/roadmap.md) y el [registro de decisiones](docs/arquitectura/decisiones/README.md). Las instrucciones locales siguientes corresponden al prototipo.
+Para desarrollar el producto real, empezar por la [guía para agentes e ingeniería](AGENTS.md), el [roadmap](docs/arquitectura/roadmap.md) y el [registro de decisiones](docs/arquitectura/decisiones/README.md). El producto usa Supabase para Gestión y el catálogo.
 
 ## Acceso, personas, stock y caja
 
-El [directorio de personas](http://127.0.0.1:3120/personas) y el [panel de equipo y permisos](http://127.0.0.1:3120/personas/equipo) funcionan con Supabase local. Seguir la [guía de instalación, primer administrador y pruebas de navegador](supabase/README.md). Las pantallas de [Stock y mandatos](http://127.0.0.1:3120/stock) y [Caja y cheques](http://127.0.0.1:3120/caja) también usan Supabase. Para registrar una apertura o un ajuste se requieren los permisos de lectura y ajuste de caja. El portal y `/gestion` siguen usando el prototipo. Las fichas de ambos entornos son independientes.
+El [directorio de personas](http://127.0.0.1:3120/personas) y el [panel de equipo y permisos](http://127.0.0.1:3120/personas/equipo) funcionan con Supabase local. Seguir la [guía de instalación, primer administrador y pruebas de navegador](supabase/README.md). Las pantallas de [Stock y mandatos](http://127.0.0.1:3120/stock) y [Caja y cheques](http://127.0.0.1:3120/caja) también usan Supabase. Para registrar una apertura o un ajuste se requieren los permisos de lectura y ajuste de caja. `/gestion` dirige a Personas. En `/comercio` se registran ventas, pagos y obligaciones. `/informes` muestra saldos, períodos y ventas por mes.
 
 ## Portal y WhatsApp
 
-Sin el prototipo local habilitado, el catálogo se muestra vacío. Los enlaces generales de WhatsApp, financiación y visita al salón siguen disponibles. Para ver las unidades sintéticas en una instalación nueva, seguir los pasos del prototipo. El formulario conserva el guardado local. Abrir WhatsApp no envía la consulta ni guarda los campos del formulario. Ver las [pruebas de la etapa 3](docs/desarrollo/testing.md).
+Publicar desde `/publicaciones` con stock disponible y permiso individual. El catálogo solo lee la oferta vigente. Las reservas la ocultan y las ventas retiran el anuncio. La consulta y la financiación abren WhatsApp. El portal no recopila contactos. Ver las [pruebas](docs/desarrollo/testing.md).
 
-## Uso local del prototipo
+## Referencia histórica del prototipo
+
+Las instrucciones restantes corresponden únicamente a la etiqueta `prototipo-v1.0` en una copia separada. No inicializar SQLite en el producto.
 
 Node 22.16 o posterior con node:sqlite y npm. En una copia nueva ejecutar `npm ci` y `npm run prototype:init`. En Windows, iniciar con `npm run dev` y abrir el [portal](http://127.0.0.1:3120/) o [Gestión](http://127.0.0.1:3120/gestion). El servidor escucha en 127.0.0.1. El proyecto usa Next.js App Router, React y TypeScript.
 

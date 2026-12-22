@@ -91,12 +91,11 @@ test("Los enlaces generales, de ficha, destacados y financiación usan solo text
   await link(dialog, availability(firstText));
   await dialog.getByText("Consultar por financiación").click();
   await link(dialog, finance(firstText));
-  await expect(dialog.locator("form input[name=phone]")).toBeVisible();
+  await expect(dialog.locator("form")).toHaveCount(0);
   await dialog.getByLabel("Cerrar", { exact: true }).click();
   await cards.last().locator(".cardButton").click();
-  await dialog.getByText("Dejar una consulta").click();
-  await expect(dialog.locator("textarea")).toHaveValue(/Fiat Titano/);
-  await expect(dialog.locator("input[name=name]")).toBeVisible();
+  await link(dialog, availability(secondText));
+  await expect(dialog.locator("form")).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
 
@@ -143,7 +142,7 @@ test("El menú móvil conserva la consulta general y el acceso al salón", async
   expect(unexpected).toEqual([]);
 });
 
-test("El clic abre WhatsApp sin enviar el formulario ni depender de otra lectura", async ({
+test("El clic abre WhatsApp sin pedir datos personales ni depender de otra lectura", async ({
   page,
   context,
 }) => {
@@ -155,9 +154,6 @@ test("El clic abre WhatsApp sin enviar el formulario ni depender de otra lectura
   await page.locator("#stock article").first().locator(".cardButton").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Consultar por financiación").click();
-  await dialog.locator("input[name=name]").fill("Dato privado");
-  await dialog.locator("input[name=phone]").fill("1234567890");
-  await dialog.locator("textarea").fill("Texto del formulario");
   const link = dialog.getByRole("link", { name: /Financiación por WhatsApp/ });
   const destination = await link.getAttribute("href");
   const popup = context.waitForEvent("page", { timeout: 10000 });
@@ -168,6 +164,6 @@ test("El clic abre WhatsApp sin enviar el formulario ni depender de otra lectura
   expect(new URL(tab.url()).searchParams.get("text")).toBe(
     "¡Hola, Yensen! " + finance(firstText),
   );
-  await expect(dialog.locator("textarea")).toHaveValue("Texto del formulario");
+  await expect(dialog.locator("textarea")).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });

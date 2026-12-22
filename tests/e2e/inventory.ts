@@ -1,8 +1,9 @@
+import { localUrl } from "./local";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 const inventoryApi = () =>
-  createClient("http://127.0.0.1:54321", "unused", { db: { schema: "api" } });
+  createClient(localUrl, "unused", { db: { schema: "api" } });
 import { stock } from "../../src/modules/inventory/application/contracts";
 
 export async function inventoryFlow(
@@ -114,7 +115,7 @@ export async function inventoryFlow(
     expect(
       (
         await reader.request.get(
-          "http://127.0.0.1:54321/storage/v1/object/public/mandatos/" + path,
+          localUrl + "/storage/v1/object/public/mandatos/" + path,
         )
       ).ok(),
     ).toBe(false);
