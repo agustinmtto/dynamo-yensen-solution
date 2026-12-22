@@ -270,6 +270,23 @@ export function cashRows(rows: Item[]) {
 }
 export function saleSettlement(sale: Item, rows: Item[]) {
   const e = saleEconomics(sale, rows);
+  // El panel recibe fondos confirmados de PostgreSQL. El prototipo conserva su libro local.
+  if (
+    e.isMandate &&
+    typeof sale.v.ownerPending === "number" &&
+    typeof sale.v.ownerHeld === "number" &&
+    typeof sale.v.ownerSettled === "number"
+  ) {
+    return {
+      ...e,
+      direct: roundMoney(e.owner - sale.v.ownerPending - sale.v.ownerSettled),
+      settled: sale.v.ownerSettled,
+      pending: sale.v.ownerPending,
+      held: sale.v.ownerHeld,
+      received: Number(sale.v.received),
+      commissionReceived: Number(sale.v.commissionReceived),
+    };
+  }
   const direct = rows
     .filter(
       (x) =>

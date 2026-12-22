@@ -22,13 +22,21 @@ Cada fila requiere operar desde Gestión, recargar, contrastar el registro y sus
 | 4 Caja | Cuentas y libro | Tesorería auxiliar | Cuenta vacía, apertura única, transferencia, ajuste, reversión, filtros, arqueo, baja y restauración. Conciliar por cuenta incluyendo cuentas sin movimientos. |
 | 4 y 5 Tesorería | Cheque propio y de tercero | Editor conectado a eventos | Alta, depósito, entrega, anulación, cobro y débito. Conciliar con movimiento existente y nuevo sin duplicar saldo. Resolver rechazo y endoso con negocio. |
 | 5 Ventas | Operación, forma de pago, confirmación | Asistente en escritorio con cliente nuevo, elección de caja, banco vacío seleccionable, permuta y tres cuotas con 10 % de interés. Verificados libro, plan y stock persistidos | Cliente existente, confirmar transferencia y cheque, volver y corregir, reintento, detalle y confirmación móvil. |
-| 5 Tesorería | Venta por mandato y liquidación | Conflictos probados en SQL | Pago al titular y a Yensen, imputación, disponibilidad, liquidación parcial y rechazo del exceso. Comparar con 880.000 y 280.000 del ejercicio. |
+| 5 Tesorería | Venta por mandato y liquidación | Venta preparada por RPC y liquidación en Gestión. Se comprobaron 880.000 disponibles, pago de 600.000, rechazo de 280.001 y saldo persistido de 280.000 | Venta por mandato desde el asistente, pagos directos al titular, imputación de comisión, fondos de cheques pendientes y liquidación por banco. |
 | 5 Cobranzas | Planes, cuotas, cargos, cobros e historial | Cobro y anulación simple auxiliares | Interés fijo y porcentual, redondeo, mora, aplicaciones parciales, cargo, cancelación, anulación con motivo y actualización inmediata de Agenda. |
 | 6 Taller | Trabajo y pago al taller | Pruebas de concurrencia | Dos trabajos, pago inmediato y diferido, parciales y sobrepago. Confirmar preparación de 140.000 y deuda de 90.000 sin duplicar egresos. |
 | 6 Caja | Gastos | Alta conectada | Categoría, cantidades, precio unitario, impago sin movimiento y pago posterior. Contrastar saldo, fecha, medio y anulación. |
 | 6 Caja | Créditos y vencimientos | Comandos de crédito | Alta, ingreso sin venta, cargo, cuota, pago parcial y cancelación. Comparar deuda con libro y agenda. |
 | 7 Dirección | Inicio, Finanzas, Agenda y reportes | Informes auxiliares y navegación | Comparar períodos con datos, filtros, vencidos, tareas, detalle e impresión disponible. Distinguir ventas, disponible y fondos de terceros. |
 | Todas | Navegación, buscador, editor, historial | Ancho de cuatro secciones | Volver desde relaciones, filtros, campos obligatorios, errores, historial con autor, foco y teclado. Inventariar diferencias de edición o baja sin comando equivalente. |
+
+## Diferencias concretas que requieren resolución
+
+- **Caja y obligaciones**. El [adaptador](../../app/api/panel/route.ts) acepta altas de gastos, créditos y trabajos sin identificador. No hay una rama de edición general ni de pago posterior de un gasto en ese adaptador. Contrastar las acciones visibles con los comandos de Comercio y definir cuándo corresponde anular y volver a registrar.
+- **Cuentas**. Extender la selección por tipo e identificador de ventas y liquidaciones a cobros, créditos, talleres y cheques. Estos formularios todavía resuelven cuentas por nombre. Probar con dos cajas, un banco vacío y cuentas dadas de baja.
+- **Personas y trabajos**. Comparar campo por campo al recargar. El alta del panel no envía seguimiento comercial, origen ni etapa del cliente. El alta de trabajo no envía número de factura. Acordar qué se conserva y retirar o conectar campos que aparenten guardarse.
+- **Listas de precios**. El enlace histórico `#precios` redirige a Vehículos. Confirmar con Yensen si corresponde conservar esa navegación o recuperar una operación de listas. No contabilizar una pantalla separada como aprobada.
+- **Trazabilidad**. Probar la pérdida de respuesta después de confirmar. El navegador genera una clave por envío. El ensayo SQL de idempotencia reutiliza la misma clave y por sí solo no certifica el reintento desde la interfaz.
 
 ## Orden de cierre
 

@@ -110,13 +110,18 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
   await page.getByLabel("O nuevo comprador").fill("Persona " + patente);
   await page.getByLabel("Precio base").fill("1000");
   await page.getByText("Agregar anticipo").click();
-  await page.getByLabel("Importe en ARS").fill("300");
-  await page
+  const saleForm = page
+    .locator("form")
+    .filter({ has: page.getByLabel("Precio base") });
+  await saleForm.getByLabel("Importe en ARS").fill("300");
+  await saleForm
     .getByRole("combobox", { name: "Cuenta", exact: true })
     .selectOption(caja.id);
   await page.getByLabel("Cuotas mensuales").fill("2");
   await page.getByLabel("Primer vencimiento").fill(hoy);
-  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await saleForm
+    .getByRole("button", { name: "Confirmar", exact: true })
+    .click();
   await expect(page.getByRole("status")).toContainText("Operación registrada");
   expect((await request.get(photo)).status()).toBe(404);
   await page.getByRole("link", { name: "Financiación" }).click();
@@ -159,16 +164,16 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
         plate: "M" + patente,
         state: "Disponible",
         entryType: "Mandato de venta",
-        price: 100000,
+        price: 1000000,
       },
       mandate: {
         name: "Responsable de prueba",
         phone: "1111111111",
         date: hoy,
         due: "2099-01-01",
-        agreedPrice: 100000,
+        agreedPrice: 1000000,
         commissionType: "Porcentaje",
-        commission: 10,
+        commission: 12,
       },
       agreementFile: "data:application/pdf;base64," + pdf.toString("base64"),
     },
@@ -293,5 +298,51 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     ).cuentas;
     expect(Number(balances.find((a) => a.id === cash.id)?.saldo)).toBe(200000);
     expect(Number(balances.find((a) => a.id === bank.id)?.saldo)).toBe(0);
+  });
+  await test.step("Gestión liquida fondos de mandato y rechaza el exceso", async () => {
+    const sale = await run("operar_comercio", "venta", {
+      ingreso_id: row.id,
+      version: row.rev,
+      fecha: hoy,
+      nuevo_comprador: "Cliente mandato " + patente,
+      precio_base: "1000000",
+      anticipos: [
+        { medio: "efectivo", cuenta_id: caja.id, importe: "1000000" },
+      ],
+    });
+    await page.reload();
+    await page.getByPlaceholder("Buscar en esta sección").fill("#" + sale.id);
+    await page.locator("button.record-entry").click();
+    const dialog = page.getByRole("dialog");
+    const held = dialog
+      .getByText("Fondos del titular en caja y bancos")
+      .locator("..");
+    const settled = dialog.getByText("Liquidado por Yensen").locator("..");
+    await expect(held).toContainText("880.000");
+    const pay = async (amount: string) => {
+      await dialog
+        .getByRole("button", { name: "Registrar liquidación al titular" })
+        .click();
+      await dialog.getByLabel("Importe", { exact: true }).fill(amount);
+      await dialog
+        .getByRole("combobox", { name: "Cuenta", exact: true })
+        .selectOption(caja.id);
+      const response = page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/panel") && r.request().method() === "POST",
+      );
+      await dialog.getByRole("button", { name: "Guardar liquidación" }).click();
+      return (await response).status();
+    };
+    expect(await pay("600000")).toBe(200);
+    await expect(held).toContainText("280.000");
+    await expect(settled).toContainText("600.000");
+    expect(await pay("280001")).toBe(409);
+    const { rows }: Store = await (await page.request.get("/api/panel")).json();
+    expect(rows.find((r) => r.id === sale.id)?.v).toMatchObject({
+      ownerPending: 280000,
+      ownerHeld: 280000,
+      ownerSettled: 600000,
+    });
   });
 });
