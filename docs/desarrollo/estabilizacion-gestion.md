@@ -249,3 +249,7 @@ Este plan adapta la práctica de mantener objetivos verificables, progreso y dec
 ### C0 · Base 43da782, rama codex/estabilizacion-gestion
 
 QA-01 reproducida localmente y en Actions 51160161275. El texto excluye atributos y una inyección visible de 999 dispara la aserción. QA-02 usa el mismo arranque que Portal, las 27 migraciones ordenadas y conteos tras la transferencia inválida. SQLite se identifica en el resultado. Node 22.16 local, npm ci, check, 46/46 y build correctos. Docker sin motor activo. Pendiente CI con Node 24 y Supabase descartable. Sigue C1, edición y reenvío de unidades. SEG-01 permanece diferida.
+
+### C1 · Inventario y publicación
+
+C0 cerrado en [5b87f5a, CI completa](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51193406807). C1 implementa INV-01/02/03 y PUB-01/02, conecta la descripción pública antes ignorada (PUB-03 P1) y adelanta MAN-01 para el alta. [Matriz y límites](campos-stock.md). En copia aislada pasaron check, 53/53 y build. Falta verificar Playwright en CI. Sigue C2, edición de mandato y recuperación de adjuntos.

@@ -40,7 +40,7 @@ export const sections: Record<string, string> = {
 };
 const forms: Record<string, string> = {
   vehiculos:
-    "brand model year km gear fuel state price plate color body entryType opening internal",
+    "brand model modelVersion year km gear fuel state price plate chassis color body entryType opening internal",
   trabajos: "name car shop supplier date amount invoice",
   precios:
     "name category number date yearText plate color extra body amount currency car",
@@ -68,6 +68,8 @@ export const fields = (kind: string) => [
 export const labels: Record<string, string> = {
   name: "Nombre o concepto",
   model: "Modelo",
+  modelVersion: "Versión del modelo",
+  chassis: "Chasis",
   entryType: "Tipo de ingreso",
   agreedPrice: "Precio acordado (ARS)",
   commissionType: "Modalidad de comisión",
@@ -559,7 +561,6 @@ export const mandateFields = [
   "commissionType",
   "commission",
   "agreement",
-  "note",
 ];
 export function requiredFields(kind: string, v: Fields) {
   const base: Record<string, string[]> = {

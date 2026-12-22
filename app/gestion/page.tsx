@@ -434,6 +434,7 @@ function Editor({
   );
   const inlineMandate =
     r.kind === "vehiculos" &&
+    !r.id &&
     draft.entryType === "Mandato de venta" &&
     !activeMandate &&
     !hasMandate;
@@ -576,6 +577,21 @@ function Editor({
         delete v.quantity;
         delete v.unitPrice;
       }
+      if (r.kind === "vehiculos" && r.id) {
+        // No reenviar un precio viejo ni borrar un dato que el editor no mostró.
+        const controls = new FormData(form);
+        for (const k of fields(r.kind)) {
+          if (!controls.has(k) || k === "opening" || k === "entryType" ||
+              String(v[k] ?? "") === String(r.v[k] ?? "").trim()) {
+            delete v[k];
+          } else if (!get(k)) v[k] = "";
+        }
+        if ("price" in v || "note" in v || v.state === "Disponible" ||
+            (controls.get("photo") as File | null)?.size) {
+          v.adRev = r.v.adRev;
+          if (r.v.adId) v.adId = r.v.adId;
+        }
+      }
       const file = new FormData(form).get("photo") as File;
       if (file?.size) v.photo = await readPhoto(file);
       const mandate: Fields = {};
@@ -678,13 +694,18 @@ function Editor({
                       type="button"
                       aria-pressed={draft.entryType === o}
                       className={draft.entryType === o ? "selected" : ""}
-                      disabled={!!activeMandate && o !== "Mandato de venta"}
+                      disabled={!!r.id}
                       onClick={() => setDraft((d) => ({ ...d, entryType: o }))}
                     >
                       {o}
                     </button>
                   ))}
                 </div>
+                {r.id && (
+                  <small>
+                    Tipo y costo de ingreso quedan registrados en el alta. Si hay un error, revisalo con administración antes de operar.
+                  </small>
+                )}
                 <input
                   type="hidden"
                   name="entryType"
@@ -825,11 +846,11 @@ function Editor({
               ) : (
                 <label>
                   Foto de publicación{" "}
-                  {draft.state === "Disponible" && (
+                  {draft.state === "Disponible" && r.v.state !== "Disponible" && (
                     <span className="requiredMark">*</span>
                   )}
                   <input
-                    required={draft.state === "Disponible"}
+                    required={draft.state === "Disponible" && r.v.state !== "Disponible"}
                     type="file"
                     name="photo"
                     accept="image/png,image/jpeg,image/webp"
@@ -1138,6 +1159,10 @@ function Editor({
                         : opts0,
                   target = links[f],
                   locked =
+                    (r.kind === "vehiculos" &&
+                      ((f === "opening" && !!r.id) ||
+                        (f === "state" && r.v.state === "Reservado") ||
+                        (["price", "note"].includes(f) && !has("publicaciones.editar")))) ||
                     confirmed ||
                     (expensePayment && ["name", "category"].includes(f)) ||
                     (r.kind === "cheques" &&
@@ -1201,7 +1226,7 @@ function Editor({
                           index.get(String(val))
                             ? title(index.get(String(val))!, index)
                             : moneyFields.includes(f)
-                              ? amountLabel(val, "$")
+                              ? val === 0 ? "$ 0" : amountLabel(val, "$")
                               : String(val)}
                         </div>
                         <input type="hidden" name={f} value={val} />
@@ -1353,8 +1378,7 @@ function Editor({
                               (r.kind === "vehiculos" &&
                                 f === "state" &&
                                 ((o === "Vendido" && r.v.state !== "Vendido") ||
-                                  (!!activeMandate &&
-                                    o === "Fuera de stock"))) ||
+                                  (!r.id && o === "Fuera de stock"))) ||
                               (r.kind === "mandatos" &&
                                 f === "status" &&
                                 o === "Vendido" &&
@@ -1402,7 +1426,7 @@ function Editor({
                           (r.kind === "cheques" && f === "settlementDate")
                         }
                         defaultValue={val}
-                        maxLength={2500}
+                        maxLength={r.kind === "vehiculos" ? f === "internal" ? 1000 : 1500 : 2500}
                       />
                     ) : (
                       <input

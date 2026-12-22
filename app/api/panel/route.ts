@@ -167,6 +167,17 @@ export async function POST(req: Request) {
     clave_peticion,
   });
   const error = (message: string) => reply({ error: message }, 409);
+  if (d.kind === "vehiculos") {
+    if (v.entryType !== undefined && !["Propio", "Mandato de venta"].includes(String(v.entryType)))
+      return error("Revisá el tipo de ingreso.");
+    if (v.state === "Fuera de stock" &&
+        (!d.id || d.agreementFile || d.mandate ||
+         Object.keys(v).some(k => !["state", "withdrawalReason"].includes(k))))
+      return error("Guardá los cambios de la ficha antes de retirar el vehículo.");
+    if (m.note) return error("La nota del mandato no se admite. Usá la nota interna del ingreso.");
+    if (d.mandate && (d.id || v.entryType !== "Mandato de venta"))
+      return error("Revisá el mandato en su propia ficha.");
+  }
   let tamano_pdf: number | undefined;
   if (d.agreementFile) {
     if (
@@ -555,24 +566,30 @@ export async function POST(req: Request) {
           foto_id,
           id: d.id || undefined,
           version: d.rev,
+          publicacion_id: v.adId,
+          version_publicacion: v.adRev,
+          descripcion: v.note,
+          chasis: v.chassis,
+          version_modelo: v.modelVersion === "" ? null : v.modelVersion,
           marca: v.brand,
           modelo: v.model,
-          anio: optional(v.year),
-          km: optional(v.km),
-          color: v.color,
+          anio: v.year === "" ? null : optional(v.year),
+          km: v.km === "" ? null : optional(v.km),
+          color: v.color === "" ? null : v.color,
           patente: v.plate,
-          caja: v.gear,
-          combustible: v.fuel,
-          carroceria: v.body,
-          nota_interna: v.internal,
-          tipo: v.entryType === "Mandato de venta" ? "mandato" : "propio",
-          costo_ingreso: amount(v.opening),
+          caja: v.gear === "" ? null : v.gear,
+          combustible: v.fuel === "" ? null : v.fuel,
+          carroceria: v.body === "" ? null : v.body,
+          nota_interna: v.internal === "" ? null : v.internal,
+          tipo: v.entryType === undefined ? undefined :
+            v.entryType === "Mandato de venta" ? "mandato" : "propio",
+          costo_ingreso: v.opening === "" ? null : optional(v.opening),
           estado_panel: v.state,
-          precio: amount(v.price),
-          mandato: m,
+          precio: v.price === "" ? null : optional(v.price),
+          mandato: d.mandate,
           desde: m.date,
           hasta: m.due,
-          precio_acordado: amount(m.agreedPrice),
+          precio_acordado: optional(m.agreedPrice),
           tipo_comision:
             m.commissionType === "Porcentaje" ? "porcentual" : "fija",
           valor_comision: optional(m.commission),
@@ -602,6 +619,18 @@ export async function POST(req: Request) {
   const result = await command(client);
   if (!result)
     return error("Esta operación todavía no está conectada a Supabase.");
+  if (result.error && d.kind === "vehiculos") {
+    const messages: Record<string, string> = {
+      costo_inmutable: "El costo de ingreso no se puede corregir desde la ficha.",
+      tipo_inmutable: "El tipo de ingreso no puede cambiarse desde la ficha.",
+      conflicto_publicacion: "La publicación cambió. Revisá el precio y la descripción actuales antes de guardar.",
+      revisar_titular: "El documento ya figura en Personas. Verificá nombre, teléfono y rol de titular.",
+      reservado: "Liberá la reserva antes de cambiar el estado.",
+      conflicto: "La ficha cambió. Revisá los valores actuales antes de guardar.",
+    };
+    const message = messages[result.error.message];
+    if (message) return error(message);
+  }
   if (result.error?.code === "42501")
     return reply({ error: "Sin permiso para esta operación." }, 403);
   if (result.error)
