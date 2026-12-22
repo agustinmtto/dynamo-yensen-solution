@@ -29,12 +29,20 @@ export type Database = {
         Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
       };
+      listar_caja: {
+        Args: { cuenta_id_filtro?: string; pagina?: number; vista?: string };
+        Returns: Json;
+      };
       listar_personas: {
         Args: { pagina: number; papelera: boolean };
         Returns: Json;
       };
       listar_stock: {
         Args: { buscar: string; pagina: number; vista: string };
+        Returns: Json;
+      };
+      operar_caja: {
+        Args: { accion: string; clave_peticion: string; datos: Json };
         Returns: Json;
       };
       operar_stock: {
