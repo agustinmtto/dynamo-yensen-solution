@@ -2,7 +2,11 @@
 
 Para desarrollar el producto real, empezar por la [guía para agentes e ingeniería](AGENTS.md), el [roadmap](docs/arquitectura/roadmap.md) y el [registro de decisiones](docs/arquitectura/decisiones/README.md). Las instrucciones locales siguientes corresponden al prototipo.
 
-## Uso local
+## Etapa 1 · Acceso y personas
+
+El nuevo [directorio de personas](http://127.0.0.1:3120/personas) funciona con Supabase local. Seguir la [guía de instalación y primer administrador](supabase/README.md). El portal y `/gestion` siguen usando el prototipo. Las fichas de ambos entornos son independientes.
+
+## Uso local del prototipo
 
 Node 22.16 o posterior con node:sqlite y npm. En una copia nueva ejecutar `npm ci` y `npm run prototype:init`. En Windows, iniciar con `npm run dev` y abrir el [portal](http://127.0.0.1:3120/) o [Gestión](http://127.0.0.1:3120/gestion). El servidor escucha en 127.0.0.1. El proyecto usa Next.js App Router, React y TypeScript.
 

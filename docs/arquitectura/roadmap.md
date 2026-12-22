@@ -1,6 +1,6 @@
 # Yensen Automotores · Del prototipo a producción
 
-**Estado** · Diseño inicial para revisión, 22 de diciembre de 2026. El cliente validó los flujos del prototipo. El modelo de datos y el reparto de responsabilidades que siguen son propuestas técnicas. Este documento no cambia la aplicación ni crea recursos en Supabase.
+**Estado** · Etapa 1 en desarrollo. El [directorio de personas](../../app/personas/page.tsx) usa Supabase local con siete tablas, sesiones individuales, permisos, auditoría y bajas recuperables. Ver [instalación y límites actuales](../../supabase/README.md). El resto de la aplicación conserva los flujos del prototipo etiquetado como `prototipo-v1.0`.
 
 **Primera propuesta** · Separar el vehículo físico de cada ingreso al stock y del anuncio que ve el público. Si Yensen vende una unidad y la vuelve a tomar en parte de pago, conserva su ficha, abre otro ingreso con su propio costo y puede venderla de nuevo sin reescribir la primera operación.
 
