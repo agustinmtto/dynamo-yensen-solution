@@ -65,9 +65,7 @@ const { chromium } = require("playwright-core"),
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 830 });
       for (const hash of tabs) {
-        if (width < 1000)
-          await page.locator(".sectionMenu").selectOption(hash.slice(1));
-        else await page.locator('.sideNav a[href="' + hash + '"]').click();
+        await page.locator('.sideNav a[href="' + hash + '"]').click();
         await page
           .locator('.sideNav a.here[href="' + hash + '"]')
           .waitFor({ state: "attached" });

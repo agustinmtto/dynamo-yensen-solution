@@ -1,0 +1,434 @@
+.record-meta {
+  display: contents;
+}
+.vehicle-action-label {
+  display: none;
+}
+.editorSubmit > .btn {
+  width: 100%;
+}
+
+/* Navigation uses the same links and active state on every screen. */
+@media (max-width: 1000px) {
+  .admin aside {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    padding: 12px max(12px, 4%) 8px;
+    gap: 10px;
+    border-bottom: 1px solid #ffffff15;
+  }
+  .admin aside .logo {
+    width: 108px;
+  }
+  .admin aside .portal {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 7px 11px;
+  }
+  .admin .sideNav {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .admin .sideNav a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 2px;
+    min-width: 0;
+    width: 100%;
+    min-height: 57px;
+    border-radius: 10px;
+    font-size: clamp(9px, 2.65vw, 12px);
+    line-height: 1.15;
+    text-align: center;
+    color: #d4d4d7;
+  }
+  .admin .sideNav a svg {
+    width: 22px;
+    height: 22px;
+  }
+  .admin .sideNav a.here {
+    color: #181819;
+    background: var(--gold-finish, #ffcf47);
+  }
+}
+
+@media (max-width: 760px) {
+  .admin .bar {
+    padding: 8px 14px;
+    gap: 10px;
+  }
+  .admin .bar button {
+    min-height: 40px;
+    gap: 5px;
+  }
+  .admin .bar span {
+    font-size: 10px;
+    line-height: 1.3;
+    gap: 5px;
+  }
+  .admin .bar i {
+    margin-right: 0;
+    flex: none;
+  }
+  .admin .workspace {
+    padding: 22px 14px 36px;
+  }
+  .admin .title {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 16px;
+  }
+  .admin .title h2 {
+    font-size: clamp(25px, 7.2vw, 34px);
+    line-height: 1.13;
+  }
+  .admin .title p {
+    margin-bottom: 5px;
+  }
+  .admin .title .btn,
+  .admin .title > .back {
+    width: 100%;
+    max-width: none;
+    min-height: 46px;
+    justify-content: center;
+    font-size: 13px;
+    border-radius: 11px;
+  }
+  .admin .title > .back {
+    border: 1px solid var(--line);
+    background: #fff;
+  }
+  .admin .title .dashboard-search {
+    width: 100%;
+    max-width: none;
+  }
+  .admin .subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-bottom: 15px;
+    padding: 0;
+    gap: 7px;
+  }
+  .admin .subtabs a {
+    flex: 1 0 auto;
+    min-height: 43px;
+    padding: 9px 12px;
+    white-space: normal;
+    text-align: center;
+  }
+  .admin .tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 16px 0 12px;
+    gap: 8px;
+  }
+  .admin .tools .find,
+  .admin .tools select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .admin .find {
+    min-height: 46px;
+  }
+  .admin .find input {
+    min-height: 44px;
+    padding: 10px 4px;
+    font-size: 16px;
+  }
+  .admin .tools select,
+  .admin .cash-movement-tools select {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .admin .box {
+    margin-top: 13px;
+    padding: 0 14px;
+  }
+  .admin .boxHead {
+    padding: 16px 0;
+  }
+  .admin .record-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16px;
+    align-items: start;
+    gap: 9px 10px;
+    padding: 15px 0;
+    min-height: 58px;
+    text-align: left;
+  }
+  .admin .record-entry:has(> .photo) {
+    grid-template-columns: 66px minmax(0, 1fr) 16px;
+  }
+  .admin .record-entry > .photo {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 66px;
+    height: 56px;
+    align-self: start;
+    border-radius: 10px;
+  }
+  .admin .record-entry > .mainText {
+    grid-column: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .admin .record-entry:has(> .photo) > .mainText,
+  .admin .record-entry:has(> .photo) > .record-meta {
+    grid-column: 2;
+  }
+  .admin .record-entry > .mainText small {
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 4px;
+  }
+  .admin .record-entry > .record-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 12px;
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .admin .record-entry .status,
+  .admin .record-entry .amt {
+    max-width: 100%;
+    text-align: left;
+  }
+  .admin .record-entry .status {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .admin .record-entry .amt {
+    margin-left: auto;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .admin .record-entry .amt small {
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+  .admin .record-entry > svg:last-child {
+    grid-column: -2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 16px;
+  }
+  .admin .vehicleRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding-bottom: 11px;
+  }
+  .admin .vehicleRow .record-entry {
+    grid-column: 1/-1;
+    padding-bottom: 3px;
+  }
+  .admin .vehicleRow .reserveIcon,
+  .admin .vehicleRow .sellIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 42px;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .vehicle-action-label {
+    display: inline;
+  }
+  .admin .clientStats button {
+    min-height: 94px;
+    padding: 13px 12px;
+  }
+  .admin .summaryBands {
+    gap: 8px;
+  }
+  .admin .summaryBands > div {
+    padding: 13px;
+    min-width: 0;
+  }
+  .admin .summaryBands strong {
+    overflow-wrap: anywhere;
+  }
+  .admin .dashboard-panel {
+    padding: 16px;
+  }
+  .admin .dashboard-panel-heading h3,
+  .admin .dashboard-section-heading h3 {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .admin .dashboard-chart-details summary,
+  .admin .dashboard-alert-more,
+  .admin .dashboard-task-more,
+  .admin .cash-empty-accounts {
+    min-height: 44px;
+  }
+  .admin .dashboard-chart-details th,
+  .admin .dashboard-chart-details td {
+    font-size: 12px;
+    line-height: 1.4;
+    padding-block: 10px;
+  }
+  .admin .cash-direction button {
+    min-height: 40px;
+  }
+
+  /* Record sheets and sale forms stay usable with a keyboard or touch. */
+  .admin dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    overscroll-behavior: contain;
+    scroll-padding: 76px 0 90px;
+  }
+  .admin dialog .modalHeader {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(8px, env(safe-area-inset-top)) 15px 8px;
+    min-height: 57px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+  }
+  .admin dialog .modalHeader > span {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .admin dialog .modalHeader .close {
+    position: static;
+    width: 42px;
+    height: 42px;
+    flex: none;
+  }
+  .admin dialog .pad,
+  .admin dialog .editor > * {
+    padding: 20px 16px;
+    gap: 18px;
+  }
+  .admin dialog .pad h2 {
+    font-size: 26px;
+    margin: 0;
+    padding: 0;
+    line-height: 1.14;
+  }
+  .admin dialog .pad h2 + p {
+    margin-top: -8px;
+  }
+  .admin dialog .editor > form > small:first-of-type {
+    display: none;
+  }
+  .admin dialog .editor small {
+    padding-right: 0;
+  }
+  .admin dialog label {
+    line-height: 1.4;
+    font-size: 13px;
+    gap: 7px;
+  }
+  .admin
+    dialog
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  .admin dialog select,
+  .admin dialog textarea {
+    min-height: 47px;
+    font-size: 16px;
+    padding: 12px;
+  }
+  .admin dialog input[type="checkbox"],
+  .admin dialog input[type="radio"] {
+    width: 22px;
+    height: 22px;
+  }
+  .admin dialog .btn,
+  .admin dialog .back,
+  .admin dialog .actions button,
+  .admin dialog .inlineAdd {
+    min-height: 44px;
+    white-space: normal;
+  }
+  .admin dialog .relation {
+    min-height: 54px;
+    gap: 9px;
+    overflow-wrap: anywhere;
+  }
+  .admin dialog .relation span {
+    min-width: 0;
+  }
+  .admin dialog .relation b {
+    text-align: right;
+    max-width: 45%;
+    overflow-wrap: anywhere;
+  }
+  .admin dialog .history {
+    border-top: 1px solid var(--line);
+  }
+  .admin dialog .editorSubmit,
+  .admin dialog .wizardFooter {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background: #fff;
+    padding: 10px 0 max(12px, env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 16px #ffffffed;
+    border-top: 1px solid var(--line);
+  }
+  .admin dialog .wizardFooter .btn {
+    flex: 1;
+  }
+  .admin dialog .wizardFooter .back {
+    padding: 0 10px;
+  }
+  .admin dialog .wizardSteps span {
+    min-height: 45px;
+    display: grid;
+    align-items: center;
+    line-height: 1.3;
+    text-align: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin dialog .split,
+  .admin dialog .editor .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .admin dialog .saleTotals,
+  .admin dialog .planNet,
+  .admin dialog .interestSummary {
+    overflow-wrap: anywhere;
+  }
+  .admin dialog .planNet {
+    flex-wrap: wrap;
+  }
+  .admin dialog .planNet strong {
+    margin-left: auto;
+  }
+}

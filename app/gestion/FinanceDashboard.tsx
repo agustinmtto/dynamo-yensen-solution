@@ -24,7 +24,8 @@ import {
 
 type Data = ReturnType<typeof financeDashboardData>;
 type Amounts = Data["sales"]["gross"];
-const money = (amount: number) => amountLabel(amount, "$");
+const money = (amount: number) =>
+  (amount < 0 ? "−" : "") + amountLabel(Math.abs(amount), "$");
 const amount = (data: Amounts) =>
   data.count ? money(data.total) + (data.missing ? " (parcial)" : "") : "—";
 const monthLabel = (date: string) =>

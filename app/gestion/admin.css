@@ -917,9 +917,6 @@ label {
 .admin aside .portal {
   flex-shrink: 0;
 }
-.sectionMenu {
-  display: none;
-}
 .summaryBands {
   display: grid;
   gap: 10px;
@@ -938,18 +935,6 @@ label {
   font-size: 20px;
 }
 @media (max-width: 1000px) {
-  .admin .sideNav {
-    display: none;
-  }
-  .admin .sectionMenu {
-    display: block;
-    grid-column: 1/-1;
-    background: #303033;
-    border: 0;
-    color: white;
-    font-weight: 600;
-    padding: 13px;
-  }
   .admin aside .portal {
     grid-row: 1;
     grid-column: 2;

@@ -617,6 +617,12 @@ dialog::backdrop {
 .inside {
   position: relative;
 }
+.modalHeader {
+  display: contents;
+}
+.modalHeader > span {
+  display: none;
+}
 .close {
   z-index: 2;
   background: #f3f3f4;

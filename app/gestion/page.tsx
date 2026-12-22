@@ -21,7 +21,7 @@ import {
   LayoutGrid,
   CarFront,
   Users,
-  Wallet,
+  Landmark,
   Wrench,
   ReceiptText,
   Bookmark,
@@ -82,6 +82,7 @@ import "./admin.css";
 import "./dashboard.css";
 import "./finance-dashboard.css";
 import "./cash-accounts.css";
+import "./mobile.css";
 const pages = {
   resumen: "Inicio",
   vehiculos: "Vehículos",
@@ -102,7 +103,6 @@ const pages = {
   creditos: "Créditos recibidos",
   vencimientos: "Cuotas de créditos",
   agenda: "Agenda",
-  controles: "Conciliaciones",
 };
 
 type Page = keyof typeof pages;
@@ -131,7 +131,12 @@ const areas: {
       mandatos: "Mandatos",
     },
   },
-  { id: "ventas", name: "Ventas", icon: Wallet, tabs: { ventas: "Ventas" } },
+  {
+    id: "ventas",
+    name: "Ventas",
+    icon: ReceiptText,
+    tabs: { ventas: "Ventas" },
+  },
   {
     id: "clientes",
     name: "Clientes",
@@ -151,14 +156,13 @@ const areas: {
   {
     id: "finanzas",
     name: "Finanzas",
-    icon: Wallet,
+    icon: Landmark,
     tabs: {
       finanzas: "Resumen",
       gastos: "Gastos generales",
       cuentas: "Caja y bancos",
       creditos: "Créditos recibidos",
       cheques: "Cheques",
-      controles: "Conciliaciones",
     },
   },
 ];
@@ -1434,9 +1438,11 @@ function Editor({
                 {error}
               </p>
             )}
-            <button className="btn" disabled={busy}>
-              {busy ? "Guardando…" : "Guardar cambios"}
-            </button>
+            <div className="editorSubmit">
+              <button className="btn" disabled={busy}>
+                {busy ? "Guardando…" : "Guardar cambios"}
+              </button>
+            </div>
           </form>
           {r.id && (
             <div className="history pad">
@@ -1509,12 +1515,7 @@ function Editor({
                   )}
                 </div>
               )}
-              {(r.kind === "controles"
-                ? ["reported"]
-                : r.issue
-                  ? ["alternate"]
-                  : []
-              ).map(
+              {(r.issue ? ["alternate"] : []).map(
                 (k) =>
                   r.v[k] != null && (
                     <div key={k}>
@@ -1737,6 +1738,7 @@ export default function Admin() {
       push([]);
 
       notify("");
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
     route();
     void load();
@@ -1873,7 +1875,9 @@ export default function Admin() {
       : page === "agenda"
         ? rows.filter(due).sort((a, b) => due(a).localeCompare(due(b)))
         : page === "resumen"
-          ? rows.filter((x) => x.kind !== "precios" && x.kind !== "pagos")
+          ? rows.filter(
+              (x) => !["precios", "pagos", "controles"].includes(x.kind),
+            )
           : page === "stock"
             ? rows.filter(
                 (r) =>
@@ -1986,7 +1990,7 @@ export default function Admin() {
             ? "Pendiente"
             : v.status || v.state;
     const entry = (
-      <button key={r.id} className="entry" onClick={() => open(r)}>
+      <button key={r.id} className="entry record-entry" onClick={() => open(r)}>
         {kind === "vehiculos" && <Photo car={publicCar(r)} />}
         {kind === "mandatos" &&
           (index.get(String(v.car)) ? (
@@ -2014,41 +2018,45 @@ export default function Admin() {
             </small>
           )}
         </span>
-        {status && (
-          <span className="status" data-state={status}>
-            {status}
-          </span>
-        )}
-        {amount != null && (
-          <span className="amt">
-            {amountLabel(
-              Math.abs(Number(amount)),
-              String(
-                v.currency === "USD"
-                  ? "USD"
-                  : v.price && kind === "vehiculos" && amount === v.price
-                    ? "ARS"
-                    : "",
-              ),
+        {(status || amount != null) && (
+          <span className="record-meta">
+            {status && (
+              <span className="status" data-state={status}>
+                {status}
+              </span>
             )}
-            <small>
-              {Number(amount) < 0
-                ? "Saldo a favor"
-                : kind === "ventas"
-                  ? "Precio final"
-                  : kind === "mandatos"
-                    ? v.salePrice
+            {amount != null && (
+              <span className="amt">
+                {amountLabel(
+                  Math.abs(Number(amount)),
+                  String(
+                    v.currency === "USD"
+                      ? "USD"
+                      : v.price && kind === "vehiculos" && amount === v.price
+                        ? "ARS"
+                        : "",
+                  ),
+                )}
+                <small>
+                  {Number(amount) < 0
+                    ? "Saldo a favor"
+                    : kind === "ventas"
                       ? "Precio final"
-                      : "Precio acordado"
-                    : kind === "vehiculos"
-                      ? "Precio"
-                      : operationFor(r) ||
-                        (subtotal !== undefined && !v.price
-                          ? account
-                            ? "Saldo calculado"
-                            : getCaption(kind)
-                          : v.currency || (v.price ? "Precio" : ""))}
-            </small>
+                      : kind === "mandatos"
+                        ? v.salePrice
+                          ? "Precio final"
+                          : "Precio acordado"
+                        : kind === "vehiculos"
+                          ? "Precio"
+                          : operationFor(r) ||
+                            (subtotal !== undefined && !v.price
+                              ? account
+                                ? "Saldo calculado"
+                                : getCaption(kind)
+                              : v.currency || (v.price ? "Precio" : ""))}
+                </small>
+              </span>
+            )}
           </span>
         )}
         <ChevronRight />
@@ -2092,6 +2100,9 @@ export default function Admin() {
           ) : (
             <Bookmark size={19} />
           )}
+          <span className="vehicle-action-label">
+            {v.state === "Reservado" ? "Liberar reserva" : "Reservar"}
+          </span>
         </button>
         <button
           className="sellIcon"
@@ -2103,7 +2114,8 @@ export default function Admin() {
             setSelling(true);
           }}
         >
-          $
+          <span aria-hidden="true">$</span>
+          <span className="vehicle-action-label">Vender</span>
         </button>
       </div>
     ) : (
@@ -2156,24 +2168,12 @@ export default function Admin() {
                 aria-current={id === area.id ? "page" : undefined}
                 className={id === area.id ? "here" : ""}
               >
-                <Icon size={17} />
-                {name}
+                <Icon size={20} />
+                <span>{name}</span>
               </a>
             );
           })}
         </nav>
-        <select
-          className="sectionMenu"
-          aria-label="Sección de gestión"
-          value={area.id}
-          onChange={(e) => (location.hash = e.target.value)}
-        >
-          {areas.map(({ id: k, name: n }) => (
-            <option value={k} key={k}>
-              {n}
-            </option>
-          ))}
-        </select>
         <a href="/" className="portal">
           Ver portal <ArrowUpRight size={16} />
         </a>
@@ -2272,6 +2272,7 @@ export default function Admin() {
                 {Object.entries(area.tabs).map(([id, name]) => (
                   <a
                     className={id === page ? "active" : ""}
+                    aria-current={id === page ? "page" : undefined}
                     key={id}
                     href={"#" + id}
                   >
@@ -2448,12 +2449,6 @@ export default function Admin() {
                 </p>
               )}
 
-              {page === "controles" && (
-                <p>
-                  Usá estas referencias para comparar cuentas. Se excluyen de
-                  los totales para evitar duplicaciones.
-                </p>
-              )}
               {page === "movimientos" && filter && (
                 <div className="balance">
                   Neto de los movimientos filtrados ·{" "}

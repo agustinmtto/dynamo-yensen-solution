@@ -141,9 +141,17 @@ export function Modal({
       }}
     >
       <div className="inside">
-        <button className="circle close" aria-label="Cerrar" onClick={close}>
-          <X size={20} />
-        </button>
+        <div className="modalHeader">
+          <span>{title}</span>
+          <button
+            type="button"
+            className="circle close"
+            aria-label="Cerrar"
+            onClick={close}
+          >
+            <X size={20} />
+          </button>
+        </div>
         {children}
       </div>
     </dialog>

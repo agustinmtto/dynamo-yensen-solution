@@ -450,6 +450,7 @@ export function related(r: Item, rows: Item[]) {
   return rows.filter(
     (x) =>
       x.id !== r.id &&
+      x.kind !== "controles" &&
       (ids.has(x.id) ||
         x.v.operationId === r.id ||
         Object.keys(links).some(
