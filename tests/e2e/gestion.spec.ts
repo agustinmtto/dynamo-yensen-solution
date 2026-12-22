@@ -652,3 +652,36 @@ for (const width of [390, 1280]) {
     expect((await panel()).rows.find(r=>r.id===scheduled.id)?.v.amount).toBe(9500);
   });
 }
+test("Gestión consulta el recibo tras recargar y evita repetir un pago confirmado", async ({
+  page,
+}) => {
+  const { run, hoy, cash, balance, open, field, dialog } = await setup(page);
+  const expense = await run("operar_comercio", "gasto", {
+    fecha: hoy,
+    importe: "3000",
+    concepto: "Recibo tras corte",
+    categoria: "Variable",
+  });
+  let sent = 0;
+  await page.route("**/api/panel", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent++;
+    const result = await route.fetch();
+    expect(result.status()).toBe(200);
+    await route.abort("connectionreset");
+  });
+  for (const message of [
+    "No se recibió confirmación",
+    "El envío anterior ya se registró",
+  ]) {
+    await open("gastos", expense.id);
+    await field("amount").fill("500");
+    await field("account").selectOption(cash.id);
+    await dialog
+      .getByRole("button", { name: "Registrar pago de gasto" })
+      .click();
+    await expect(dialog.getByRole("alert")).toContainText(message);
+    expect(await balance(cash.id)).toBe(-500);
+  }
+  expect(sent).toBe(1);
+});

@@ -103,6 +103,25 @@ async function main() {
       },
       "operar_stock",
     );
+    const second = execute(
+      "ingresar",
+      {
+        marca: "Prueba",
+        modelo: "Paralelo",
+        fecha_ingreso: fecha,
+        tipo: "propio",
+      },
+      "operar_stock",
+    );
+    execute("disponible", { id: second, version: 1 }, "operar_stock");
+    await race(
+      run("reservar", { id: second, version: 2 }, "operar_stock"),
+      "conflicto",
+    );
+    assert.equal(
+      sql("select count(*) from negocio.reservas where estado='activa'"),
+      "1",
+    );
     const trabajo = execute("trabajo", {
       persona_id,
       fecha,

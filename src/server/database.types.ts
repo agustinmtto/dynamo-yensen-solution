@@ -80,6 +80,7 @@ export type Database = {
         Returns: Json;
       };
       panel: { Args: Record<PropertyKey, never>; Returns: Json };
+      peticion_confirmada: { Args: { p_clave: string }; Returns: boolean };
       suspender_usuario: {
         Args: { destino: string; motivo: string };
         Returns: undefined;

@@ -138,7 +138,19 @@ test("Comercio · venta integrada, liquidaciones, taller y conciliación", async
       );
     }
     await login(admin);
+    const confirmed = async () =>
+      (
+        await db.query<{ ok: boolean }>(
+          "select api.peticion_confirmada($1) ok",
+          [key],
+        )
+      ).rows[0].ok;
+    assert.equal(await confirmed(), false);
     const id = await run("venta", venta, key);
+    assert.equal(await confirmed(), true);
+    await login(reader);
+    assert.equal(await confirmed(), false);
+    await login(admin);
     assert.equal(id, await run("venta", venta, key));
     await assert.rejects(run("venta", venta), /conflicto/);
     await assert.rejects(

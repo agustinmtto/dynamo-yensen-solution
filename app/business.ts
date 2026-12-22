@@ -1,3 +1,4 @@
+import { cents, percentOf } from "./ars";
 import { clean, day, fmt } from "./model";
 export type Fields = Record<string, string | number>;
 export type Item = {
@@ -339,8 +340,8 @@ export function signedAmount(r: Item) {
 export function readMoney(raw: string) {
   const v = raw.trim().replace(/^\$\s*/, "");
   if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(v))
-    return Number(v.replaceAll(".", "").replace(",", "."));
-  return /^\d+([.,]\d{1,2})?$/.test(v) ? Number(v.replace(",", ".")) : NaN;
+    return cents(v.replaceAll(".", "").replace(",", ".")) / 100;
+  return /^\d+([.,]\d{1,2})?$/.test(v) ? cents(v.replace(",", ".")) / 100 : NaN;
 }
 export function workCost(quantity: number, price: number) {
   return (quantity * Math.round(price * 100)) / 100;
@@ -627,9 +628,9 @@ export function financingTotals(
   const interest =
     principal > 0
       ? mode === "Porcentaje"
-        ? Math.round((principal * value) / 100)
+        ? percentOf(principal, value)
         : mode === "Monto fijo"
-          ? Math.round(value * 100)
+          ? cents(value)
           : 0
       : 0;
   return {

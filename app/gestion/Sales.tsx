@@ -1,5 +1,6 @@
 "use client";
 
+import { decimal } from "../ars";
 import { usePanelCommand } from "./usePanelCommand";
 import { useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
@@ -208,11 +209,13 @@ export function SaleWizard({
         return setError(
           "Separá los pagos al titular de la comisión de Yensen.",
         );
+      if (!Number.isSafeInteger(final) || !Number.isSafeInteger(principal))
+        return setError("Importe fuera de rango.");
       if (principal < 0) return setError("Los pagos superan el precio final.");
       if (
         principal > 0 &&
         interestMode !== "Sin interés" &&
-        !interestValue.trim()
+        (!interestValue.trim() || !Number.isFinite(readMoney(interestValue)))
       )
         return setError("Indicá el interés de la financiación.");
       if (
@@ -241,15 +244,19 @@ export function SaleWizard({
         client: newCustomer ? undefined : client,
         customer: newCustomer ? customer : undefined,
         date,
-        price: money(price) / 100,
+        price: decimal(money(price)),
         payments: payments.map((p) => ({
           ...p,
-          amount: money(p.amount) / 100,
+          amount: decimal(money(p.amount)),
         })),
         installments: Number(installments),
         firstDue,
         interestMode: principal > 0 ? interestMode : "Sin interés",
-        interestValue: principal > 0 ? money(interestValue) / 100 : 0,
+        interestValue: decimal(
+          principal > 0 && interestMode !== "Sin interés"
+            ? money(interestValue)
+            : 0,
+        ),
       });
       complete(data.updates);
     } catch (e) {
@@ -845,7 +852,7 @@ export function SaleDetails({
       const data = await submitCommand({
         action: "settleMandate",
         sale: sale.id,
-        amount: money(liquidAmount) / 100,
+        amount: decimal(money(liquidAmount)),
         account: liquidAccount,
         date: liquidDate,
       });

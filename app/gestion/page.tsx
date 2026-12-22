@@ -9,7 +9,7 @@ async function readPhoto(file: File) {
   return canvas.toDataURL("image/webp", 0.8);
 }
 
-import { usePanelCommand } from "./usePanelCommand";
+import { pendingNotice, usePanelCommand } from "./usePanelCommand";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -2067,6 +2067,7 @@ function Editor({
   );
 }
 export default function Admin() {
+  const reserve = usePanelCommand();
   const [store, set] = useState<Store | null>(null),
     [page, tab] = useState<Page>("resumen"),
     [selling, setSelling] = useState(false),
@@ -2084,6 +2085,15 @@ export default function Admin() {
     try {
       if (key) await request({ action: "login", key, email });
       set(await request());
+      void pendingNotice()
+        .then((message) => {
+          if (message) notify(message);
+        })
+        .catch(() =>
+          notify(
+            "Revisá los envíos pendientes antes de repetir una operación.",
+          ),
+        );
     } catch (err) {
       set(null);
       if (key || msg(err) !== "Ingresá al panel.") fail(msg(err));
@@ -2468,8 +2478,9 @@ export default function Admin() {
           type="button"
           onClick={async () => {
             try {
-              const result = await request({
+              const result = await reserve({
                 action: "reserve",
+                release: v.state === "Reservado",
                 id: r.id,
                 rev: r.rev,
               });

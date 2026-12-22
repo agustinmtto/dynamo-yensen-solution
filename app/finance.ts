@@ -1,3 +1,4 @@
+import { cents, percentOf } from "./ars";
 import { clean } from "./model";
 import {
   operationFor,
@@ -36,10 +37,9 @@ export function commissionSplit(
   mode: unknown,
   value: unknown,
 ) {
-  const commission = roundMoney(
-    mode === "Porcentaje" ? (base * Number(value)) / 100 : Number(value),
-  );
-  return { commission, owner: roundMoney(final - commission) };
+  const fee =
+    mode === "Porcentaje" ? percentOf(cents(base), value) : cents(value ?? 0);
+  return { commission: fee / 100, owner: (cents(final) - fee) / 100 };
 }
 export function saleEconomics(sale: Item, rows: Item[]) {
   const mandate = rows.find(

@@ -1,4 +1,5 @@
 import { attachmentId } from "./attachment";
+import { cents, decimal } from "../../ars";
 import sharp from "sharp";
 import { z } from "zod";
 import { sessionClient } from "../../../src/server/supabase";
@@ -83,6 +84,16 @@ async function read(client: Client) {
 export async function GET(request: Request) {
   const client = await sessionClient();
   if (!client || !(await client.auth.getUser()).data.user) return denied();
+  const receipt = request.headers.get("x-recibo");
+  if (receipt !== null) {
+    if (!z.uuid().safeParse(receipt).success) return reply({}, 400);
+    const { data, error } = await client.rpc("peticion_confirmada", {
+      p_clave: receipt,
+    });
+    return error || typeof data !== "boolean"
+      ? reply({}, 503)
+      : reply({ confirmed: data });
+  }
   const history = new URL(request.url).searchParams.get("history");
   if (history !== null) {
     const id = z.uuid().safeParse(history);
@@ -98,8 +109,12 @@ export async function GET(request: Request) {
     : denied();
 }
 const fields = z.record(z.string(), z.union([z.string(), z.number()]));
+const money = z
+  .union([z.number(), z.string()])
+  .refine((v) => Number.isSafeInteger(cents(v)));
 const input = z.object({
   action: z.string().optional(),
+  release: z.boolean().optional(),
   paidNow: z.boolean().optional(),
   paidMethod: z.string().optional(),
   paidAccount: z.string().optional(),
@@ -114,14 +129,14 @@ const input = z.object({
   client: z.uuid().optional(),
   customer: fields.optional(),
   payments: fields.array().max(20).optional(),
-  price: z.number().positive().optional(),
+  price: money.refine((v) => cents(v) > 0).optional(),
   date: z.string().optional(),
   installments: z.number().optional(),
   firstDue: z.string().optional(),
   interestMode: z.string().optional(),
-  interestValue: z.number().optional(),
+  interestValue: money.optional(),
   account: z.string().optional(),
-  amount: z.number().optional(),
+  amount: money.optional(),
   sale: z.uuid().optional(),
 });
 export async function POST(req: Request) {
@@ -161,6 +176,11 @@ export async function POST(req: Request) {
   }
   const key = z.uuid().safeParse(req.headers.get("x-peticion"));
   if (!key.success) return reply({ error: "Actualizá el panel." }, 400);
+  if (
+    d.action === "sale" &&
+    (!d.price || d.payments?.some((p) => !(cents(p.amount) > 0)))
+  )
+    return reply({ error: "Revisá los importes de la venta." }, 400);
   const clave_peticion = key.data;
   const v = d.v ?? {},
     m = d.mandate ?? {};
@@ -308,7 +328,7 @@ export async function POST(req: Request) {
     if (d.action === "reserve" && original)
       return c.rpc(
         "operar_stock",
-        args(original.v.state === "Reservado" ? "liberar" : "reservar", {
+        args(d.release ? "liberar" : "reservar", {
           id: d.id,
           version: d.rev,
         }),
@@ -569,8 +589,8 @@ export async function POST(req: Request) {
         vencimiento: p.due,
       }));
       const financed =
-        Math.round((d.price ?? 0) * 100) >
-        anticipos.reduce((n, p) => n + Math.round(Number(p.importe) * 100), 0);
+        BigInt(cents(d.price)) >
+        anticipos.reduce((n, p) => n + BigInt(cents(p.importe)), 0n);
       return c.rpc(
         "confirmar_panel",
         args("venta", {
@@ -588,7 +608,7 @@ export async function POST(req: Request) {
           primer_vencimiento: financed ? d.firstDue : undefined,
           modalidad_interes:
             d.interestMode === "Porcentaje" ? "porcentual" : "fija",
-          valor_interes: String(d.interestValue ?? 0),
+          valor_interes: decimal(cents(d.interestValue ?? 0)),
         }),
       );
     }
@@ -691,6 +711,8 @@ export async function POST(req: Request) {
     const message = messages[result.error.message];
     if (message) return error(message);
   }
+  if (result.error && (!result.error.code || result.status >= 500))
+    return reply({ error: "No se pudo confirmar la operación." }, 503);
   if (result.error?.code === "42501")
     return reply({ error: "Sin permiso para esta operación." }, 403);
   if (result.error)
@@ -710,7 +732,12 @@ export async function POST(req: Request) {
       ? d.id
       : (result.data as { id: string }).id;
   if (!d.action && !updated.rows.some((x) => x.id === id))
-    return error("Actualizá para consultar el movimiento.");
+    return reply(
+      {
+        error: "Operación registrada. Actualizá para consultar el movimiento.",
+      },
+      503,
+    );
   return reply({
     updates: updated.rows,
     row: updated.rows.find((x) => x.id === (d.sale || id) &&

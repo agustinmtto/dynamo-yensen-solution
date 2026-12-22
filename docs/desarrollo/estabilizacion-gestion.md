@@ -261,3 +261,11 @@ C0 cerrado en [5b87f5a, CI completa](https://github.com/agustinmtto/dynamo-yense
 ### C3 · Formularios comerciales
 
 [C2 11fbdac en curso](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194661186). AGE-01, CRE-01, VEN-01 y UX-01 según [matriz comercial](campos-comercio.md). AGE-02 P1 corregida, crédito duplicado en Agenda. Dos casos de SQLite fallaron al restringir el selector operativo. Se aisló la lista histórica en el adaptador antiguo. Pasaron 60/60 locales incluyendo el trabajo de fotos y jornada aún sin confirmar en Git. Falta CI de C1–C3 y compilación conjunta. Sigue FIN-01 y FIN-02.
+
+### C4 parcial · Traspaso al siguiente agente
+
+[C3 92acf58 en validación](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194985350). ARC-02 implementada en 3b11647, [límite y prueba](fotos-stock.md). Check, 61/61 y build locales con 32 migraciones en la suite completa. FIN-01 usa un recibo por actor e intento, UUID y huella en sessionStorage. FIN-02 corrige medio centavo sobre 50 al 0,57 %, ver tests/precision.test.ts. Jornada independiente en tests/jornada.test.ts con apertura, reversión, cobranza, gasto y mandato por 600000. Falta completar la matriz financiera, verificar reintentos de todos los comandos y probar pérdida de respuestas en adjuntos, cambios de usuario y errores de Storage. No afirmar recuperación entre pestañas ni al cerrar el navegador.
+
+1. Verificar git status, fetch y gh run list en codex/estabilizacion-gestion. Revisar CI de C1, C2, C3 y HEAD, incluidos tipos regenerados, integración, Playwright y recuperación. Corregir fallos con pruebas sin debilitar las aserciones. Docker local no respondió, usar CI descartable.
+2. Terminar C4 y documentar las evidencias y límites del piloto según sección 4. SEG-01 diferida.
+3. Ejecutar C5 con refactorizaciones separadas, medición REN-01, documentación, verificación de enlaces, CI y entrega. No desplegar ni usar datos reales. Solo C0 tiene cierre verificado al redactar esta entrada.
