@@ -93,7 +93,9 @@ export async function inventoryFlow(
     await form.getByLabel("Precio acordado").fill("8900000");
     await form.getByLabel("Valor de comisión").fill("10");
     await form.getByText("Registrar ingreso").click();
-    await expect(record.getByText(/Ficha sintética/)).toBeVisible();
+    await expect(
+      record.getByRole("paragraph").filter({ hasText: "Ficha sintética" }),
+    ).toContainText("31/12/2099");
     await record.getByText(/Documentos privados/).click();
     await record.getByLabel("PDF de hasta").setInputFiles({
       name: "acuerdo.pdf",
