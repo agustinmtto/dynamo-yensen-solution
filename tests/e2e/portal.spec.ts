@@ -142,3 +142,32 @@ test("El menú móvil conserva la consulta general y el acceso al salón", async
   await link(page.locator("#stock article").first(), availability(firstText));
   expect(unexpected).toEqual([]);
 });
+
+test("El clic abre WhatsApp sin enviar el formulario ni depender de otra lectura", async ({
+  page,
+  context,
+}) => {
+  // Interceptar la primera navegación de la nueva pestaña antes de salir del equipo.
+  await context.route("https://wa.me/**", (route) =>
+    route.fulfill({ contentType: "text/plain", body: "Destino de prueba" }),
+  );
+  const { unexpected } = await catalog(page);
+  await page.locator("#stock article").first().locator(".cardButton").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Consultar por financiación").click();
+  await dialog.locator("input[name=name]").fill("Dato privado");
+  await dialog.locator("input[name=phone]").fill("1234567890");
+  await dialog.locator("textarea").fill("Texto del formulario");
+  const link = dialog.getByRole("link", { name: /Financiación por WhatsApp/ });
+  const destination = await link.getAttribute("href");
+  const popup = context.waitForEvent("page", { timeout: 10000 });
+  await link.click();
+  const tab = await popup;
+  await expect(tab).toHaveURL(destination!);
+  await expect(tab.locator("body")).toHaveText("Destino de prueba");
+  expect(new URL(tab.url()).searchParams.get("text")).toBe(
+    "¡Hola, Yensen! " + finance(firstText),
+  );
+  await expect(dialog.locator("textarea")).toHaveValue("Texto del formulario");
+  expect(unexpected).toEqual([]);
+});

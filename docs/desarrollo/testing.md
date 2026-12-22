@@ -26,3 +26,9 @@ La [prueba integral de acceso](../../tests/e2e/acceso.spec.ts) se ejecuta con `n
 6. Probar el portal vacío y con un fallo de conexión. No deben aparecer vehículos ficticios en ninguno de los dos casos.
 
 Incorporar Vitest por grupos de pruebas y mantener `npm test` como entrada de regresión. Al coexistir ejecutores, aislar patrones de descubrimiento y ejecutar ambos en CI. Retirar un caso anterior solo al cubrir su comportamiento o documentar el requisito eliminado. Añadir comandos de SQL y navegador al implementar esas suites. Mientras falten, declararlas pendientes en la revisión.
+
+## Etapa 3 · Portal y WhatsApp
+
+Con Node 24, ejecutar `npm run check`, `npm test` y `npm run build`. Para probar solo el portal, usar `npm run test:e2e -- portal.spec.ts` con Chromium instalado o seleccionar Edge con `$env:PLAYWRIGHT_CHANNEL="msedge"` en PowerShell. Este recorrido se puede repetir sin reiniciar Supabase. El puerto 3132 debe estar libre.
+
+Las pruebas de navegador controlan las respuestas de `GET /api/catalogo` con datos sintéticos. Revisan el texto completo de los enlaces, el cambio de destacado, los favoritos, el catálogo vacío y la recuperación de un error. La navegación a WhatsApp se intercepta antes de salir del equipo. El formulario se prueba por separado con los manejadores reales de GET y POST en una base SQLite temporal. Se comprueba que un vehículo reservado deja de aparecer y que el POST responde con 409 sin guardar una consulta hasta que vuelva a estar disponible.
