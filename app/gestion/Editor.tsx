@@ -455,6 +455,8 @@ export function Editor({
         delete v.quantity;
         delete v.unitPrice;
       }
+      if (r.kind === "vehiculos" && !r.id && r.v.vehicleId)
+        v.vehicleId = r.v.vehicleId;
       if (r.kind === "vehiculos" && r.id) {
         // No reenviar un precio viejo ni borrar un dato que el editor no mostró.
         const controls = new FormData(form);
@@ -566,7 +568,7 @@ export function Editor({
       <Modal
         wide={!!r.id && !back}
         back={back}
-        title={r.id ? (recordTypes[r.kind] ?? sections[r.kind]) + ": " + recordTitle : actions[r.kind] || sections[r.kind]}
+        title={r.id ? (recordTypes[r.kind] ?? sections[r.kind]) + ": " + recordTitle : r.kind === "vehiculos" && r.v.vehicleId ? "Registrar reingreso" : actions[r.kind] || sections[r.kind]}
         close={close}
       >
         <div
@@ -603,6 +605,15 @@ export function Editor({
               </div>
             )}
             {r.id && <small>{sections[r.kind]}</small>}
+            {r.kind === "vehiculos" && r.id && r.v.vehicleId &&
+              ["Vendido", "Fuera de stock"].includes(String(r.v.state)) &&
+              has("stock.ver", "stock.editar") &&
+              !rows.some(x => x.kind === "vehiculos" && x.v.vehicleId === r.v.vehicleId &&
+                !["Vendido", "Fuera de stock"].includes(String(x.v.state))) && (
+                <button className="btn" type="button" onClick={() => open(blank("vehiculos", {
+                  ...Object.fromEntries(["vehicleId", "brand", "model", "modelVersion", "year", "gear", "fuel", "plate", "body", "chassis"].filter(k => r.v[k] != null).map(k => [k, r.v[k]])),
+                }))}>Registrar reingreso</button>
+              )}
             <EntryType r={r} draft={draft} setDraft={setDraft} />
             {client && !back && (
               <div className="clientProfile">
@@ -1106,6 +1117,8 @@ export function Editor({
                         : opts0,
                   target = links[f],
                   locked =
+                    (r.kind === "vehiculos" && !r.id && !!r.v.vehicleId &&
+                      ["brand", "model", "modelVersion", "year", "gear", "fuel", "plate", "body", "chassis"].includes(f)) ||
                     (r.kind === "mandatos" &&
                       !!r.id &&
                       !(

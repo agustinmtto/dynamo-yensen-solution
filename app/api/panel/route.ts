@@ -222,6 +222,12 @@ export async function POST(req: Request) {
   const current = await read(client);
   if (!current) return denied();
   if (d.kind === "vehiculos") {
+    if (v.vehicleId && (!z.uuid().safeParse(v.vehicleId).success || d.id ||
+      !current.rows.some(r => r.kind === "vehiculos" && r.v.vehicleId === v.vehicleId &&
+        ["Vendido", "Fuera de stock"].includes(String(r.v.state))) ||
+      current.rows.some(r => r.kind === "vehiculos" && r.v.vehicleId === v.vehicleId &&
+        !["Vendido", "Fuera de stock"].includes(String(r.v.state)))))
+      return error("El vehículo ya tiene un ingreso abierto o su ficha cambió. Actualizá Vehículos antes de reingresar.");
     if (d.mandate) {
       if (!String(v.plate ?? "").trim()) return error("Indicá la patente de la unidad en mandato.");
       m.tax = String(m.tax ?? "").replace(/[\s-]/g, "");

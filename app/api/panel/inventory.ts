@@ -40,6 +40,7 @@ export function unitData(d: Draft, { tamano_pdf, pdf_id, foto_id }: Upload) {
     pdf_id,
     foto_id,
     id: d.id || undefined,
+    ...(v.vehicleId && !d.id ? { vehiculo_id: v.vehicleId } : {}),
     version: d.rev,
     publicacion_id: v.adId,
     version_publicacion: v.adRev,
