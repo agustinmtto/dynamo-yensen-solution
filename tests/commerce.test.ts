@@ -235,6 +235,7 @@ test("Comercio · venta integrada, liquidaciones, taller y conciliación", async
       nombre: "Banco",
       banco: "Entidad",
     });
+    await caja("apertura", { cuenta_id: banco, fecha, sentido: "ingreso", importe: "500", motivo: "Apertura" });
     const cheque_id = await caja("propio", {
       numero: "123",
       importe: "500",
@@ -286,7 +287,7 @@ test("Comercio · venta integrada, liquidaciones, taller y conciliación", async
     const informe = await report(fecha);
     assert.equal(informe.periodo.ventas, "2050000.00");
     assert.equal(informe.periodo.ingreso_comercial, "1170000.00");
-    assert.equal(informe.saldo, "550000.00");
+    assert.equal(informe.saldo, "550500.00");
     assert.equal(informe.disponible, "470000.00");
     assert.equal(informe.meses.length, 6);
     const otro = await report("2024-02-01");

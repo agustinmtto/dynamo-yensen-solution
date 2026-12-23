@@ -72,7 +72,7 @@ erDiagram
 | `vehiculos` | `patente_normalizada?`, `chasis?`, `marca`, `modelo`, `version_modelo?`, `anio?`, `carroceria?`, `combustible?`, `caja?` | Identidad física. Patente y chasis informados únicos entre fichas activas. Si vuelve una unidad, reutilizar la ficha. |
 | `ingresos_stock` | `vehiculo_id`, `tipo`, `fecha_ingreso`, `km?`, `color?`, `costo_ingreso?`, `estado`, `fecha_salida?`, `nota_interna?` | Propio o mandato. Un ingreso abierto por vehículo. Preparación, disponible, vendido o retirado. Reservado se deriva de la reserva activa. |
 | `reservas` | `ingreso_id`, `persona_id?`, `inicio`, `vence_at?`, `estado`, `fin?` | Una activa por ingreso. Liberada, vencida o convertida al cerrar. El estado base del ingreso se conserva. |
-| `mandatos` | `ingreso_id`, `titular_id`, `desde`, `hasta`, `precio_acordado`, `tipo_comision`, `valor_comision`, `referencia?`, `estado` | Titular → persona. Solo para ingreso por mandato. Uno activo por ingreso. Vigencia inclusiva, comisión fija o porcentaje de 0 a 100. |
+| `mandatos` | `ingreso_id`, `titular_id`, `desde`, `hasta?`, `precio_acordado`, `tipo_comision`, `valor_comision`, `referencia?`, `estado` | Titular → persona. Solo para ingreso por mandato. Uno activo por ingreso. Vigencia inclusiva y sin límite si falta el vencimiento, comisión fija o porcentaje de 0 a 100. |
 | `documentos_mandato` | `mandato_id`, `ruta`, `nombre`, `tamano`, `tipo_mime` | PDF privado, ruta única, versiones separadas. No sobrescribir el acuerdo anterior. |
 | `publicaciones` | `ingreso_id`, `descripcion`, `precio_ars?`, `estado`, `publicada_at?`, `orden_destacado?` | Un anuncio vigente por ingreso. Borrador, publicado, pausado o retirado. Sin precio significa «Consultar». |
 | `fotos_publicacion` | `publicacion_id`, `ruta`, `posicion`, `texto_alternativo?` | Ruta única y posición activa única por anuncio. Primera foto como portada. |
@@ -156,9 +156,11 @@ erDiagram
 | `cuentas` | `nombre`, `tipo`, `banco?`, `referencia?` | Caja o banco en ARS. El banco es obligatorio solo para las cuentas bancarias. Nombre normalizado único entre activas. Un saldo es una suma de movimientos. |
 | `pagos` | `concepto`, `venta_id?`, `plan_id?`, `credito_id?`, `trabajo_id?`, `gasto_id?`, `medio`, `importe`, `fecha`, `destino`, `imputacion?`, `cuenta_id?`, `cheque_id?`, `referencia?`, `estado` | Una fila por entrega o recepción de valor. Exactamente una FK de origen según la matriz inferior. Trabajo → `trabajos`. Anular preserva el registro y el motivo. |
 | `cheques` | `tipo`, `numero`, `banco`, `librador?`, `cuenta_emisora_id?`, `recibido_de?`, `beneficiario?`, `importe`, `emision?`, `vencimiento`, `estado` | Propio o de tercero. Cuenta emisora → cuenta bancaria propia. Un solo pago de origen por cheque en esta versión. Identidad bancaria normalizada por tipo para impedir duplicados. |
-| `eventos_cheque` | `cheque_id`, `estado_anterior?`, `estado_nuevo`, `fecha`, `motivo?`, `usuario_id` | Historial inmutable. Actualizar evento y estado actual en la misma transacción. |
+| `eventos_cheque` | `cheque_id`, `estado_anterior?`, `estado_nuevo`, `movimiento_id?`, `fecha`, `motivo?`, `usuario_id` | Historial inmutable. Actualizar evento y estado actual en la misma transacción. |
 | `movimientos_caja` | `cuenta_id`, `fecha`, `sentido`, `importe`, `clase`, `detalle`, `reversa_de_id?` | Libro inmutable en ARS. Apertura, ajuste, operación, movimiento bancario o reversión. Una sola reversión por original, mismo importe y cuenta, sentido contrario. |
 | `acreditaciones` | `pago_id`, `movimiento_id`, `fecha_conciliacion`, `usuario_id` | Vínculo inmutable uno a uno. Ambos identificadores únicos. Movimiento → `movimientos_caja`. Permite conciliar contra un movimiento existente sin editarlo ni duplicarlo. Incluye débitos. |
+
+La [revisión funcional](../../supabase/migrations/20261224010000_pruebas_funcionales.sql) controla el saldo al cierre de cada día desde la fecha del egreso con bloqueo por cuenta. Gestión admite saldo inicial y genera el resto desde operaciones. La conciliación de un cheque sin pago enlaza el único asiento en su evento. Con pago se mantiene el vínculo por acreditación. El librador y el entregante son opcionales. El vencimiento se calcula en horario argentino sin modificar el cheque.
 
 ### Alcance operativo de la etapa 4
 

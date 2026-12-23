@@ -98,12 +98,12 @@ test("Gestión registra caja, gastos y taller sin duplicar saldos", async ({
   await test.step("Apertura única en la cuenta seleccionada", async () => {
     await go("cuentas");
     for (const expected of [200, 409]) {
-      await button("Saldo inicial o ajuste").click();
+      await button("Registrar saldo inicial").click();
       await dialog
         .locator(".adjustmentAccount select")
         .selectOption("existing:" + cash.id);
-      await field("category").selectOption({ label: "Saldo inicial" });
-      await field("operation").selectOption({ label: "Ingreso" });
+      await expect(field("category")).toHaveValue("Saldo inicial");
+      await expect(field("operation")).toHaveValue("Ingreso");
       await field("name").fill("Apertura de prueba");
       await field("amount").fill("500000");
       await save(undefined, expected);
@@ -241,10 +241,7 @@ test("Gestión cobra con cheque y acredita una sola vez", async ({ page }) => {
       ),
     ).toHaveLength(1);
     await open("cheques", check.id);
-    await field("status").selectOption({ label: "Depositado" });
-    await save();
-    expect(await balance(bank.id)).toBe(0);
-    await open("cheques", check.id);
+    await expect(field("status").locator("option[value=Depositado]")).toHaveCount(0);
     await field("status").selectOption({ label: "Cobrado" });
     await field("settlementAccount").selectOption(bank.id);
     await field("settlementDate").fill(hoy);
@@ -280,7 +277,7 @@ test("Gestión cobra con cheque y acredita una sola vez", async ({ page }) => {
     expect(report.collected.unverified).toBe(0);
   });
 });
-test("Gestión debita un cheque propio contra un movimiento existente y revierte un ajuste", async ({
+test("Gestión protege el saldo al debitar un cheque propio y revierte una apertura", async ({
   page,
 }) => {
   const {
@@ -297,18 +294,15 @@ test("Gestión debita un cheque propio contra un movimiento existente y revierte
     panel,
     dialog,
   } = await setup(page);
-  const move = async (category: string, account: string, name: string) => {
+  const move = async (account: string) => {
     await go("cuentas");
-    await button("Saldo inicial o ajuste").click();
-    await dialog
-      .locator(".adjustmentAccount select")
-      .selectOption("existing:" + account);
-    await field("category").selectOption({ label: category });
-    await field("operation").selectOption({ label: "Egreso" });
-    await field("name").fill(name);
+    await button("Registrar saldo inicial").click();
+    await dialog.locator(".adjustmentAccount select").selectOption("existing:" + account);
+    await field("name").fill("Apertura " + patente);
     await field("amount").fill("1200");
     return save();
   };
+  await move(bank.id);
   await go("cheques");
   await button("Nuevo cheque").click();
   await field("category").selectOption("Propio");
@@ -332,33 +326,16 @@ test("Gestión debita un cheque propio contra un movimiento existente y revierte
   expect(expense.v.outstanding).toBe(0);
   await open("cheques", check.id);
   await expect(field("status").locator("option[value=Anulado]")).toHaveCount(0);
-  await field("status").selectOption("Entregado");
-  await save();
-  expect(await balance(bank.id)).toBe(0);
-  const movement = await move(
-    "Movimiento bancario",
-    bank.id,
-    "Extracto " + patente,
-  );
-  expect(await balance(bank.id)).toBe(-1200);
-  await open("cheques", check.id);
+  expect(await balance(bank.id)).toBe(1200);
   await field("status").selectOption("Debitado");
+  await expect(field("bankMovement")).toHaveCount(0);
   await field("settlementDate").fill(hoy);
-  await save(undefined, 409);
-  await field("bankMovement").selectOption(movement.id);
   const settled = await save();
   expect(settled.v.status).toBe("Debitado");
-  expect(settled.v.bankMovement).toBe(movement.id);
-  expect(await balance(bank.id)).toBe(-1200);
-  expect(
-    (await panel()).rows.find((r) => r.id === movement.id)?.v.reversible,
-  ).toBe(0);
-  const adjustment = await move(
-    "Ajuste excepcional",
-    cash.id,
-    "Ajuste " + patente,
-  );
-  expect(await balance(cash.id)).toBe(-1200);
+  expect(await balance(bank.id)).toBe(0);
+  expect((await panel()).rows.find(r => r.id === settled.v.bankMovement)?.v.reversible).toBe(0);
+  const adjustment = await move(cash.id);
+  expect(await balance(cash.id)).toBe(1200);
   await go("cuentas");
   await page.getByPlaceholder("Buscar movimiento").fill("#" + adjustment.id);
   await page.locator(".cash-movement-row").click();
@@ -402,6 +379,7 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
     });
     expect(error).toBeNull();
   };
+  await run("operar_caja","apertura",{cuenta_id:cash.id,fecha:hoy,importe:"800.25",sentido:"ingreso",motivo:"Prueba"});
   const expense = await run("operar_comercio", "gasto", {
     fecha: hoy,
     importe: "1200.50",
@@ -500,7 +478,7 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
   });
   expect(await receipt()).toEqual({ confirmed: false });
   await save("Anular pago", 403);
-  expect(await balance(cash.id)).toBe(-800.25);
+  expect(await balance(cash.id)).toBe(0);
   expect((await api.rpc("informes", {})).error?.code).toBe("42501");
   expect(
     (
@@ -513,7 +491,7 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
   ).toBe("42501");
   await openPayment();
   await expect(button("Anular pago")).toHaveCount(0);
-  await expect(button("Saldo inicial o ajuste")).toHaveCount(0);
+  await expect(button("Registrar saldo inicial")).toHaveCount(0);
   await go("finanzas");
   await expect(
     page.getByText("Sin permiso para consultar Finanzas."),
@@ -538,11 +516,14 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
   );
   expect(vehicles).toHaveLength(1);
   expect(vehicles[0].v.photoCount).toBe(1);
-  expect(vehicles[0].v.photo).toBeUndefined();
+  const photo = String(vehicles[0].v.photo);
+  expect(photo).toMatch(/^\/api\/panel\/foto\//);
+  expect((await page.request.get(photo)).status()).toBe(200);
+  expect((await page.request.get(photo.replace("/panel/","/catalogo/"))).status()).toBe(404);
   await openPayment();
   await field("reason").fill("Importe incorrecto");
   await save("Anular pago");
-  expect(await balance(cash.id)).toBe(0);
+  expect(await balance(cash.id)).toBe(800.25);
   expect(await inspect()).toBe(1200.5);
   expect(
     (
@@ -553,7 +534,7 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
       })
     ).error,
   ).not.toBeNull();
-  expect(await balance(cash.id)).toBe(0);
+  expect(await balance(cash.id)).toBe(800.25);
 });
 
 test("Inicio y Finanzas concilian períodos y saldos actuales con Supabase", async ({
@@ -637,6 +618,7 @@ test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", 
 }) => {
   const { run, hoy, cash, balance, open, field, panel, dialog, save } =
     await setup(page);
+  await run("operar_caja","apertura",{cuenta_id:cash.id,fecha:hoy,importe:"500",sentido:"ingreso",motivo:"Prueba"});
   const expense = await run("operar_comercio", "gasto", {
     fecha: hoy,
     importe: "3000",
@@ -660,7 +642,7 @@ test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", 
   await expect(dialog.getByRole("alert")).toContainText(
     "No se recibió confirmación",
   );
-  expect(await balance(cash.id)).toBe(-500);
+  expect(await balance(cash.id)).toBe(0);
   await field("amount").fill("800");
   await pay.click();
   await expect(dialog.getByRole("alert")).toContainText(
@@ -672,7 +654,7 @@ test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", 
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
-  expect(await balance(cash.id)).toBe(-500);
+  expect(await balance(cash.id)).toBe(0);
   const snapshot = await panel();
   expect(snapshot.rows.find((r) => r.id === expense.id)?.v.outstanding).toBe(
     2500,
@@ -715,7 +697,7 @@ for (const width of [390, 1280]) {
     await expect(button("Guardar cambios")).toHaveCount(0);
     await dialog.getByLabel("Importe recibido").fill("3000");
     await dialog.getByLabel("Cuenta de ingreso").selectOption(cash.id);
-    await save("Registrar desembolso");
+    await save("Registrar ingreso del crédito");
     expect(await balance(cash.id)).toBe(3000);
     const snapshot = await panel();
     expect(snapshot.rows.find((r) => r.id === credit.id)?.v.receivable).toBe(
@@ -742,6 +724,7 @@ test("Gestión consulta el recibo tras recargar y evita repetir un pago confirma
   page,
 }) => {
   const { run, hoy, cash, balance, open, field, dialog } = await setup(page);
+  await run("operar_caja","apertura",{cuenta_id:cash.id,fecha:hoy,importe:"500",sentido:"ingreso",motivo:"Prueba"});
   const expense = await run("operar_comercio", "gasto", {
     fecha: hoy,
     importe: "3000",
@@ -768,7 +751,7 @@ test("Gestión consulta el recibo tras recargar y evita repetir un pago confirma
       .getByRole("button", { name: "Registrar pago de gasto" })
       .click();
     await expect(dialog.getByRole("alert")).toContainText(message);
-    expect(await balance(cash.id)).toBe(-500);
+    expect(await balance(cash.id)).toBe(0);
   }
   expect(sent).toBe(1);
 });
@@ -791,4 +774,53 @@ test("Una ficha abierta no confirma en nombre de otra sesión", async ({
   expect(
     (await panel()).rows.some((r) => r.v.name === "Sesión " + patente),
   ).toBe(false);
+});
+
+test("Cheque vencido sin venta, edición, cobro único y cuenta renombrada", async ({page})=>{
+ const {go,open,button,field,save,bank,balance,hoy,patente,dialog,panel}=await setup(page);
+ await go("cuentas");
+ await button("Editar cuenta").click();
+ await dialog.getByLabel("Cuenta a editar").selectOption(bank.id);
+ await field("name").fill("Banco "+patente);
+ await save();
+ expect((await panel()).accounts?.find(a=>a.id===bank.id)?.nombre).toBe("Banco "+patente);
+ await go("cheques");
+ await button("Nuevo cheque").click();
+ await field("category").selectOption("Tercero");
+ await field("name").fill(patente);
+ await field("bank").fill("Entidad");
+ await field("amount").fill("1300");
+ await field("due").fill("2020-01-01");
+ const check=await save();
+ await open("cheques",check.id);
+ await expect(field("status").locator("option:checked")).toHaveText("Vencido");
+ await field("amount").fill("1300,25");
+ expect((await save()).v.amount).toBe(1300.25);
+ await open("cheques",check.id);
+ await field("status").selectOption("Cobrado");
+ await field("settlementAccount").selectOption(bank.id);
+ await field("settlementDate").fill(hoy);
+ const settled=await save();
+ expect(settled.v.bankMovement).toBeTruthy();
+ expect(await balance(bank.id)).toBe(1300.25);
+ await open("cheques",check.id);
+ await expect(button("Guardar cambios")).toHaveCount(0);
+});
+
+test("Gasto futuro pendiente y egreso rechazado sin fondos",async({page})=>{
+ const {go,button,field,save,dialog,hoy,cash,balance,patente}=await setup(page);
+ await go("gastos");
+ await button("Nuevo gasto").click();
+ await field("category").selectOption("Variable");
+ await field("name").fill("Servicio "+patente);
+ await field("date").fill(hoy);
+ await field("amount").fill("1200");
+ await field("method").selectOption("Efectivo");
+ await field("account").selectOption(cash.id);
+ await save(undefined,409);
+ await expect(dialog.getByRole("alert")).toContainText("Saldo insuficiente");
+ await field("method").selectOption("Pendiente");
+ await field("date").fill("2099-01-01");
+ expect((await save()).v.outstanding).toBe(1200);
+ expect(await balance(cash.id)).toBe(0);
 });

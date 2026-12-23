@@ -184,7 +184,7 @@ export function Intake({ ctx, previous }: { ctx: Context; previous?: Unit }) {
                   </label>
                   <label>
                     Hasta
-                    <input type="date" name="hasta" min={ctx.today} required />
+                    <input type="date" name="hasta" min={ctx.today} />
                   </label>
                   <label>
                     Precio acordado (ARS)
@@ -369,7 +369,7 @@ export function Operations({
                         type="date"
                         name="vencimiento"
                         min={today}
-                        max={m?.hasta}
+                        max={m?.hasta ?? undefined}
                       />
                     </label>
                     <button name="accion" value="reservar">

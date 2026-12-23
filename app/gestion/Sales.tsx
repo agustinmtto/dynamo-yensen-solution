@@ -200,7 +200,7 @@ export function SaleWizard({
           (p) =>
             money(p.amount) <= 0 ||
             (p.method === "Cheque" &&
-              (!p.checkNumber || (p.destination !== "Titular" && (!p.due || !p.bank || !p.issuer)))) ||
+              (!p.checkNumber || (p.destination !== "Titular" && (!p.due || !p.bank)))) ||
             (["Transferencia", "Efectivo"].includes(p.method) &&
               p.destination !== "Titular" &&
               !p.account) ||
@@ -384,6 +384,7 @@ export function SaleWizard({
                     <input
                       required
                       inputMode="decimal"
+                      placeholder="Sin precio definido"
                       value={price}
                       onChange={(e) =>
                         setPrice(formatMoneyInput(e.target.value))
@@ -558,9 +559,8 @@ export function SaleWizard({
                         </label>
                         {p.destination !== "Titular" && <>
                         <label>
-                          Librador *
+                          Librador
                           <input
-                            required
                             value={p.issuer}
                             onChange={(e) =>
                               modify(i, "issuer", e.target.value)

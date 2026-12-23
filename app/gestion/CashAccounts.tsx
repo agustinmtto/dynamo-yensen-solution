@@ -1,3 +1,6 @@
+import { Modal } from "../shared";
+import { usePanelCommand, type CommandResult } from "./usePanelCommand";
+import type { PanelAccount } from "../business";
 import { useState } from "react";
 import {
   ArrowDownLeft,
@@ -254,12 +257,46 @@ function MovementRow({
   );
 }
 
+function EditAccount({accounts,persist}:{accounts:PanelAccount[];persist:(result:CommandResult)=>void}) {
+  const [id, choose] = useState("");
+  const [error, fail] = useState("");
+  const [busy, wait] = useState(false);
+  const submit = usePanelCommand();
+  const account = accounts.find(a => a.id === id);
+  return <>
+    <button className="back" onClick={() => { choose(accounts[0].id); fail(""); }}>Editar cuenta</button>
+    {account && <Modal title="Editar cuenta" close={() => choose("")}>
+      <form className="pad" onSubmit={async e => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        wait(true);
+        try {
+          persist(await submit({action:"editAccount",id,rev:account.version,v:{name:form.get("name"), bank:form.get("bank") ?? undefined}}));
+          choose("");
+        } catch (err) { fail(err instanceof Error ? err.message : "No se pudo editar la cuenta."); }
+        finally { wait(false); }
+      }}>
+        <label>Cuenta a editar<select value={id} onChange={e => choose(e.target.value)}>
+          {accounts.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+        </select></label>
+        <label key={id}>Nombre de la cuenta *<input name="name" required maxLength={100} defaultValue={account.nombre}/></label>
+        {account.tipo === "banco" && <label key={"bank"+id}>Banco *<input name="bank" required maxLength={100} defaultValue={account.banco ?? ""}/></label>}
+        {error && <p role="alert">{error}</p>}
+        <button className="btn" disabled={busy}>Guardar cambios</button>
+      </form>
+    </Modal>}
+  </>;
+}
 export function CashAccounts({
+  editable,
+  persist,
   showAllocation,
   summary,
   rows,
   open,
 }: {
+  editable?: PanelAccount[];
+  persist: (result:CommandResult)=>void;
   summary: CashSummary;
   rows: Item[];
   showAllocation: boolean;
@@ -296,10 +333,12 @@ export function CashAccounts({
       );
     })
     .sort((a, b) =>
-      String(b.v.date || "").localeCompare(String(a.v.date || "")),
+      String(b.v.date || "").localeCompare(String(a.v.date || "")) ||
+      String(b.v.createdAt || "").localeCompare(String(a.v.createdAt || "")),
     );
   return (
     <div className="cash-accounts">
+      {!!editable?.length && <EditAccount accounts={editable} persist={persist} />}
       <BalanceOverview
         showAllocation={showAllocation}
         summary={summary}

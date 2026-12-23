@@ -10,7 +10,7 @@ export const actions: Record<string, string> = {
   movimientos: "Registrar pago a taller",
   creditos: "Nuevo crédito",
   vencimientos: "Registrar cargo o pago",
-  cuentas: "Saldo inicial o ajuste",
+  cuentas: "Registrar saldo inicial",
   gastos: "Nuevo gasto",
 };
 

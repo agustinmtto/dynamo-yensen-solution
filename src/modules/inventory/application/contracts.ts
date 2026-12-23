@@ -56,7 +56,7 @@ const terms = z.discriminatedUnion("tipo", [
     tipo: z.literal("mandato"),
     titular_id: z.uuid(),
     desde: z.iso.date(),
-    hasta: z.iso.date(),
+    hasta: z.preprocess((v) => v || undefined, z.iso.date().optional()),
     precio_acordado: amount,
     tipo_comision: z.enum(["fija", "porcentual"]),
     valor_comision: z
@@ -129,7 +129,7 @@ const row = z.object({
     .object({
       id: z.uuid(),
       desde: z.string(),
-      hasta: z.string(),
+      hasta: z.string().nullable(),
       estado: z.string(),
       titular: text,
       precio: text,

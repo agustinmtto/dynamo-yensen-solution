@@ -154,6 +154,7 @@ export function MandateFields({
                     <input
                       name={"mandate_" + f}
                       required={required}
+                      placeholder={f === "tax" ? "11 dígitos" : undefined}
                       inputMode={
                         moneyFields.includes(f) ? "decimal" : undefined
                       }

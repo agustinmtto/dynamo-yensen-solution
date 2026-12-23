@@ -124,7 +124,7 @@ Table negocio.mandatos {
   ingreso_id uuid [not null]
   titular_id uuid [not null]
   desde date [not null]
-  hasta date [not null]
+  hasta date
   precio_acordado numeric(18,2) [not null]
   tipo_comision text [not null, note: 'fija o porcentual']
   valor_comision numeric(18,4) [not null]
@@ -317,6 +317,7 @@ Table negocio.cheques {
 }
 
 Table negocio.eventos_cheque {
+  movimiento_id uuid [unique]
   id uuid [pk]
   cheque_id uuid [not null]
   estado_anterior text
@@ -389,6 +390,7 @@ Ref: negocio.pagos.gasto_id > negocio.gastos.id
 Ref: negocio.pagos.cuenta_id > negocio.cuentas.id
 Ref: negocio.cheques.id - negocio.pagos.cheque_id
 Ref: negocio.cheques.cuenta_emisora_id > negocio.cuentas.id
+Ref: negocio.eventos_cheque.movimiento_id - negocio.movimientos_caja.id
 Ref: negocio.eventos_cheque.cheque_id > negocio.cheques.id
 Ref: negocio.eventos_cheque.usuario_id > privado.usuarios.id
 Ref: negocio.movimientos_caja.cuenta_id > negocio.cuentas.id

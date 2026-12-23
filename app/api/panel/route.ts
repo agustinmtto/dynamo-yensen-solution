@@ -20,7 +20,7 @@ async function activeAccounts(client: Client) {
   return result.success
     ? result.data.cuentas
         .filter((a) => !a.motivo)
-        .map(({ id, nombre, tipo }) => ({ id, nombre, tipo }))
+        .map(({ id, nombre, tipo, banco, version }) => ({ id, nombre, tipo, banco, version }))
     : [];
 }
 const fields = z.record(z.string(), z.union([z.string(), z.number()]));
@@ -44,6 +44,7 @@ async function read(client: Client) {
   const meta = z
     .object({
       documentos: z.record(z.uuid(), z.string()).nullable(),
+      privadas: z.record(z.uuid(), z.uuid()).nullable(),
       fotos: z.record(z.uuid(), z.uuid()).nullable(),
     })
     .safeParse(files.data);
@@ -63,6 +64,10 @@ async function read(client: Client) {
       pdf = meta.data.documentos?.[row.id];
     if (photo && row.kind === "vehiculos")
       row.v.photo = "/api/catalogo/foto/" + photo;
+    else if (row.kind === "vehiculos" && meta.data.privadas?.[row.id])
+      row.v.photo = "/api/panel/foto/" + meta.data.privadas[row.id];
+    if (row.kind === "cuentas" && typeof row.v.name === "string")
+      row.v.name = row.v.name.replace(/^desembolso\b/i, "Crédito");
     if (pdf && row.kind === "mandatos")
       row.v.agreementFile = "/stock/documento?ruta=" + encodeURIComponent(pdf);
     if (
@@ -207,6 +212,11 @@ export async function POST(req: Request) {
   const current = await read(client);
   if (!current) return denied();
   if (d.kind === "vehiculos") {
+    if (d.mandate) {
+      if (!String(v.plate ?? "").trim()) return error("Indicá la patente de la unidad en mandato.");
+      m.tax = String(m.tax ?? "").replace(/[\s-]/g, "");
+      if (!/^\d{11}$/.test(m.tax)) return error("El CUIL/CUIT del titular debe tener 11 dígitos.");
+    }
     if (v.entryType !== undefined && !["Propio", "Mandato de venta"].includes(String(v.entryType)))
       return error("Revisá el tipo de ingreso.");
     if (v.state === "Fuera de stock" &&
@@ -315,9 +325,14 @@ export async function POST(req: Request) {
   if (d.kind === "movimientos" && !d.id && !current.rows.some((r) =>
     r.kind === "trabajos" && r.id === v.work && r.v.shop === v.shop))
     return error("Seleccioná un arreglo facturado del taller indicado.");
-  if (d.kind === "cheques" && d.id && original?.v.status === v.status)
-    return error("El cheque ya tiene ese estado.");
+  if (d.kind === "cuentas" && !d.id && !d.action &&
+      (v.category !== "Saldo inicial" || v.operation !== "Ingreso"))
+    return error("Solo se puede registrar el saldo inicial. Los demás movimientos se generan desde cada operación.");
   async function command(c: Client) {
+    if (d.action === "editAccount")
+      return c.rpc("operar_caja", args("editar_cuenta", {
+        id: d.id, version: d.rev, nombre: v.name, banco: v.bank, motivo: "Edición de cuenta en Gestión"
+      }));
     if (d.action === "cancelPayment")
       return c.rpc("anular_pago", {
         pago: String(original?.v.cancelPayment),
@@ -387,6 +402,13 @@ export async function POST(req: Request) {
         };
         if (d.kind === "cheques" && d.id && original?.kind === "cheques") {
           const previous = original.v;
+          if (previous.status === v.status)
+            return c.rpc("operar_caja", args("editar_cheque", {
+              id: d.id, version: d.rev, motivo: "Edición de cheque en Gestión",
+              numero: v.name, importe: importe ?? previous.amount,
+              vencimiento: v.due ?? previous.due, emision: optional(v.date),
+              banco: v.bank, librador: v.issuer, beneficiario: v.beneficiary, recibido_de: v.received,
+            }));
           if (
             [
               "name",
@@ -439,7 +461,7 @@ export async function POST(req: Request) {
                     ? account(previous.accountId)
                     : account(v.settlementAccount),
                 fecha: v.settlementDate,
-                movimiento_id: optional(v.bankMovement),
+
               }),
             );
           }
@@ -484,6 +506,7 @@ export async function POST(req: Request) {
               importe,
               id: v.car,
               persona_id: accion === "credito" ? optional(v.creditor) : v.shop,
+              nuevo_taller: accion === "trabajo" ? optional(v.newShop) : undefined,
               categoria: v.category,
               vencimiento: optional(v.due),
               pago: paid ? pago : undefined,
@@ -680,6 +703,9 @@ export async function POST(req: Request) {
       tipo_inmutable: "El tipo de ingreso no puede cambiarse desde la ficha.",
       conflicto_publicacion: "La publicación cambió. Revisá el precio y la descripción actuales antes de guardar.",
       revisar_titular: "El documento ya figura en Personas. Verificá nombre, teléfono y rol de titular.",
+      saldo_insuficiente: "Saldo insuficiente en la cuenta para registrar ese egreso.",
+      cheque_anticipado: "La fecha de cobro o débito debe ser igual o posterior al vencimiento.",
+      cuenta_invalida: "Revisá la fecha de apertura y la cuenta elegida.",
       reservado: "Liberá la reserva antes de cambiar el estado.",
       conflicto: "La ficha cambió. Revisá los valores actuales antes de guardar.",
     };
@@ -697,7 +723,7 @@ export async function POST(req: Request) {
         : result.error.message === "apertura_tardia"
           ? "La cuenta ya tiene actividad. No admite otro saldo inicial."
           : result.error.message === "seleccionar_movimiento"
-            ? "Seleccioná el movimiento bancario coincidente."
+            ? "Ya hay un asiento bancario coincidente. Revisá la conciliación antes de duplicar el movimiento."
             : "Revisá los datos, el estado y las cuentas de la operación.",
     );
   const updated = await read(client);

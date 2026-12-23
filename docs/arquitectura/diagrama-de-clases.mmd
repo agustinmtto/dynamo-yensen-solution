@@ -110,7 +110,7 @@ class mandatos {
     +uuid ingreso_id
     +uuid titular_id
     +date desde
-    +date hasta
+    +date hasta_opcional
     +decimal precio_acordado
     +text tipo_comision
     +decimal valor_comision
@@ -286,6 +286,7 @@ class cheques {
 }
 
 class eventos_cheque {
+    +uuid movimiento_id
     +uuid id
     +uuid cheque_id
     +text estado_anterior
@@ -354,6 +355,7 @@ pagos "0..*" --> "0..1" gastos : gasto
 pagos "0..*" --> "0..1" cuentas : cuenta
 pagos "0..1" --> "0..1" cheques : cheque
 cheques "0..*" --> "0..1" cuentas : cuenta emisora
+eventos_cheque "0..1" --> "0..1" movimientos_caja : asiento_directo
 eventos_cheque "0..*" --> "1" cheques : cheque
 eventos_cheque "0..*" --> "1" usuarios : usuario
 movimientos_caja "0..*" --> "1" cuentas : cuenta

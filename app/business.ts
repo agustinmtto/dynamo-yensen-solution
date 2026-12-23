@@ -14,6 +14,8 @@ export type Item = {
 export type PanelAccount = {
   id: string;
   nombre: string;
+  version?: number;
+  banco?: string | null;
   tipo: "caja" | "banco";
 };
 export type Store = {
@@ -43,7 +45,7 @@ export const sections: Record<string, string> = {
 };
 const forms: Record<string, string> = {
   vehiculos:
-    "brand model modelVersion year km gear fuel state price plate chassis color body entryType opening internal",
+    "brand model year km gear fuel state price plate color body entryType opening internal",
   trabajos: "name car shop supplier date amount invoice",
   precios:
     "name category number date yearText plate color extra body amount currency car",
@@ -52,7 +54,7 @@ const forms: Record<string, string> = {
   cuotas:
     "plan operation name status date due amount method account check destination allocation reference",
   cheques:
-    "name category amount due status date bank received issuer account beneficiary operationId settlementAccount settlementDate bankMovement",
+    "name category amount due status date bank received issuer account beneficiary operationId settlementAccount settlementDate",
   mecanicos: "name phone city tax",
   movimientos:
     "shop operation work charge date name invoice vehicle car amount method check account",
@@ -474,6 +476,14 @@ export function related(r: Item, rows: Item[]) {
         (children.size > 0 && Object.keys(links).some((k) => children.has(String(x.v[k]))))),
   );
 }
+export function chequeStatus(r: Item, today = day()) {
+  const status = String(r.v.status);
+  if (["En cartera", "Depositado", "Emitido", "Entregado"].includes(status)) {
+    if (r.v.due && String(r.v.due) < today) return "Vencido";
+    if (status === "Depositado") return "En cartera";
+  }
+  return status;
+}
 export function due(r: Item) {
   // Un crédito de PostgreSQL ya tiene su propia cuota en Agenda.
   if (r.kind === "creditos" && r.v.receivable != null) return "";
@@ -588,7 +598,6 @@ export function requiredFields(kind: string, v: Fields) {
       "phone",
       "tax",
       "date",
-      "due",
       "agreedPrice",
       "commissionType",
       "commission",
@@ -596,6 +605,8 @@ export function requiredFields(kind: string, v: Fields) {
     ],
   };
   const out = [...(base[kind] || [])];
+  if (kind === "vehiculos" && v.entryType === "Mandato de venta") out.push("plate");
+  if (kind === "cheques" && v.category === "Tercero") out.push("bank");
   if (["cuotas", "vencimientos"].includes(kind) && v.status === "Registrado")
     out.push("amount", "date");
   if (["cuotas", "vencimientos"].includes(kind) && v.status === "Programado")

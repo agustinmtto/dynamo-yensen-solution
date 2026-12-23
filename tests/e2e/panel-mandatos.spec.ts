@@ -177,12 +177,14 @@ for (const width of [390, 1280]) {
         mandate_phone: "1111111111",
         mandate_tax: tax,
         mandate_date: hoy,
-        mandate_due: "2099-01-01",
+
         mandate_agreedPrice: "1000000",
         mandate_commission: "12",
         mandate_agreement: "Referencia " + patente,
       }))
         await field(key).fill(value);
+      await expect(field("mandate_due")).not.toBeRequired();
+      await expect(field("plate")).toBeRequired();
       const saved = page.waitForResponse(
         (r) =>
           r.url().endsWith("/api/panel") && r.request().method() === "POST",

@@ -187,7 +187,7 @@ async function Directory({ params }: { params: Params }) {
             {p.nota_interna && <p>{p.nota_interna}</p>}
             {m && (
               <p>
-                {m.titular} · {date(m.desde)} al {date(m.hasta)}{" "}
+                {m.titular} · {date(m.desde)} {m.hasta ? "al " + date(m.hasta) : "· Sin vencimiento"}{" "}
                 {m.precio &&
                   " · ARS " +
                     m.precio +

@@ -27,6 +27,7 @@ import {
 import { Logo, Photo, values } from "../shared";
 import { day, dateLabel, clean } from "../model";
 import {
+  chequeStatus,
   clientAccounts,
   workshopOutstanding,
   workshopTotals,
@@ -301,7 +302,7 @@ export default function Admin() {
   const finances = financeSummary(rows, store.accounts);
   const open = (r: Item) =>
       push((a) => [
-        ...a,
+        ...a.slice(0, 1),
         r.kind === "pagos"
           ? index.get(String(r.v.sale)) || r
           : r.kind === "cuentas" && (r.v.generated || r.v.settlement)
@@ -468,7 +469,7 @@ export default function Admin() {
           ? "Revisar"
           : kind === "gastos" && v.method === "Pendiente"
             ? "Pendiente"
-            : v.status || v.state;
+            : kind === "cheques" ? chequeStatus(r) : v.status || v.state;
     const entry = (
       <button
         key={kind + "-" + r.id}
@@ -627,16 +628,11 @@ export default function Admin() {
       </section>
     );
   }
-  const groups =
-    page === "gastos"
-      ? "period"
-      : page === "cheques"
-        ? filter
-          ? "status"
-          : "category"
-        : page === "cuotas"
-          ? "status"
-          : "";
+  const groups = page === "cuotas" ? "status" : "";
+  const expenseTotal = page === "gastos" ? list.reduce((n,x) => n + Math.round(Number(x.v.amount)*100),0) : 0;
+  const expenseDue = page === "gastos" ? list.reduce((n,x) => n + Math.round(Number(x.v.outstanding || 0)*100),0) : 0;
+  const alerts = page === "cheques" ? list.filter(x => due(x) && due(x) <= day(7)) : [];
+  const late = alerts.filter(x => due(x) < day()).length;
   const pendingTop = stack[stack.length - 1];
   const top = pendingTop?.id
     ? rows.find((x) => x.id === pendingTop.id && x.kind === pendingTop.kind) ||
@@ -890,6 +886,8 @@ export default function Admin() {
             {page === "cuentas" && has("caja.ver") && (
               <CashAccounts
                 showAllocation={has("comercio.ver")}
+                editable={canCreate("cuentas") ? store.accounts : undefined}
+                persist={persist}
                 summary={finances}
                 rows={rows}
                 open={open}
@@ -930,6 +928,16 @@ export default function Admin() {
             page === "cuentas" ||
             (page === "resumen" && !q) ? null : (
               <>
+                {page === "gastos" && list.length > 0 && (
+                  <div className="summaryBands">
+                    <div><small>Total de gastos</small><strong>{amountLabel(expenseTotal / 100, "$")}</strong></div>
+                    <div><small>Pagado</small><strong>{amountLabel((expenseTotal-expenseDue) / 100, "$")}</strong></div>
+                    <div><small>Pendiente</small><strong>{amountLabel(expenseDue / 100, "$")}</strong></div>
+                  </div>
+                )}
+                {alerts.length > 0 && <p className="caution" role="status">
+                  Cheques vencidos: {late} · Vencen hoy o en los próximos 7 días: {alerts.length-late}
+                </p>}
                 {groups && (
                   <div className="summaryBands">
                     {Array.from(
@@ -965,7 +973,7 @@ export default function Admin() {
                           </strong>
                           <small>
                             {amounts.length} importes numéricos
-                            {page === "cheques" ? " · valor nominal" : ""}
+
                           </small>
                         </div>
                       );

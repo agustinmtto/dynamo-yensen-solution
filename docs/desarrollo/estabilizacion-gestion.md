@@ -325,3 +325,9 @@ El editor general pedía GET al terminar un POST que ya devolvía todas las fila
 - [x] C5. Extracciones independientes, medición reproducible, matriz financiera, documentación y candidata. Sin cambio de esquema respecto de a3897ed.
 
 No se hizo despliegue. La aceptación de Yensen, SEG-01, puestos, comprobantes, reversión de ventas cobradas y recuperación fuera del clúster continúan pendientes. La [matriz de equivalencia](../infraestructura/paridad-gestion.md) conserva las variantes manuales sin evidencia individual. El historial inicial de este documento se mantiene sin alterar.
+
+## Pruebas funcionales posteriores a la estabilización
+
+Revisión de las diez páginas de pruebas de los operadores. Rama independiente desde 775e200. Personas reúne identidades con roles, incluidas fichas sintéticas de prueba. Crear un titular o taller no lo convierte en comprador. Se conserva cada fila de auditoría y se agrupan en la ficha los cambios simultáneos del mismo autor.
+
+Primera implementación de la revisión de Gestión, vencimiento opcional de mandatos, fotos internas, talleres, cuentas, cheques, créditos y gastos. Se incorporaron casos de navegador y se ajustaron aperturas para impedir sobregiros. Validación en curso sobre datos sintéticos.

@@ -35,8 +35,12 @@ for (const width of [1280, 390]) {
       await page.reload();
       await page.getByPlaceholder("Buscar en esta sección").fill("#" + unit.id);
       await page.locator("button.record-entry").click();
-      await expect(field("modelVersion")).toHaveValue("TEST LX");
-      await expect(field("chassis")).toHaveValue("TEST" + patente);
+      await expect(field("modelVersion")).toHaveCount(0);
+      await expect(field("chassis")).toHaveCount(0);
+      const snapshot = await (await page.request.get("/api/panel")).json();
+      const stored = snapshot.rows.find((r: {id:string}) => r.id === unit.id);
+      expect(stored.v.modelVersion).toBe("TEST LX");
+      expect(stored.v.chassis).toBe("TEST" + patente);
       await expect(
         dialog.getByRole("button", { name: "Mandato de venta" }),
       ).toBeDisabled();
