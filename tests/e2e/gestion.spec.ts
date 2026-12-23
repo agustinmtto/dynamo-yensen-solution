@@ -148,7 +148,9 @@ test("Gestión registra caja, gastos y taller sin duplicar saldos", async ({
       await open("vehiculos", car.id);
       await button("Nuevo arreglo").click();
       if (!shopId) {
-        await dialog.getByRole("button", {name:"Nuevo taller", exact:true}).click();
+        await dialog
+          .getByRole("button", { name: "Nuevo taller", exact: true })
+          .click();
         await expect(dialog).toHaveCount(1);
         await expect(field("shop")).toHaveCount(0);
         await field("newShop").fill("Taller " + patente);
@@ -174,6 +176,10 @@ test("Gestión registra caja, gastos y taller sin duplicar saldos", async ({
     }
     expect(await balance(cash.id)).toBe(448500);
     await open("trabajos", first.id);
+    await expect(dialog.locator(".balance")).toContainText("50.000");
+    await dialog.locator(".history button.relation").first().click();
+    await expect(dialog.locator(".history")).toHaveCount(0);
+    await dialog.getByRole("button",{name:/Volver al registro anterior/}).click();
     await expect(dialog.locator(".balance")).toContainText("50.000");
   });
 });
@@ -244,7 +250,9 @@ test("Gestión cobra con cheque y acredita una sola vez", async ({ page }) => {
       ),
     ).toHaveLength(1);
     await open("cheques", check.id);
-    await expect(field("status").locator("option[value=Depositado]")).toHaveCount(0);
+    await expect(
+      field("status").locator("option[value=Depositado]"),
+    ).toHaveCount(0);
     await field("status").selectOption({ label: "Cobrado" });
     await field("settlementAccount").selectOption(bank.id);
     await field("settlementDate").fill(hoy);
@@ -300,7 +308,9 @@ test("Gestión protege el saldo al debitar un cheque propio y revierte una apert
   const move = async (account: string) => {
     await go("cuentas");
     await button("Registrar saldo inicial").click();
-    await dialog.locator(".adjustmentAccount select").selectOption("existing:" + account);
+    await dialog
+      .locator(".adjustmentAccount select")
+      .selectOption("existing:" + account);
     await field("name").fill("Apertura " + patente);
     await field("amount").fill("1200");
     return save();
@@ -336,7 +346,10 @@ test("Gestión protege el saldo al debitar un cheque propio y revierte una apert
   const settled = await save();
   expect(settled.v.status).toBe("Debitado");
   expect(await balance(bank.id)).toBe(0);
-  expect((await panel()).rows.find(r => r.id === settled.v.bankMovement)?.v.reversible).toBe(0);
+  expect(
+    (await panel()).rows.find((r) => r.id === settled.v.bankMovement)?.v
+      .reversible,
+  ).toBe(0);
   const adjustment = await move(cash.id);
   expect(await balance(cash.id)).toBe(1200);
   await go("cuentas");
@@ -382,7 +395,13 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
     });
     expect(error).toBeNull();
   };
-  await run("operar_caja","apertura",{cuenta_id:cash.id,fecha:hoy,importe:"800.25",sentido:"ingreso",motivo:"Prueba"});
+  await run("operar_caja", "apertura", {
+    cuenta_id: cash.id,
+    fecha: hoy,
+    importe: "800.25",
+    sentido: "ingreso",
+    motivo: "Prueba",
+  });
   const expense = await run("operar_comercio", "gasto", {
     fecha: hoy,
     importe: "1200.50",
@@ -522,7 +541,9 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
   const photo = String(vehicles[0].v.photo);
   expect(photo).toMatch(/^\/api\/panel\/foto\//);
   expect((await page.request.get(photo)).status()).toBe(200);
-  expect((await page.request.get(photo.replace("/panel/","/catalogo/"))).status()).toBe(404);
+  expect(
+    (await page.request.get(photo.replace("/panel/", "/catalogo/"))).status(),
+  ).toBe(404);
   await openPayment();
   await field("reason").fill("Importe incorrecto");
   await save("Anular pago");
@@ -621,7 +642,13 @@ test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", 
 }) => {
   const { run, hoy, cash, balance, open, field, panel, dialog, save } =
     await setup(page);
-  await run("operar_caja","apertura",{cuenta_id:cash.id,fecha:hoy,importe:"500",sentido:"ingreso",motivo:"Prueba"});
+  await run("operar_caja", "apertura", {
+    cuenta_id: cash.id,
+    fecha: hoy,
+    importe: "500",
+    sentido: "ingreso",
+    motivo: "Prueba",
+  });
   const expense = await run("operar_comercio", "gasto", {
     fecha: hoy,
     importe: "3000",
@@ -664,7 +691,10 @@ test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", 
   );
   expect(
     snapshot.rows.filter(
-      (r) => r.kind === "cuentas" && r.v.accountId === cash.id,
+      (r) =>
+        r.kind === "cuentas" &&
+        r.v.accountId === cash.id &&
+        r.v.operation === "Egreso",
     ),
   ).toHaveLength(1);
 });
@@ -710,6 +740,8 @@ for (const width of [390, 1280]) {
       (r) => r.v.credit === credit.id && r.v.status === "Programado",
     )!;
     await open("agenda", scheduled.id);
+    await expect(field("credit")).toHaveValue(credit.id);
+    await expect(dialog.getByRole("button", {name:"Nuevo crédito"})).toHaveCount(0);
     await expect(
       field("status").locator("option[value=Programado]"),
     ).toHaveCount(0);
@@ -727,7 +759,13 @@ test("Gestión consulta el recibo tras recargar y evita repetir un pago confirma
   page,
 }) => {
   const { run, hoy, cash, balance, open, field, dialog } = await setup(page);
-  await run("operar_caja","apertura",{cuenta_id:cash.id,fecha:hoy,importe:"500",sentido:"ingreso",motivo:"Prueba"});
+  await run("operar_caja", "apertura", {
+    cuenta_id: cash.id,
+    fecha: hoy,
+    importe: "500",
+    sentido: "ingreso",
+    motivo: "Prueba",
+  });
   const expense = await run("operar_comercio", "gasto", {
     fecha: hoy,
     importe: "3000",
@@ -779,51 +817,70 @@ test("Una ficha abierta no confirma en nombre de otra sesión", async ({
   ).toBe(false);
 });
 
-test("Cheque vencido sin venta, edición, cobro único y cuenta renombrada", async ({page})=>{
- const {go,open,button,field,save,bank,balance,hoy,patente,dialog,panel}=await setup(page);
- await go("cuentas");
- await button("Editar cuenta").click();
- await dialog.getByLabel("Cuenta a editar").selectOption(bank.id);
- await field("name").fill("Banco "+patente);
- await save();
- expect((await panel()).accounts?.find(a=>a.id===bank.id)?.nombre).toBe("Banco "+patente);
- await go("cheques");
- await button("Nuevo cheque").click();
- await field("category").selectOption("Tercero");
- await field("name").fill(patente);
- await field("bank").fill("Entidad");
- await field("amount").fill("1300");
- await field("due").fill("2020-01-01");
- const check=await save();
- await open("cheques",check.id);
- await expect(field("status").locator("option:checked")).toHaveText("Vencido");
- await field("amount").fill("1300,25");
- expect((await save()).v.amount).toBe(1300.25);
- await open("cheques",check.id);
- await field("status").selectOption("Cobrado");
- await field("settlementAccount").selectOption(bank.id);
- await field("settlementDate").fill(hoy);
- const settled=await save();
- expect(settled.v.bankMovement).toBeTruthy();
- expect(await balance(bank.id)).toBe(1300.25);
- await open("cheques",check.id);
- await expect(button("Guardar cambios")).toHaveCount(0);
+test("Cheque vencido sin venta, edición, cobro único y cuenta renombrada", async ({
+  page,
+}) => {
+  const {
+    go,
+    open,
+    button,
+    field,
+    save,
+    bank,
+    balance,
+    hoy,
+    patente,
+    dialog,
+    panel,
+  } = await setup(page);
+  await go("cuentas");
+  await button("Editar cuenta").click();
+  await dialog.getByLabel("Cuenta a editar").selectOption(bank.id);
+  await field("name").fill("Banco " + patente);
+  await save();
+  expect((await panel()).accounts?.find((a) => a.id === bank.id)?.nombre).toBe(
+    "Banco " + patente,
+  );
+  await go("cheques");
+  await button("Nuevo cheque").click();
+  await field("category").selectOption("Tercero");
+  await field("name").fill(patente);
+  await field("bank").fill("Entidad");
+  await field("amount").fill("1300");
+  await field("due").fill("2020-01-01");
+  const check = await save();
+  await open("cheques", check.id);
+  await expect(field("status").locator("option:checked")).toHaveText("Vencido");
+  await field("amount").fill("1300,25");
+  expect((await save()).v.amount).toBe(1300.25);
+  await open("cheques", check.id);
+  await field("status").selectOption("Cobrado");
+  await field("settlementAccount").selectOption(bank.id);
+  await field("settlementDate").fill(hoy);
+  const settled = await save();
+  expect(settled.v.bankMovement).toBeTruthy();
+  expect(await balance(bank.id)).toBe(1300.25);
+  await open("cheques", check.id);
+  await expect(button("Guardar cambios")).toHaveCount(0);
 });
 
-test("Gasto futuro pendiente y egreso rechazado sin fondos",async({page})=>{
- const {go,button,field,save,dialog,hoy,cash,balance,patente}=await setup(page);
- await go("gastos");
- await button("Nuevo gasto").click();
- await field("category").selectOption("Variable");
- await field("name").fill("Servicio "+patente);
- await field("date").fill(hoy);
- await field("amount").fill("1200");
- await field("method").selectOption("Efectivo");
- await field("account").selectOption(cash.id);
- await save(undefined,409);
- await expect(dialog.getByRole("alert")).toContainText("Saldo insuficiente");
- await field("method").selectOption("Pendiente");
- await field("date").fill("2099-01-01");
- expect((await save()).v.outstanding).toBe(1200);
- expect(await balance(cash.id)).toBe(0);
+test("Gasto futuro pendiente y egreso rechazado sin fondos", async ({
+  page,
+}) => {
+  const { go, button, field, save, dialog, hoy, cash, balance, patente } =
+    await setup(page);
+  await go("gastos");
+  await button("Nuevo gasto").click();
+  await field("category").selectOption("Variable");
+  await field("name").fill("Servicio " + patente);
+  await field("date").fill(hoy);
+  await field("amount").fill("1200");
+  await field("method").selectOption("Efectivo");
+  await field("account").selectOption(cash.id);
+  await save(undefined, 409);
+  await expect(dialog.getByRole("alert")).toContainText("Saldo insuficiente");
+  await field("method").selectOption("Pendiente");
+  await field("date").fill("2099-01-01");
+  expect((await save()).v.outstanding).toBe(1200);
+  expect(await balance(cash.id)).toBe(0);
 });

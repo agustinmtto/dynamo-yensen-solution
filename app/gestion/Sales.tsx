@@ -274,7 +274,6 @@ export function SaleWizard({
   return (
     <Modal wide title="Registrar venta" close={busy ? () => {} : close}>
       <div className="pad saleWizard">
-        <h2>Registrar venta</h2>
         <div className="wizardSteps">
           {["Operación", "Forma de pago", "Confirmar"].map((x, i) => (
             <span

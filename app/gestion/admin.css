@@ -1378,25 +1378,70 @@ label {
   }
 }
 
-.admin .fieldHead { justify-content: flex-start; gap: 4px; }
-.admin .fieldHead .inlineAdd { margin-left: auto; }
-.admin .clientProfile { display: grid; gap: 14px; min-width: 0; }
-.admin .clientProfile > h3 { margin: 10px 0 0; }
+.admin .fieldHead {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.admin .fieldHead .inlineAdd {
+  margin-left: auto;
+}
+.admin .clientProfile {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.admin .clientProfile > h3 {
+  margin: 10px 0 0;
+}
 .admin .clientProfile > .planNet {
-  background: #fff3cc; border-radius: 12px; padding: 16px;
-  font-size: 20px; flex-wrap: wrap;
+  background: #fff3cc;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 20px;
+  flex-wrap: wrap;
 }
-.admin .clientProfile > .planNet :is(small,strong) { color: #352707; }
-.admin .clientProfile .planCard { margin: 0; padding: 16px; }
-.admin .clientProfile .planCard .planNet { padding-block: 10px; }
+.admin .clientProfile > .planNet :is(small, strong) {
+  color: #352707;
+}
+.admin .clientProfile .planCard {
+  margin: 0;
+  padding: 16px;
+}
+.admin .clientProfile .planCard .planNet {
+  padding-block: 10px;
+}
 .admin dialog .modalHeader {
-  position: sticky; top: 0; z-index: 6; display: flex; align-items: center;
-  justify-content: space-between; padding: 8px 20px; background: white;
-  border-bottom: 1px solid var(--line); gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
 }
-.admin dialog .modalHeader > span {display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere;}
-.admin dialog .modalHeader .close {position: static; flex: none;}
-.admin dialog {scroll-padding-top: 74px;}
-.admin .dashboard-task-grid {grid-template-columns: repeat(auto-fit,minmax(min(100%, 285px),1fr));}
-.admin .dashboard-task-group {min-width: 0; overflow-wrap: anywhere;}
-.admin .dashboard-task {flex-wrap: wrap;}
+.admin dialog .modalHeader > span {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.admin dialog .modalHeader .close {
+  position: static;
+  flex: none;
+}
+.admin dialog {
+  scroll-padding-top: 74px;
+}
+.admin .dashboard-task-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+}
+.admin .dashboard-task-group {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin .dashboard-task {
+  flex-wrap: wrap;
+}

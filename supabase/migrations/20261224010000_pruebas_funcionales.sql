@@ -10,6 +10,24 @@ create unique index cheque_tercero on negocio.cheques(lower(banco),coalesce(lowe
 -- Sólo los cheques sin pago asociado necesitan un vínculo directo al asiento.
 alter table negocio.eventos_cheque add column movimiento_id uuid unique references negocio.movimientos_caja;
 
+-- Exigir patente en altas y reingresos por mandato. Conservar el historial anterior.
+create function privado.controlar_patente_mandato() returns trigger language plpgsql set search_path='' as $$
+begin
+ if tg_table_name='ingresos_stock' then
+  if new.tipo='mandato' and not exists(select from negocio.vehiculos where id=new.vehiculo_id and patente_normalizada is not null)
+   then raise exception 'patente_mandato'; end if;
+ elsif new.patente_normalizada is null and exists(
+   select from negocio.ingresos_stock where vehiculo_id=new.id and tipo='mandato' and fecha_salida is null
+ ) then raise exception 'patente_mandato'; end if;
+ return new;
+end $$;
+revoke all on function privado.controlar_patente_mandato from public,anon,authenticated;
+create trigger patente_al_ingresar before insert on negocio.ingresos_stock
+ for each row execute function privado.controlar_patente_mandato();
+create trigger patente_al_editar before update of patente_normalizada on negocio.vehiculos
+ for each row when (old.patente_normalizada is distinct from new.patente_normalizada)
+ execute function privado.controlar_patente_mandato();
+
 -- Serializar por cuenta antes de releer el saldo. Proteger también las reversiones
 -- y el saldo al cierre de cada día si se carga un egreso retroactivo.
 create function privado.controlar_saldo() returns trigger language plpgsql set search_path='' as $$

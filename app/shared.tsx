@@ -155,7 +155,7 @@ export function Modal({
     >
       <div className="inside">
         <div className="modalHeader">
-          <span>{title}</span>
+          <span role="heading" aria-level={2}>{title}</span>
           <button
             type="button"
             className="circle close"

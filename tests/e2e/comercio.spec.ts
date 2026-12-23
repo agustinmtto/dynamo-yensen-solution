@@ -51,6 +51,9 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
   expect((await request.get(photo)).status()).toBe(200);
   const reservation = await run("operar_stock", "reservar", unit);
   expect((await request.get(photo)).status()).toBe(404);
+  const internal = photo.replace("/catalogo/", "/panel/");
+  expect((await page.request.get(internal)).status()).toBe(200);
+  expect((await request.get(internal)).status()).toBe(404);
   await run("operar_stock", "liberar", reservation);
   expect((await request.get(photo)).status()).toBe(200);
   expect((await request.post("/api/catalogo")).status()).toBe(405);
@@ -121,6 +124,7 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
       },
       mandate: {
         name: "Responsable de prueba",
+        tax: "20" + String(parseInt(patente, 16)).padStart(10,"0").slice(-9),
         phone: "1111111111",
         date: hoy,
         due: "2099-01-01",
@@ -247,7 +251,11 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     await page.goto("/gestion#ventas");
     await page.getByRole("button", { name: "Registrar venta" }).click();
     const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Vehículo *").selectOption(row.id);
+    await expect(dialog.getByLabel("Precio base")).toHaveValue("1.000.000");
     await dialog.getByLabel("Vehículo *").selectOption(car.id);
+    await expect(dialog.getByLabel("Precio base")).toHaveValue("");
+    await expect(dialog.getByLabel("Precio base")).toHaveAttribute("placeholder","Sin precio definido");
     await dialog.getByRole("button", { name: "Nuevo cliente" }).click();
     await dialog.getByLabel("Nombre *").fill("Cliente " + patente);
     await dialog.getByLabel("Teléfono *").fill("1112345678");

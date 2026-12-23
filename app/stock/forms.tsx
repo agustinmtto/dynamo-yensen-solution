@@ -23,7 +23,13 @@ function Key({ p }: { p?: Unit }) {
     </>
   );
 }
-function Vehicle({ p }: { p?: Unit }) {
+function Vehicle({
+  p,
+  mandate = p?.tipo === "mandato",
+}: {
+  p?: Unit;
+  mandate?: boolean;
+}) {
   return (
     <>
       <label>
@@ -59,7 +65,12 @@ function Vehicle({ p }: { p?: Unit }) {
       </label>
       <label>
         Patente
-        <input name="patente" maxLength={16} defaultValue={p?.patente ?? ""} />
+        <input
+          name="patente"
+          required={mandate}
+          maxLength={16}
+          defaultValue={p?.patente ?? ""}
+        />
       </label>
       <label>
         Chasis
@@ -156,7 +167,7 @@ export function Intake({ ctx, previous }: { ctx: Context; previous?: Unit }) {
                   value={previous.vehiculo_id}
                 />
               ) : (
-                <Vehicle />
+                <Vehicle mandate={mandate} />
               )}
               <label>
                 Fecha de ingreso

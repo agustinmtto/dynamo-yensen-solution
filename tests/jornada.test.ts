@@ -116,6 +116,7 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
       {
         ...car,
         tipo: "mandato",
+        patente: "TEST001",
         titular_id: persona,
         desde: fecha,
         hasta: "2099-01-01",
@@ -176,6 +177,7 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
       {
         ...car,
         tipo: "mandato",
+        patente: "TEST002",
         titular_id: persona,
         desde: fecha,
         hasta: "2099-01-01",
@@ -230,7 +232,76 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
       /pago_vinculado/,
     );
     await run("liquidacion", settle);
+    await assert.rejects(
+      run(
+        "ingresar",
+        {
+          ...car,
+          tipo: "mandato",
+          titular_id: persona,
+          desde: fecha,
+          precio_acordado: "200",
+          tipo_comision: "fija",
+          valor_comision: "50",
+        },
+        "operar_stock",
+      ),
+      /patente_mandato/,
+    );
+    const free = await run(
+      "tercero",
+      {
+        numero: "990",
+        banco: "Pruebas",
+        vencimiento: fecha,
+        importe: "230.20",
+      },
+      "operar_caja",
+    );
+    const edit = {
+      id: free,
+      version: 1,
+      numero: "991",
+      banco: "Pruebas",
+      vencimiento: fecha,
+      importe: "240.20",
+      motivo: "Corrección",
+    };
+    await run("editar_cheque", edit, "operar_caja");
+    await assert.rejects(
+      run("editar_cheque", edit, "operar_caja"),
+      /conflicto/,
+    );
+    const paymentKey = crypto.randomUUID();
+    const collect = { id: free, fecha, version: 2, cuenta_id: wrong };
+    await assert.rejects(
+      run("conciliar", { ...collect, fecha: "2024-01-01" }),
+      /cheque_anticipado/,
+    );
+    await run("conciliar", collect, "operar_comercio", paymentKey);
+    await run("conciliar", collect, "operar_comercio", paymentKey);
+    await assert.rejects(run("conciliar", collect), /conflicto/);
+    assert.ok(await scalar(`api.cheques_panel()->'${free}'->>'bankMovement'`));
+    const future = await run("gasto", {
+      concepto: "Servicio pendiente",
+      fecha: "2099-01-01",
+      importe: "120",
+      categoria: "Variable",
+    });
+    await assert.rejects(
+      run("pagar_gasto", {
+        id: future,
+        cuenta_id,
+        fecha,
+        importe: "120",
+        medio: "efectivo",
+      }),
+    );
     await db.exec("reset role");
+    assert.equal(
+      await scalar(`privado.saldo_cuenta('${wrong}')::text`),
+      "240.20",
+    );
     assert.equal(
       await scalar(
         "(select count(*)::text from negocio.acreditaciones where movimiento_id='" +

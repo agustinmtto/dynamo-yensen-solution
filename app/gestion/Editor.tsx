@@ -160,7 +160,9 @@ export function Editor({
     [addingAccount, setAddingAccount] = useState(false),
     [draft, setDraft] = useState<Fields>({
       ...r.v,
-      ...(r.kind === "cuentas" && !r.id ? {category:"Saldo inicial", operation:"Ingreso"} : {}),
+      ...(r.kind === "cuentas" && !r.id
+        ? { category: "Saldo inicial", operation: "Ingreso" }
+        : {}),
       ...(["cuotas", "vencimientos"].includes(r.kind) &&
       r.v.status !== "Registrado"
         ? {
@@ -254,7 +256,7 @@ export function Editor({
           (!r.id || r.v.status !== "Registrado" || !!r.v.method))) ||
     (requiredFields(r.kind, draft).includes(f) &&
       (!r.id ||
-        (r.kind === "vehiculos" && ["brand","model","plate"].includes(f)) ||
+        (r.kind === "vehiculos" && ["brand", "model", "plate"].includes(f)) ||
         r.v[f] != null ||
         (["cuotas", "vencimientos"].includes(r.kind) &&
           ["date", "due", "amount"].includes(f) &&
@@ -335,9 +337,25 @@ export function Editor({
         const groups: History[] = [];
         for (const event of events) {
           const last = groups.at(-1);
-          if (last && last.time === event.time && last.author === event.author) {
-            last.current.v = { ...last.current.v, ...event.current.v };
-            if (event.previous) last.previous = { ...event.previous, v: { ...last.previous?.v, ...event.previous.v } };
+          if (
+            last &&
+            last.time === event.time &&
+            last.author === event.author
+          ) {
+            // El orden entre alta y actualización de estado en la misma transacción es arbitrario.
+            for (const [key, value] of Object.entries(event.current.v)) {
+              const before = event.previous?.v[key];
+              if (last.previous?.v[key] === value) {
+                if (before == null) delete last.previous.v[key];
+                else last.previous.v[key] = before;
+              } else {
+                if (last.current.v[key] === undefined && before != null) {
+                  last.previous ??= { ...event.current, v: {} };
+                  last.previous.v[key] = before;
+                }
+                last.current.v[key] = value;
+              }
+            }
             last.reason ??= event.reason;
           } else groups.push(event);
         }
@@ -403,10 +421,17 @@ export function Editor({
           delete v.account;
         }
       }
-      if (r.kind === "gastos" && String(v.date) > day() && v.method !== "Pendiente")
-        throw Error("Para una fecha futura elegí Pendiente. Registrá el pago cuando se realice.");
+      if (
+        r.kind === "gastos" &&
+        String(v.date) > day() &&
+        v.method !== "Pendiente"
+      )
+        throw Error(
+          "Para una fecha futura elegí Pendiente. Registrá el pago cuando se realice.",
+        );
       if (r.kind === "cheques" && r.id && draft.status === r.v.status) {
-        for (const k of ["received", "issuer", "beneficiary", "date"]) v[k] = get(k);
+        for (const k of ["received", "issuer", "beneficiary", "date"])
+          v[k] = get(k);
       }
       if (r.kind === "clientes") {
         for (const f of [
@@ -507,10 +532,9 @@ export function Editor({
         onClick={() => open(x)}
       >
         <span>
-          <small>
-            {operationFor(x)}
-            {text && (operationFor(x) ? " · " : "") + text}
-          </small>
+          {(operationFor(x) || text) && (
+            <small>{[operationFor(x), text].filter(Boolean).join(" · ")}</small>
+          )}
           {title(x, index)}
         </span>
         <b>
@@ -524,8 +548,14 @@ export function Editor({
   }
   return (
     <>
-      <Modal wide={!!r.id && !back} title={r.id ? title(r, index) : actions[r.kind] || sections[r.kind]} close={close}>
-        <div className={"columns editor" + (!r.id || back ? " singleForm" : "")}>
+      <Modal
+        wide={!!r.id && !back}
+        title={r.id ? title(r, index) : actions[r.kind] || sections[r.kind]}
+        close={close}
+      >
+        <div
+          className={"columns editor" + (!r.id || back ? " singleForm" : "")}
+        >
           <form className="pad" onSubmit={submit}>
             {expensePayment && (
               <p>
@@ -538,11 +568,13 @@ export function Editor({
                 ← Volver al registro anterior
               </button>
             )}
-            {r.kind === "cuentas" && !r.id && <p>Ingresá el saldo de apertura una sola vez. Los cobros y pagos se reflejan automáticamente.</p>}
-            <small>{sections[r.kind]}</small>
-            <h2>
-              {r.id ? title(r, index) : actions[r.kind] || "Nuevo registro"}
-            </h2>
+            {r.kind === "cuentas" && !r.id && (
+              <p>
+                Ingresá el saldo de apertura una sola vez. Los cobros y pagos se
+                reflejan automáticamente.
+              </p>
+            )}
+            {r.id && <small>{sections[r.kind]}</small>}
             <EntryType r={r} draft={draft} setDraft={setDraft} />
             {client && !back && (
               <div className="clientProfile">
@@ -550,9 +582,7 @@ export function Editor({
 
                 <div className="planNet">
                   <small>
-                    {client.net < 0
-                      ? "Saldo a favor"
-                      : "Saldo total"}
+                    {client.net < 0 ? "Saldo a favor" : "Saldo total"}
                   </small>
                   <strong>{amountLabel(Math.abs(client.net), "$")}</strong>
                 </div>
@@ -691,7 +721,7 @@ export function Editor({
             )}
 
             {r.issue && <p className="caution">{r.issue}</p>}
-            {suggested && (
+            {suggested && !back && (
               <div className="caution">
                 Posible coincidencia por modelo. Comprobá la unidad antes de
                 asociarla.
@@ -719,8 +749,8 @@ export function Editor({
             {r.kind === "creditos" && !r.id && (
               <p>
                 Elegí un acreedor o usá el concepto como nombre de uno nuevo.
-                Sin cuenta, el ingreso del crédito queda pendiente. Con vencimiento se
-                agenda el capital sin registrar un pago.
+                Sin cuenta, el ingreso del crédito queda pendiente. Con
+                vencimiento se agenda el capital sin registrar un pago.
               </p>
             )}
             <div className="split fields">
@@ -849,15 +879,31 @@ export function Editor({
                     </div>
                   );
                 }
-                if (r.kind === "cuentas" && !r.id && ["category","operation"].includes(f))
-                  return <input key={f} type="hidden" name={f} value={draft[f]} />;
+                if (
+                  r.kind === "cuentas" &&
+                  !r.id &&
+                  ["category", "operation"].includes(f)
+                )
+                  return (
+                    <input key={f} type="hidden" name={f} value={draft[f]} />
+                  );
                 if (isWork && f === "shop" && newShop)
-                  return <label className="full" key="newShop">
-                    <span className="fieldHead">Nombre del taller <span className="requiredMark">*</span>
-                      <button type="button" className="inlineAdd" onClick={() => setNewShop(false)}>Elegir existente</button>
-                    </span>
-                    <input name="newShop" maxLength={100} required />
-                  </label>;
+                  return (
+                    <label className="full" key="newShop">
+                      <span className="fieldHead">
+                        Nombre del taller{" "}
+                        <span className="requiredMark">*</span>
+                        <button
+                          type="button"
+                          className="inlineAdd"
+                          onClick={() => setNewShop(false)}
+                        >
+                          Elegir existente
+                        </button>
+                      </span>
+                      <input name="newShop" maxLength={100} required />
+                    </label>
+                  );
                 if (r.kind === "vehiculos" && f === "entryType") return null;
                 if (r.kind === "cheques") {
                   if (f === "operationId" && !chequeOrigin) return null;
@@ -1053,7 +1099,11 @@ export function Editor({
                     (r.kind === "cheques" &&
                       !!r.id &&
                       (["category", "account"].includes(f) ||
-                        ((r.v.assigned || ["Entregado","Depositado"].includes(String(r.v.status))) && ["amount","due"].includes(f)))) ||
+                        ((r.v.assigned ||
+                          ["Entregado", "Depositado"].includes(
+                            String(r.v.status),
+                          )) &&
+                          ["amount", "due"].includes(f)))) ||
                     (f === "operationId" && !!chequeOrigin) ||
                     (!!r.v[f] &&
                       (f === "car" ||
@@ -1242,15 +1292,16 @@ export function Editor({
                                       : "En cartera",
                                   account: "",
                                 }
-                              : f === "status" && r.kind === "cheques" ? { settlementDate: day() }
-                              : f === "method"
-                                ? {
-                                    account:
-                                      e.target.value === "Efectivo"
-                                        ? defaultCash
-                                        : "",
-                                  }
-                                : {}),
+                              : f === "status" && r.kind === "cheques"
+                                ? { settlementDate: day() }
+                                : f === "method"
+                                  ? {
+                                      account:
+                                        e.target.value === "Efectivo"
+                                          ? defaultCash
+                                          : "",
+                                    }
+                                  : {}),
                           }))
                         }
                       >
@@ -1277,8 +1328,11 @@ export function Editor({
                           >
                             {r.kind === "cheques" && f === "category"
                               ? chequeType(o)
-                              : r.kind === "cheques" && f === "status" && o === r.v.status
-                                ? chequeStatus(r) : o}
+                              : r.kind === "cheques" &&
+                                  f === "status" &&
+                                  o === r.v.status
+                                ? chequeStatus(r)
+                                : o}
                           </option>
                         ))}
                       </select>
@@ -1505,10 +1559,7 @@ export function Editor({
             )}
             {(!confirmed || reverse) && (
               <div className="editorSubmit">
-                <button
-                  className="btn"
-                  disabled={busy}
-                >
+                <button className="btn" disabled={busy}>
                   {busy
                     ? "Guardando…"
                     : reverse
@@ -1652,7 +1703,9 @@ export function Editor({
                           const get = values(event.currentTarget);
                           const amount = readMoney(get("amount"));
                           if (!(amount > 0))
-                            return fail("Revisá el importe del ingreso del crédito.");
+                            return fail(
+                              "Revisá el importe del ingreso del crédito.",
+                            );
                           fail("");
                           wait(true);
                           try {

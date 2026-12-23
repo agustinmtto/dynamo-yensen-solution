@@ -461,7 +461,6 @@ export async function POST(req: Request) {
                     ? account(previous.accountId)
                     : account(v.settlementAccount),
                 fecha: v.settlementDate,
-
               }),
             );
           }
@@ -697,8 +696,9 @@ export async function POST(req: Request) {
   const result = await command(client);
   if (!result)
     return error("Revisá si la ficha cambió y seleccioná una operación válida.");
-  if (result.error && d.kind === "vehiculos") {
+  if (result.error) {
     const messages: Record<string, string> = {
+      patente_mandato: "Indicá la patente del vehículo en mandato.",
       costo_inmutable: "El costo de ingreso no se puede corregir desde la ficha.",
       tipo_inmutable: "El tipo de ingreso no puede cambiarse desde la ficha.",
       conflicto_publicacion: "La publicación cambió. Revisá el precio y la descripción actuales antes de guardar.",
@@ -709,6 +709,10 @@ export async function POST(req: Request) {
       reservado: "Liberá la reserva antes de cambiar el estado.",
       conflicto: "La ficha cambió. Revisá los valores actuales antes de guardar.",
     };
+    if (result.error.code === "23505" && d.kind === "cheques")
+      return error("Ya hay un cheque con ese número y los mismos datos bancarios.");
+    if (result.error.code === "23505" && (d.kind === "cuentas" || d.action === "editAccount"))
+      return error("Ya existe una cuenta con ese nombre.");
     const message = messages[result.error.message];
     if (message) return error(message);
   }

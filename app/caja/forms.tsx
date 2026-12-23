@@ -127,13 +127,8 @@ export function Entries({
 }) {
   return (
     <>
-      {[
-        ...(account.permite_apertura
-          ? [["apertura", "Saldo de apertura"]]
-          : []),
-
-      ].map(([action, label]) => (
-        <Form key={action} action={action} label={label} filter={account.id}>
+      {account.permite_apertura && (
+        <Form action="apertura" label="Saldo de apertura" filter={account.id}>
           <input type="hidden" name="cuenta_id" value={account.id} />
           <Day today={today} />
           <label>
@@ -143,13 +138,12 @@ export function Entries({
                 Elegir sentido
               </option>
               <option value="ingreso">Ingreso</option>
-
             </select>
           </label>
           <Amount />
           <Reason />
         </Form>
-      ))}
+      )}
     </>
   );
 }

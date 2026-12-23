@@ -79,10 +79,12 @@ export function VehiclePhotos({
           <Gallery car={publicCar(r)} />
         ) : (
           <label>
-            <span className="fieldHead">{Number(r.v.photoCount) > 0
-              ? "Agregar otra foto"
-              : "Foto de publicación"}{" "}
-            {photoRequired && <span className="requiredMark">*</span>}</span>
+            <span className="fieldHead">
+              {Number(r.v.photoCount) > 0
+                ? "Agregar otra foto"
+                : "Foto de publicación"}{" "}
+              {photoRequired && <span className="requiredMark">*</span>}
+            </span>
             <input
               required={photoRequired}
               type="file"
@@ -136,7 +138,8 @@ export function MandateFields({
                   className={["name", "agreement"].includes(f) ? "full" : ""}
                 >
                   <span className="fieldHead">
-                    {label("mandatos", f)} {required && <span className="requiredMark">*</span>}
+                    {label("mandatos", f)}{" "}
+                    {required && <span className="requiredMark">*</span>}
                   </span>
                   {optionsList ? (
                     <select
