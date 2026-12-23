@@ -207,6 +207,7 @@ export default function Admin() {
     }
   }
   function lock() {
+    setPeopleOpen(false);
     set(null);
     push([]);
     search("");
@@ -231,6 +232,7 @@ export default function Admin() {
                 ? "vehiculos"
                 : rawHash;
       setSelling(false);
+      setPeopleOpen(false);
       tab(Object.hasOwn(pages, hash) ? (hash as Page) : "resumen");
       search("");
       filterBy("");
