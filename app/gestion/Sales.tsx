@@ -820,6 +820,7 @@ export function SaleDetails({
   sale,
   rows,
   close,
+  back,
   open,
   accounts,
   onUpdate,
@@ -828,6 +829,7 @@ export function SaleDetails({
   canSettle: boolean;
   rows: Item[];
   close: () => void;
+  back?: () => void;
   open?: (row: Item) => void;
   accounts: PanelAccount[];
   onUpdate: (rows: Item[]) => void;
@@ -867,7 +869,7 @@ export function SaleDetails({
     ),
     plan = rows.find((x) => x.kind === "planes" && x.v.sale === sale.id);
   return (
-    <Modal title={"Venta: " + [vehicle?.v.name || sale.v.name, vehicle?.v.plate].filter(Boolean).join(" · ")} close={close}>
+    <Modal title={"Venta: " + [vehicle?.v.name || sale.v.name, vehicle?.v.plate].filter(Boolean).join(" · ")} close={close} back={back}>
       <div className="pad">
         <small>Venta registrada · {dateLabel(String(sale.v.date))}</small>
         <h2>{vehicle?.v.name || sale.v.name}</h2>

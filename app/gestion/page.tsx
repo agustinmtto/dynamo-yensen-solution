@@ -1086,6 +1086,7 @@ export default function Admin() {
             sale={top}
             rows={rows}
             close={pop}
+            back={stack.length > 1 ? pop : undefined}
             open={stack.length > 1 ? undefined : open}
             accounts={store.accounts ?? []}
             onUpdate={(updates) => set({ ...store, rows: updates })}
