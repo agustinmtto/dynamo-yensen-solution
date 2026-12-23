@@ -305,7 +305,9 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
       banco: "Prueba",
     });
     await page.setViewportSize({ width: 1280, height: 850 });
+    // Los datos de preparación se crearon con la sesión ya abierta.
     await page.goto("/gestion#ventas");
+    await page.reload();
     await page.getByRole("button", { name: "Registrar venta" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Vehículo *").selectOption(row.id);
@@ -392,6 +394,7 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     await page.locator("button.record-entry").click();
     await expect(dialog).toContainText("CONTROL-123");
     await expect(dialog).toContainText("Ford Fiesta P" + patente);
+    await dialog.getByRole("button", { name: "Cerrar", exact: true }).click();
     expect(sales[0].v).toMatchObject({
       amount: 1050000,
       interestAmount: 50000,

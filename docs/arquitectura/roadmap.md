@@ -2,13 +2,13 @@
 
 [Control de equivalencia de Gestión y pendientes de producción](../infraestructura/paridad-gestion.md)
 
-**Interfaz acordada** · Usar `/gestion` y la versión `prototipo-v1.0` como referencia de UX. Conservar nombres, jerarquía, barra de navegación, formularios, tableros y pasos del asistente de ventas. Las vistas independientes por módulo son auxiliares y no reemplazan la interfaz validada. No diseñar pantallas adicionales por cada tabla. El [adaptador del panel](../../app/api/panel/route.ts) traduce las solicitudes a Supabase. Verificar paridad caso por caso, incluidos adjuntos de mandato, historial, estados de cheques, pagos, liquidaciones e informes con datos. El acceso individual aún requiere correo además de clave.
+**Interfaz acordada** · Usar `/gestion` y la versión `prototipo-v1.0` como referencia de UX. Conservar nombres, jerarquía, barra de navegación, formularios, tableros y pasos del asistente de ventas. Gestión es la única interfaz de negocio, también para las pruebas. No diseñar pantallas adicionales por cada tabla. El [adaptador del panel](../../app/api/panel/route.ts) traduce las solicitudes a Supabase. Verificar paridad caso por caso, incluidos adjuntos de mandato, historial, estados de cheques, pagos, liquidaciones e informes con datos. El acceso individual aún requiere correo además de clave.
 
 Ver [estabilización](../desarrollo/estabilizacion-gestion.md) y [versión candidata](../desarrollo/piloto-gestion.md).
 
 **Estado** · 29 tablas propias en Supabase local. Ventas, obligaciones, agenda, informes, anuncios, archivos y contacto por WhatsApp implementados. La aceptación operativa sigue pendiente. Ver los criterios al final.
 
-**Antecedentes** · Etapas 1 a 4 verificadas localmente. [Caja y cheques](../../app/caja/page.tsx) registra movimientos y eventos con Supabase. En la etapa 3 todavía existía el formulario local. Se retiró durante la etapa 7. La etapa 2 ya tiene migraciones, comandos y pruebas de persistencia y navegador para ingresos, reservas concurrentes, reingresos por mandato, vencimiento, baja/restauración y documentos privados. El recorrido integral pasó con PostgreSQL, Auth, Storage y Mailpit. [Equipo y permisos](../../app/personas/equipo/page.tsx) incluye invitaciones, recuperación de contraseña y suspensión con cierre de sesiones. El [directorio de personas](../../app/personas/page.tsx) usa Supabase local con siete tablas, sesiones individuales, permisos, auditoría y bajas recuperables. Ver [instalación y límites actuales](../../supabase/README.md). La referencia histórica se conserva en la etiqueta `prototipo-v1.0`.
+**Antecedentes** · Las etapas 1 a 4 se validaron originalmente con pantallas por módulo. Se retiraron esas pantallas. Los recorridos actuales usan [Gestión](../../app/gestion/page.tsx), salvo la gestión de accesos en [Equipo](../../app/personas/equipo/page.tsx) y [Contraseña](../../app/personas/clave/page.tsx). Ver la [guía de pruebas](../desarrollo/testing.md).
 
 **Primera propuesta** · Separar el vehículo físico de cada ingreso al stock y del anuncio que ve el público. Si Yensen vende una unidad y la vuelve a tomar en parte de pago, conserva su ficha, abre otro ingreso con su propio costo y puede venderla de nuevo sin reescribir la primera operación.
 
@@ -140,10 +140,10 @@ A crea y da de baja una ficha. B deja de verla y tampoco puede consultarla por I
 
 ## Cierre técnico de la etapa 2 · Stock y mandatos
 
-La [implementación de stock](../../app/stock/page.tsx) separa el vehículo de sus ingresos. La reserva simple no lleva seña y permite comprador y fecha opcionales. Esta política fue confirmada por Yensen.
+La [implementación de stock](../../app/gestion/VehicleFields.tsx) separa el vehículo de sus ingresos. La reserva simple no lleva seña y permite comprador y fecha opcionales. Esta política fue confirmada por Yensen.
 
 - La [prueba de persistencia](../../tests/inventory.test.ts) comprueba el ingreso único, la separación de costos al reingresar, la idempotencia y la vigencia inclusiva. Avanza la fecha solo en PGlite para ensayar el rechazo de operaciones vencidas y el retiro.
-- El [recorrido de navegador](../../tests/e2e/inventory.ts) enfrenta dos solicitudes de reserva sobre la misma versión. Exige un éxito y un conflicto. Comprueba también el PDF privado, la baja, la restauración, el vencimiento y el historial.
+- El [recorrido de navegador](../../tests/e2e/comercio.spec.ts) reserva y libera desde Gestión. Las [pruebas de integración](../../tests/integration/comercio.ts) verifican concurrencia en PostgreSQL.
 
 **Validación local del 22/12/2026.** Se aplicaron las siete migraciones desde una base vacía. Pasaron el chequeo de tipos, las 39 pruebas, la compilación y el recorrido en Edge con PostgreSQL, Auth, Storage y Mailpit en el [entorno local descartable](../../supabase/README.md). El segundo ingreso abierto se rechazó. De dos reservas simultáneas solo una se confirmó. El mandato vencido bloqueó la reserva y el cambio a disponible. El lector recibió 404 al solicitar el PDF y la URL pública tampoco permitió descargarlo. Se verificaron la baja y la restauración del documento.
 
@@ -151,27 +151,27 @@ La [implementación de stock](../../app/stock/page.tsx) separa el vehículo de s
 
 - El [generador de enlaces](../../app/whatsapp.ts) arma el texto en el navegador. El contacto general y la visita al salón funcionan sin vehículo. La consulta por unidad y la financiación pueden incluir nombre, versión, año y kilometraje. El enlace solo lleva el número de la concesionaria y el texto. La persona decide si lo envía.
 - Al cambiar el destacado, «Contactanos» mantiene la consulta general. Las fichas y tarjetas usan la unidad elegida. Los favoritos permanecen en el navegador. La falta de resultados por filtros, el stock vacío y la falla de lectura tienen mensajes distintos.
-- El [catálogo](../../app/api/catalogo/route.ts) lee anuncios de Supabase. La [gestión de anuncios](../../app/publicaciones/page.tsx) crea borradores, publica, pausa, retira y gestiona fotos recuperables. El POST del prototipo se retiró.
+- El [catálogo](../../app/api/catalogo/route.ts) lee anuncios de Supabase. La publicación y las fotos se gestionan desde [Vehículos](../../app/gestion/VehicleFields.tsx). El POST del prototipo se retiró.
 - Las [pruebas de mensajes](../../tests/whatsapp.test.ts), de [visibilidad de anuncios](../../tests/portal.test.ts) y de [navegador](../../tests/e2e/portal.spec.ts) verifican textos y codificación, reserva y liberación, acceso denegado a fotos fuera de la oferta y navegación en escritorio y móvil. Ver [cómo repetir las pruebas](../desarrollo/testing.md).
 
 ## Cierre técnico de la etapa 4 · Caja y cheques
 
-- [Caja](../../app/caja/page.tsx) permite crear cajas y bancos en ARS, consultar saldos, filtrar el libro por cuenta, registrar una apertura opcional, ajustar, registrar movimientos bancarios y revertir con motivo. Las cuentas con saldo o cheques propios pendientes no admiten baja.
+- [Cuentas](../../app/gestion/CashAccounts.tsx) permite registrar una apertura, consultar saldos y revisar los movimientos. Las cuentas con saldo o cheques propios pendientes no admiten baja.
 - La cartera registra cheques propios o de terceros y conserva eventos con fecha y autor. Un cheque en cartera, depositado, emitido o entregado no altera el saldo por sí mismo. Ver [estados y límites](./modelo-de-datos.md) y [permisos](../../supabase/README.md).
-- Se verificaron la actualización de la base local y la reconstrucción desde cero con nueve migraciones. Las [pruebas de persistencia](../../tests/treasury.test.ts) cubren centavos, reintentos, bajas y movimientos opuestos. En la [prueba con dos operadores](../../tests/e2e/treasury.ts) una reversión se confirmó y la otra devolvió conflicto. La apertura de ARS 1.000,75 y su reversión sumaron cero. Recibir y depositar el cheque de ARS 8.500,01 conservó los dos asientos y el saldo.
+- Las [pruebas de persistencia](../../tests/treasury.test.ts) cubren centavos, reintentos, bajas y movimientos opuestos. El [recorrido en Gestión](../../tests/e2e/gestion.spec.ts) comprueba la reversión de una apertura y los efectos de los cheques en el saldo.
 
 ## Venta integrada, obligaciones e informes
 
-- En [Comercio](../../app/comercio/page.tsx), registrar una venta contra un ingreso abierto. Seleccionar un cliente o crear una persona humana con rol cliente dentro de la operación. El saldo se financia en 1 a 120 cuotas. Los pagos se aplican por número de cuota y luego a los cargos. La reserva no implica pago.
-- El cheque se registra primero en Caja. Vincularlo al confirmar el pago, depositarlo o entregarlo en Caja y conciliarlo en Comercio. Si hay un movimiento bancario coincidente, elegirlo explícitamente. Mientras no se concilie, no genera fondos para liquidar. No se habilitan adelantos, rechazos, endosos ni anulaciones de ventas cobradas.
+- En [Ventas](../../app/gestion/Sales.tsx), registrar una venta contra un ingreso abierto. Seleccionar un cliente o crear una persona humana con rol cliente dentro de la operación. El saldo se financia en 1 a 120 cuotas. Los pagos se aplican por número de cuota y luego a los cargos. La reserva no implica pago.
+- Desde Gestión, aplicar el cheque a la cuota y comprobar la acreditación al conciliar. Mientras no se concilie, no genera fondos para liquidar.
 - Cada trabajo registra costo directo. Dos pagos parciales disminuyen la deuda del taller sin duplicar la preparación. Los créditos separan el capital de cada desembolso. Una obligación sin pago no altera el libro.
-- [Inicio y finanzas](../../app/informes/page.tsx) separa seis meses de ventas, actividad por período y saldos actuales. La agenda muestra cuotas pendientes y vencidas. Validar las cifras con el responsable de Yensen antes de operar.
+- [Inicio y finanzas](../../app/gestion/FinanceDashboard.tsx) separa seis meses de ventas, actividad por período y saldos actuales. La agenda muestra cuotas pendientes y vencidas. Validar las cifras con el responsable de Yensen antes de operar.
 - [Prueba transaccional](../../tests/commerce.test.ts) y [prueba concurrente](../../tests/integration/comercio.ts) cubren los ejemplos, reintentos, fallo tras una permuta y conflictos de venta, liquidación y pago. Ejecutar `npx tsx tests/integration/comercio.ts` con el contenedor local migrado. Crea una base temporal independiente y la elimina al terminar. No requiere vaciar Supabase.
 - Pendientes de aceptación general. Demostración en pruebas, definición de casos complejos de reversión, conciliación aprobada, verificación de permisos reales, recuperación de datos y archivos, capacitación y arranque manual.
 
 ## Control de salida
 
-El [historial de pagos](../../app/comercio/pagos/page.tsx) requiere `comercio.ver` y `caja.ver`. Con `pagos.anular` permite revertir pagos de taller, gasto, crédito y cobros de planes propios por efectivo o transferencia. Se exige motivo y cuenta y persona activas cuando corresponda. Se retiene la acreditación y se crea un asiento opuesto a fecha actual. Se reabre el saldo sin borrar las aplicaciones. No anular por ajuste manual anticipos, cheques, permutas, desembolsos, mandatos ni ventas completas.
+El [historial de pagos](../../app/gestion/CashAccounts.tsx) requiere `comercio.ver` y `caja.ver`. Con `pagos.anular` permite revertir pagos de taller, gasto, crédito y cobros de planes propios por efectivo o transferencia. Se exige motivo y cuenta y persona activas cuando corresponda. Se retiene la acreditación y se crea un asiento opuesto a fecha actual. Se reabre el saldo sin borrar las aplicaciones. No anular por ajuste manual anticipos, cheques, permutas, desembolsos, mandatos ni ventas completas.
 
 La [validación automática](../../.github/workflows/validacion.yml) reconstruye una instancia de prueba con datos sintéticos. El [ensayo de recuperación](../../tests/integration/recuperacion.ts) restaura PostgreSQL en otra base del mismo clúster, compara las 29 tablas y copia los archivos a otro bucket privado para verificar los bytes. No certifica recuperación ante pérdida del clúster. Antes de habilitar producción se requiere una recuperación independiente, acuerdo de retención, responsables, revisión de accesos, conciliación de caja y aceptación de Yensen.
 

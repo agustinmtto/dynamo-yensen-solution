@@ -50,10 +50,17 @@ async function catalog(page: Page) {
   const unexpected: string[] = [];
   await page.route("**/api/**", async (route) => {
     const req = route.request();
+    const url = new URL(req.url());
+    // El HTML inicial puede incluir fotos públicas antes de cargar el catálogo simulado.
     if (
-      req.method() !== "GET" ||
-      new URL(req.url()).pathname !== "/api/catalogo"
-    ) {
+      req.method() === "GET" &&
+      req.resourceType() === "image" &&
+      url.origin === new URL(page.url()).origin &&
+      /^\/api\/catalogo\/foto\/[a-f0-9-]{36}$/.test(url.pathname) &&
+      !url.search
+    )
+      return route.continue();
+    if (req.method() !== "GET" || url.pathname !== "/api/catalogo") {
       unexpected.push(req.method() + " " + req.url());
       return route.abort();
     }

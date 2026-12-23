@@ -5,7 +5,7 @@
 ## Preparación y recorrido
 
 1. En una copia de la rama usar Node 24, npm, Docker Linux y `npm ci`. Configurar un proyecto de pruebas separado siguiendo [Supabase y primer administrador](../../supabase/README.md). No ejecutar el inicializador del prototipo. Para automatización usar exclusivamente el [flujo descartable](../../.github/workflows/validacion.yml).
-2. Ejecutar `npm run build` y `npm start`. Abrir [Gestión local](http://127.0.0.1:3120/gestion). Para el ensayo visual usar anchos de 390 y 1280 px. Abrir una segunda sesión autorizada para contrastar los registros. Reservar las rutas auxiliares para comprobar Stock, Personas, Publicaciones, Comercio e Informes.
+2. Ejecutar `npm run build` y `npm start`. Abrir [Gestión local](http://127.0.0.1:3120/gestion). Para el ensayo visual usar anchos de 390 y 1280 px. Abrir una segunda sesión autorizada para contrastar los registros. Usar solo Gestión para operar y comprobar resultados en ambas sesiones.
 3. Hacer los ejercicios siguientes con unidades y cuentas independientes. Después de cada comando recargar, verificar la ficha y contrastar con el libro. No sumar resultados de escenarios independientes. Para reproducir la automatización completa ver [pruebas](testing.md).
 4. Registrar diferencias, fecha y SHA con Yensen en la [guía de aceptación](../infraestructura/aceptacion-yensen.md). Una ejecución técnica no firma esa acta.
 
@@ -16,7 +16,7 @@ Los resultados comunes corresponden a [a83e318](https://github.com/agustinmtto/d
 | Ejercicio | Evidencia y resultado |
 |---|---|
 | Stock y precio | Gestión a ambos anchos más otra sesión. De 100 a 220 km, mantiene chasis, TEST LX, costo y precio ajeno de 6200000. Al intentar 6300000 tras otro cambio devuelve conflicto y conserva el borrador. |
-| Personas y mandato | Gestión en ambos tamaños conserva roles al cambiar teléfono y nota, permite consultar retiro, autor y motivo. API y navegador verifican PDF anterior y nuevo, descarga privada y reintento. Stock auxiliar prueba baja, restauración y vencimiento. [c0da6ce](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215610683) comprueba alta en Gestión y consulta en Stock y Personas con otra sesión. |
+| Personas y mandato | Gestión en ambos tamaños conserva roles al cambiar teléfono y nota, permite consultar retiro, autor y motivo. API y navegador verifican PDF anterior y nuevo, descarga privada y reintento. [Pruebas de mandato](../../tests/e2e/panel-mandatos.spec.ts). |
 | Venta mixta | Gestión y SQL. Base 1000000, efectivo 200000, permuta 300000, interés 10 %. Venta 1050000, caja +200000, una permuta, plan 550000 y referencia CONTROL-123. En 8c817a7 se confirma a 390 px tras volver atrás, se repite la misma clave y se verifican 183333,34 y dos cuotas de 183333,33. El error de cuenta tras permuta revierte todo en SQL. |
 | Dos operadores | [PostgreSQL](../../tests/integration/comercio.ts) confirma una sola reserva, venta, liquidación, aplicación de pago al taller y anulación por carrera. |
 | Cobranza | Gestión cobra 1000 sobre 2500. [Jornada SQL](../../tests/jornada.test.ts) verifica saldo 1500, anulación repetida con mismo recibo, asiento opuesto y Agenda de nuevo en 2500. |
