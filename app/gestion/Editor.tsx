@@ -542,10 +542,10 @@ export function Editor({
         onClick={() => open(x)}
       >
         <span>
+          {title(x, index)}
           {(operationFor(x) || text) && (
             <small>{[operationFor(x), text].filter(Boolean).join(" · ")}</small>
           )}
-          {title(x, index)}
         </span>
         <b>
           {amountLabel(x.v.amount ?? x.v.opening ?? x.v.price) === "Sin importe"
@@ -1795,7 +1795,7 @@ export function Editor({
                 </section>
               )}
               {assoc.length > 0 && (
-                <div>
+                <div className="relatedRecords">
                   {Array.from(
                     new Set(
                       assoc

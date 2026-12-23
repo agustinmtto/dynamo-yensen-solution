@@ -1462,3 +1462,37 @@ label {
   flex: none;
   background: #f3f3f4;
 }
+
+.admin .relatedRecords {
+  display: grid;
+  gap: 20px;
+}
+.admin .relatedRecords h3,
+.admin .history section > h3 {
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.admin .relation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 10px;
+}
+.admin button.relation {
+  grid-template-columns: minmax(0, 1fr) minmax(72px, auto) 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.admin .relation b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.admin button.relation:hover {
+  background: #f3f5f7;
+}
+.admin button.relation:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
