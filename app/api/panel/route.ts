@@ -7,6 +7,7 @@ import { z } from "zod";
 import { sessionClient } from "../../../src/server/supabase";
 import type { Json } from "../../../src/server/database.types";
 import type { Fields } from "../../business";
+import { listPages, paginatePanelList } from "../../gestion/listData";
 import { book } from "../../../src/modules/treasury/application/contracts";
 
 const reply = (data: unknown, status = 200) =>
@@ -118,6 +119,22 @@ export async function GET(request: Request) {
       papelera: params.get("people") === "trash", pagina: page,
     });
     return error ? reply({ error: "No tenés permiso para consultar estas personas." }, 403) : reply(data);
+  }
+  if (params.has("list")) {
+    const selection = z.object({
+      list: z.enum(listPages),
+      query: z.string().max(250),
+      filter: z.string().max(250),
+      page: z.coerce.number().int().min(0).max(100000),
+    }).safeParse({
+      list: params.get("list"), query: params.get("query") ?? "",
+      filter: params.get("filter") ?? "", page: params.get("page") ?? "0",
+    });
+    if (!selection.success) return reply({ error: "Revisá la búsqueda y la página del listado." }, 400);
+    const snapshot = await read(client);
+    if (!snapshot) return denied();
+    const { list, query, filter, page } = selection.data;
+    return reply(paginatePanelList(snapshot.rows, list, query, filter, page));
   }
   const history = params.get("history");
   if (history !== null) {

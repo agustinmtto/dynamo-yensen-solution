@@ -38,7 +38,6 @@ import {
   byId,
   due,
   label,
-  searchable,
   sections,
   sum,
   title,
@@ -63,6 +62,7 @@ import {
 } from "./editorShared";
 import { Editor } from "./Editor";
 import { People } from "./People";
+import { panelList, paginatePanelList, vehicleGroup } from "./listData";
 import "./admin.css";
 import "./dashboard.css";
 import "./finance-dashboard.css";
@@ -183,6 +183,28 @@ export default function Admin() {
     [busy, wait] = useState(true),
     [ok, notify] = useState("");
   const reserve = usePanelCommand(store?.actor);
+  const listKey = JSON.stringify([page, query, filter]);
+  const [listPosition, setListPosition] = useState({ key: "", page: 0 });
+  const requestedPage = listPosition.key === listKey ? listPosition.page : 0;
+  const [listResult, setListResult] = useState<{ snapshot: Store; key: string; requested: number; data: ReturnType<typeof paginatePanelList> } | null>(null);
+  const [listError, setListError] = useState("");
+  const [listRetry, setListRetry] = useState(0);
+  useEffect(() => {
+    if (!store || ["cuentas", "finanzas"].includes(page) || (page === "resumen" && !clean(query))) return;
+    const controller = new AbortController();
+    setListError("");
+    const params = new URLSearchParams({ list: page, query, filter, page: String(requestedPage) });
+    fetch(api + "?" + params, {
+      cache: "no-store", signal: controller.signal, headers: store.actor ? { "x-actor": store.actor } : {},
+    }).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || "No se pudo consultar el listado.");
+      if (!controller.signal.aborted) setListResult({ snapshot: store, key: listKey, requested: requestedPage, data });
+    }).catch(error => {
+      if (!controller.signal.aborted) setListError(msg(error));
+    });
+    return () => controller.abort();
+  }, [store, page, query, filter, listKey, requestedPage, listRetry]);
   async function load(key?: string, email?: string) {
     wait(true);
     fail("");
@@ -357,79 +379,10 @@ export default function Admin() {
       "algún plan en positivo",
     ],
   ];
-  const base =
-    page === "cuentas" || page === "finanzas"
-      ? []
-      : page === "agenda"
-        ? rows.filter(due).sort((a, b) => due(a).localeCompare(due(b)))
-        : page === "resumen"
-          ? rows.filter(
-              (x) => !["precios", "pagos", "controles"].includes(x.kind),
-            )
-          : page === "stock"
-            ? rows.filter(
-                (r) =>
-                  r.kind === "vehiculos" &&
-                  r.v.entryType === "Propio" &&
-                  ["Disponible", "Reservado", "En preparación"].includes(
-                    String(r.v.state),
-                  ),
-              )
-            : rows.filter((r) => r.kind === page);
-  const vehicleGroup = (r: Item) => {
-    if (page === "vehiculos" && r.v.entryType === "Mandato de venta") return 1;
-    switch (r.v.state) {
-      case "Disponible": return 0;
-      case "Reservado": return 2;
-      case "En preparación": return 3;
-      default: return 4;
-    }
-  };
-  if (page === "vehiculos" || page === "stock")
-    base.sort((a, b) =>
-      vehicleGroup(a) - vehicleGroup(b) ||
-      String(b.v.date ?? "").localeCompare(String(a.v.date ?? "")) ||
-      String(b.v.entryLoadedAt ?? "").localeCompare(String(a.v.entryLoadedAt ?? "")) ||
-      a.id.localeCompare(b.id)
-    );
-  const key: Record<string, string> = {
-    vehiculos: "state",
-    stock: "state",
-    mandatos: "status",
-    cheques: "category",
-    gastos: "category",
-    cuotas: "status",
-    vencimientos: "status",
-
-    precios: "category",
-    movimientos: "shop",
-    trabajos: "shop",
-    agenda: "kind",
-  };
-  const facet = (r: Item) =>
-    key[page] === "kind" ? sections[r.kind] : String(r.v[key[page]] || "");
-  const choices = Array.from(new Set(base.map(facet)))
-    .filter(Boolean)
-    .sort();
+  const { choices, list } = panelList(rows, page, query, filter);
   const q = clean(query);
-  const list = base.filter(
-    (r) =>
-      (!filter ||
-        (page === "clientes"
-          ? filter === "Con compras"
-            ? rows.some((x) => x.kind === "ventas" && x.v.client === r.id)
-            : filter === "Con saldo" && accounts.get(r.id)?.positive
-          : filter === facet(r))) &&
-      (!q ||
-        (q.startsWith("#")
-          ? clean("#" + r.id) === q
-          : searchable(r, index).includes(q)) ||
-        (!q.startsWith("#") &&
-          page === "clientes" &&
-          accounts
-            .get(r.id)
-            ?.plans.some((p) => searchable(p, index).includes(q)))),
-  );
+  const visible = listResult?.snapshot === store && listResult.key === listKey && listResult.requested === requestedPage ? listResult.data : null;
+  const visibleItems = visible?.items ?? [];
   function row(r: Item) {
     const { v, kind } = r;
     const account = kind === "clientes" ? accounts.get(r.id) : undefined;
@@ -1040,29 +993,38 @@ export default function Admin() {
                     {signedLabel(sum(list), "a favor", "de deuda")}
                   </div>
                 )}
-                {page === "vehiculos" && list.length > 0 ? (
+                {listError ? (
+                  <div role="alert">{listError} <button className="back" onClick={() => setListRetry(n => n + 1)}>Reintentar</button></div>
+                ) : !visible ? <p role="status">Cargando registros…</p> : page === "vehiculos" && visibleItems.length > 0 ? (
                   ["Disponibles", "Unidades por mandato", "Reservados", "En preparación", "Fuera de stock"].map((name, group) => {
-                    const items = list.filter((r) => vehicleGroup(r) === group);
+                    const items = visibleItems.filter((r) => vehicleGroup(page, r) === group);
                     return items.length ? <section key={name}>{box(name, items)}</section> : null;
                   })
                 ) : page === "mandatos" ? (
                   <>
                     {box(
                       "Mandatos registrados",
-                      list.filter((x) => x.v.status !== "Por confirmar"),
+                      visibleItems.filter((x) => x.v.status !== "Por confirmar"),
                     )}
-                    {list.some((x) => x.v.status === "Por confirmar") &&
+                    {visibleItems.some((x) => x.v.status === "Por confirmar") &&
                       box(
                         "Encargos históricos por confirmar",
-                        list.filter((x) => x.v.status === "Por confirmar"),
+                        visibleItems.filter((x) => x.v.status === "Por confirmar"),
                       )}
                   </>
                 ) : (
                   box(
-                    list.length +
+                    visible.total +
                       (page === "clientes" ? " clientes" : " registros"),
-                    list,
+                    visibleItems,
                   )
+                )}
+                {visible && visible.pageCount > 1 && (
+                  <nav className="list-pagination" aria-label="Paginación de registros">
+                    <button className="back" disabled={visible.current === 0} onClick={() => setListPosition({key:listKey,page:visible.current-1})}>Anterior</button>
+                    <span aria-live="polite">Página {visible.current + 1} de {visible.pageCount} · {visible.total} registros</span>
+                    <button className="back" disabled={visible.current + 1 >= visible.pageCount} onClick={() => setListPosition({key:listKey,page:visible.current+1})}>Siguiente</button>
+                  </nav>
                 )}
               </>
             )}

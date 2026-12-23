@@ -370,6 +370,8 @@ export function CashAccounts({
   const [selected, select] = useState("");
   const [direction, setDirection] = useState<Direction>("");
   const [query, setQuery] = useState("");
+  const [movementPage, setMovementPage] = useState(0);
+  const pageSize = 30;
   const data = cashAccountsData(summary);
   const index = byId(rows);
   const accountNames = new Map(
@@ -400,8 +402,11 @@ export function CashAccounts({
     .sort(
       (a, b) =>
         String(b.v.date || "").localeCompare(String(a.v.date || "")) ||
-        String(b.v.createdAt || "").localeCompare(String(a.v.createdAt || "")),
+        String(b.v.createdAt || "").localeCompare(String(a.v.createdAt || "")) || a.id.localeCompare(b.id),
     );
+  const pageCount = Math.max(1, Math.ceil(movements.length / pageSize));
+  const page = Math.min(movementPage, pageCount - 1);
+  const visibleMovements = movements.slice(page * pageSize, (page + 1) * pageSize);
   return (
     <div className="cash-accounts">
       {!!editable?.length && (
@@ -436,7 +441,7 @@ export function CashAccounts({
       <AccountList
         accounts={data.accounts}
         selected={current}
-        select={select}
+        select={value => { select(value); setMovementPage(0); }}
       />
       <section className="cash-panel cash-movements" id="cash-movements">
         <div className="cash-panel-heading">
@@ -460,13 +465,13 @@ export function CashAccounts({
               aria-label="Buscar movimiento"
               placeholder="Buscar movimiento"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); setMovementPage(0); }}
             />
           </div>
           <select
             aria-label="Cuenta de los movimientos"
             value={current}
-            onChange={(e) => select(e.target.value)}
+            onChange={(e) => { select(e.target.value); setMovementPage(0); }}
           >
             <option value="">Todas las cuentas</option>
             {data.accounts.map((a) => (
@@ -494,7 +499,7 @@ export function CashAccounts({
                 key={id}
                 type="button"
                 aria-pressed={id === direction}
-                onClick={() => setDirection(id)}
+                onClick={() => { setDirection(id); setMovementPage(0); }}
               >
                 {label}
               </button>
@@ -502,7 +507,7 @@ export function CashAccounts({
           </div>
         </div>
         {movements.length ? (
-          movements.map((record) => (
+          visibleMovements.map((record) => (
             <MovementRow
               record={record}
               key={record.id}
@@ -517,6 +522,13 @@ export function CashAccounts({
           ))
         ) : (
           <p className="cash-empty">Sin movimientos para esta selección.</p>
+        )}
+        {pageCount > 1 && (
+          <nav className="list-pagination" aria-label="Paginación de movimientos">
+            <button className="back" disabled={page === 0} onClick={() => setMovementPage(page - 1)}>Anterior</button>
+            <span>Página {page + 1} de {pageCount}</span>
+            <button className="back" disabled={page + 1 >= pageCount} onClick={() => setMovementPage(page + 1)}>Siguiente</button>
+          </nav>
         )}
       </section>
     </div>

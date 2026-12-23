@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Item, Store } from "../../app/business";
+import { paginatePanelList, type ListPage } from "../../app/gestion/listData";
 import { commercialUser } from "./commercial-user";
 
 const unit = (
@@ -68,6 +69,8 @@ for (const width of [390, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 850 });
     await page.route("**/api/panel**", async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      if (params.has("list")) return route.fulfill({ json: paginatePanelList(rows, params.get("list") as ListPage, params.get("query") ?? "", params.get("filter") ?? "", Number(params.get("page") ?? 0)) });
       if (new URL(route.request().url()).searchParams.has("history"))
         return route.fulfill({ json: [] });
       return route.fulfill({
