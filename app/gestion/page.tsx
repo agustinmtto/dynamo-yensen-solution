@@ -372,11 +372,12 @@ export default function Admin() {
               )
             : rows.filter((r) => r.kind === page);
   const vehicleGroup = (r: Item) => {
+    if (page === "vehiculos" && r.v.entryType === "Mandato") return 1;
     switch (r.v.state) {
       case "Disponible": return 0;
-      case "Reservado": return 1;
-      case "En preparación": return 2;
-      default: return 3;
+      case "Reservado": return 2;
+      case "En preparación": return 3;
+      default: return 4;
     }
   };
   if (page === "vehiculos" || page === "stock")
@@ -1027,7 +1028,12 @@ export default function Admin() {
                     {signedLabel(sum(list), "a favor", "de deuda")}
                   </div>
                 )}
-                {page === "mandatos" ? (
+                {page === "vehiculos" && list.length > 0 ? (
+                  ["Disponibles", "Unidades por mandato", "Reservados", "En preparación", "Fuera de stock"].map((name, group) => {
+                    const items = list.filter((r) => vehicleGroup(r) === group);
+                    return items.length ? <section key={name}>{box(name, items)}</section> : null;
+                  })
+                ) : page === "mandatos" ? (
                   <>
                     {box(
                       "Mandatos registrados",
