@@ -386,6 +386,7 @@ export default function Admin() {
     base.sort((a, b) =>
       vehicleGroup(a) - vehicleGroup(b) ||
       String(b.v.date ?? "").localeCompare(String(a.v.date ?? "")) ||
+      String(b.v.entryLoadedAt ?? "").localeCompare(String(a.v.entryLoadedAt ?? "")) ||
       a.id.localeCompare(b.id)
     );
   const key: Record<string, string> = {
@@ -454,6 +455,8 @@ export default function Admin() {
           : "Sin plan"),
       kind === "cheques" ? chequeType(v.category) : v.category,
       kind === "vehiculos" && (v.entryType || "Ingreso pendiente"),
+      kind === "vehiculos" && v.entryType === "Mandato de venta" &&
+        rows.find(x => x.kind === "mandatos" && x.v.car === r.id)?.v.status,
       kind === "mandatos" && v.name,
       kind === "ventas" &&
         saleEconomics(r, rows).isMandate &&
