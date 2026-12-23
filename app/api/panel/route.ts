@@ -710,6 +710,12 @@ export async function POST(req: Request) {
       reservado: "Liberá la reserva antes de cambiar el estado.",
       conflicto: "La ficha cambió. Revisá los valores actuales antes de guardar.",
     };
+    if (result.error.code === "23505" && d.kind === "vehiculos") {
+      if (result.error.message.includes("patente_activa"))
+        return error("Ya existe un vehículo con esa patente. Buscá su ficha en Vehículos y, si es la misma unidad, registrá un reingreso desde su historial.");
+      if (result.error.message.includes("chasis_activo"))
+        return error("Ya existe un vehículo con ese chasis. Buscá su ficha en Vehículos y, si es la misma unidad, registrá un reingreso desde su historial.");
+    }
     if (result.error.code === "23505" && d.kind === "cheques")
       return error("Ya hay un cheque con ese número y los mismos datos bancarios.");
     if (result.error.code === "23505" && (d.kind === "cuentas" || d.action === "editAccount"))
