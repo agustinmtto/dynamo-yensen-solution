@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { localContainer } from "./local";
@@ -449,6 +450,55 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
   await openPayment();
   await field("reason").fill("Importe incorrecto");
   await grant(["caja.ver", "comercio.ver"]);
+  // La misma sesión pierde temporalmente el permiso de subir a Storage.
+  const photoKey = randomUUID();
+  const plate = randomUUID().slice(0, 8).toUpperCase();
+  const webp = async (red: number) =>
+    "data:image/webp;base64," +
+    (
+      await sharp({
+        create: {
+          width: 32,
+          height: 32,
+          channels: 3,
+          background: { r: red, g: 90, b: 50 },
+        },
+      })
+        .webp()
+        .toBuffer()
+    ).toString("base64");
+  const picture = await webp(10);
+  const upload = (photo: string) =>
+    page.request.post("/api/panel", {
+      headers: { "x-peticion": photoKey },
+      data: {
+        kind: "vehiculos",
+        id: "",
+        rev: 0,
+        v: {
+          brand: "Ford",
+          model: "Ka",
+          entryType: "Propio",
+          plate,
+          state: "En preparación",
+          price: "5000000.00",
+          photo,
+        },
+      },
+    });
+  const receipt = async () =>
+    (
+      await page.request.get("/api/panel", {
+        headers: { "x-recibo": photoKey },
+      })
+    ).json();
+  expect((await upload("data:image/webp;base64,QUJD")).status()).toBe(409);
+  const deniedUpload = await upload(picture);
+  expect(deniedUpload.status()).toBe(503);
+  expect(await deniedUpload.json()).toEqual({
+    error: "No se pudo subir la foto.",
+  });
+  expect(await receipt()).toEqual({ confirmed: false });
   await save("Anular pago", 403);
   expect(await balance(cash.id)).toBe(-800.25);
   expect((await api.rpc("informes", {})).error?.code).toBe("42501");
@@ -475,6 +525,20 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
   ).toBeVisible();
   expect((await panel()).rows).toHaveLength(0);
   await grant(grants);
+  const created = await upload(picture);
+  expect(created.status(), created.ok() ? "" : await created.text()).toBe(200);
+  const first = (await created.json()).row;
+  expect(await receipt()).toEqual({ confirmed: true });
+  const retry = await upload(picture);
+  expect(retry.status()).toBe(200);
+  expect((await retry.json()).row).toEqual(first);
+  expect((await upload(await webp(200))).status()).toBe(409);
+  const vehicles = (await panel()).rows.filter(
+    (row) => row.kind === "vehiculos" && row.v.plate === plate,
+  );
+  expect(vehicles).toHaveLength(1);
+  expect(vehicles[0].v.photoCount).toBe(1);
+  expect(vehicles[0].v.photo).toBeUndefined();
   await openPayment();
   await field("reason").fill("Importe incorrecto");
   await save("Anular pago");
@@ -621,9 +685,23 @@ test("Gestión reintenta un pago con respuesta perdida sin duplicar el egreso", 
 });
 
 for (const width of [390, 1280]) {
-  test(`Gestión · crédito, desembolso parcial y Agenda a ${width} px`, async ({page}) => {
+  test(`Gestión · crédito, desembolso parcial y Agenda a ${width} px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 850 });
-    const {go,open,button,dialog,field,hoy,patente,save,panel,balance,cash} = await setup(page);
+    const {
+      go,
+      open,
+      button,
+      dialog,
+      field,
+      hoy,
+      patente,
+      save,
+      panel,
+      balance,
+      cash,
+    } = await setup(page);
     await go("creditos");
     await button("Nuevo crédito").click();
     await expect(field("category")).toHaveCount(0);
@@ -640,16 +718,24 @@ for (const width of [390, 1280]) {
     await save("Registrar desembolso");
     expect(await balance(cash.id)).toBe(3000);
     const snapshot = await panel();
-    expect(snapshot.rows.find(r=>r.id===credit.id)?.v.receivable).toBe(7000);
-    const scheduled = snapshot.rows.find(r=>r.v.credit===credit.id && r.v.status==="Programado")!;
+    expect(snapshot.rows.find((r) => r.id === credit.id)?.v.receivable).toBe(
+      7000,
+    );
+    const scheduled = snapshot.rows.find(
+      (r) => r.v.credit === credit.id && r.v.status === "Programado",
+    )!;
     await open("agenda", scheduled.id);
-    await expect(field("status").locator("option[value=Programado]")).toHaveCount(0);
+    await expect(
+      field("status").locator("option[value=Programado]"),
+    ).toHaveCount(0);
     await field("amount").fill("500");
     await field("account").selectOption(cash.id);
     await save();
     expect(await balance(cash.id)).toBe(2500);
     await open("agenda", scheduled.id);
-    expect((await panel()).rows.find(r=>r.id===scheduled.id)?.v.amount).toBe(9500);
+    expect(
+      (await panel()).rows.find((r) => r.id === scheduled.id)?.v.amount,
+    ).toBe(9500);
   });
 }
 test("Gestión consulta el recibo tras recargar y evita repetir un pago confirmado", async ({
@@ -687,16 +773,22 @@ test("Gestión consulta el recibo tras recargar y evita repetir un pago confirma
   expect(sent).toBe(1);
 });
 
-test("Una ficha abierta no confirma en nombre de otra sesión", async ({page}) => {
-  const {go,button,field,save,panel,patente} = await setup(page);
+test("Una ficha abierta no confirma en nombre de otra sesión", async ({
+  page,
+}) => {
+  const { go, button, field, save, panel, patente } = await setup(page);
   await go("creditos");
   await button("Nuevo crédito").click();
   await field("name").fill("Sesión " + patente);
   await field("amount").fill("100");
   const other = await commercialUser(page);
-  const login = await page.request.post("/api/panel",{data:{action:"login", email:other.email,key:other.password}});
+  const login = await page.request.post("/api/panel", {
+    data: { action: "login", email: other.email, key: other.password },
+  });
   expect(login.ok()).toBeTruthy();
-  await save("Guardar cambios",409);
+  await save("Guardar cambios", 409);
   await expect(field("amount")).toHaveValue("100");
-  expect((await panel()).rows.some(r=>r.v.name==="Sesión "+patente)).toBe(false);
+  expect(
+    (await panel()).rows.some((r) => r.v.name === "Sesión " + patente),
+  ).toBe(false);
 });
