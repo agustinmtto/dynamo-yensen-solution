@@ -1386,6 +1386,7 @@ label {
   background: #fff3cc; border-radius: 12px; padding: 16px;
   font-size: 20px; flex-wrap: wrap;
 }
+.admin .clientProfile > .planNet :is(small,strong) { color: #352707; }
 .admin .clientProfile .planCard { margin: 0; padding: 16px; }
 .admin .clientProfile .planCard .planNet { padding-block: 10px; }
 .admin dialog .modalHeader {

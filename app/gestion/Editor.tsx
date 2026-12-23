@@ -544,7 +544,7 @@ export function Editor({
               {r.id ? title(r, index) : actions[r.kind] || "Nuevo registro"}
             </h2>
             <EntryType r={r} draft={draft} setDraft={setDraft} />
-            {client && (
+            {client && !back && (
               <div className="clientProfile">
                 <p>{[r.v.city, r.v.phone].filter(Boolean).join(" · ")}</p>
 
@@ -617,7 +617,7 @@ export function Editor({
                         <small>
                           {net != null && net < 0
                             ? "Saldo a favor"
-                            : "Saldo calculado"}
+                            : "Saldo del plan"}
                         </small>
                         <strong>
                           {net == null
@@ -674,7 +674,7 @@ export function Editor({
             <VehiclePhotos
               r={r}
               photoRequired={photoRequired}
-              activeMandate={activeMandate}
+              activeMandate={back ? undefined : activeMandate}
               open={open}
             />
             {r.kind === "mandatos" && r.v.status === "Por confirmar" && (
@@ -1058,6 +1058,7 @@ export function Editor({
                     (!!r.v[f] &&
                       (f === "car" ||
                         f === "work" ||
+                        f === "credit" ||
                         f === "charge" ||
                         (isPayment && f === "shop") ||
                         f === "plan" ||
@@ -1080,6 +1081,7 @@ export function Editor({
                       {label(r.kind, f)}{" "}
                       {required(f) && <span className="requiredMark">*</span>}
                       {target &&
+                        (!back || !r.id) &&
                         f !== "credit" &&
                         actions[target] &&
                         canCreate(target) &&

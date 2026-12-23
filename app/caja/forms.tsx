@@ -131,10 +131,7 @@ export function Entries({
         ...(account.permite_apertura
           ? [["apertura", "Saldo de apertura"]]
           : []),
-        ["ajuste", "Ajuste de caja"],
-        ...(account.tipo === "banco"
-          ? [["bancario", "Movimiento bancario"]]
-          : []),
+
       ].map(([action, label]) => (
         <Form key={action} action={action} label={label} filter={account.id}>
           <input type="hidden" name="cuenta_id" value={account.id} />
@@ -146,7 +143,7 @@ export function Entries({
                 Elegir sentido
               </option>
               <option value="ingreso">Ingreso</option>
-              <option value="egreso">Egreso</option>
+
             </select>
           </label>
           <Amount />
@@ -224,7 +221,7 @@ export function NewChecks({ data }: { data: Book }) {
                 </label>
                 <label>
                   Librador
-                  <input name="librador" required maxLength={120} />
+                  <input name="librador" maxLength={120} />
                 </label>
                 <label>
                   Recibido de (opcional)

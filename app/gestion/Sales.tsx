@@ -823,7 +823,7 @@ export function SaleDetails({
   canSettle: boolean;
   rows: Item[];
   close: () => void;
-  open: (row: Item) => void;
+  open?: (row: Item) => void;
   accounts: PanelAccount[];
   onUpdate: (rows: Item[]) => void;
 }) {
@@ -1004,9 +1004,9 @@ export function SaleDetails({
                 {amountLabel(Math.max(0, balance(plan, rows) || 0), "$")}
               </strong>
             </div>
-            <button className="btn" onClick={() => open(plan)}>
+            {open && <button className="btn" onClick={() => open(plan)}>
               Ver plan y cuotas <ChevronRight size={17} />
-            </button>
+            </button>}
           </>
         )}
       </div>

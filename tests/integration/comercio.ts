@@ -91,6 +91,7 @@ async function main() {
       { nombre: "Principal", tipo: "caja" },
       "operar_caja",
     );
+    execute("apertura", { cuenta_id, fecha, sentido: "ingreso", importe: "50000", motivo: "Saldo de prueba" }, "operar_caja");
     const ingreso_id = execute(
       "ingresar",
       {
@@ -189,6 +190,18 @@ async function main() {
       ),
       "1",
     );
+    // Dos obligaciones distintas compiten por la misma cuenta.
+    const shared = execute("cuenta", { nombre: "Caja concurrente", tipo: "caja" }, "operar_caja");
+    execute("apertura", { cuenta_id: shared, fecha, sentido: "ingreso", importe: "100", motivo: "Arqueo" }, "operar_caja");
+    const expense = (concepto: string) => execute("gasto", { concepto, categoria: "Variable", fecha, importe: "80" });
+    const left = expense("Uno"), right = expense("Dos");
+    await race(
+      `select api.operar_comercio('pagar_gasto',gen_random_uuid(),jsonb_build_object(
+        'id',case when current_setting('request.jwt.claim.sub')='${actor}' then '${left}' else '${right}' end,
+        'fecha','${fecha}','medio','efectivo','importe','80','cuenta_id','${shared}'));`,
+      "saldo_insuficiente",
+    );
+    assert.equal(sql(`select privado.saldo_cuenta('${shared}')`),"20.00");
   } finally {
     sql("drop database " + name, "postgres");
   }

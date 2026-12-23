@@ -142,20 +142,23 @@ test("Gestión registra caja, gastos y taller sin duplicar saldos", async ({
     fecha_ingreso: hoy,
     tipo: "propio",
   });
-  const shop = await run("guardar_persona", "crear", {
-    nombre: "Taller " + patente,
-    tipo: "humana",
-    roles: ["taller"],
-  });
+  let shopId = "";
   await test.step("Dos arreglos y dos pagos parciales para el primero", async () => {
     for (const amount of ["100000", "40000"]) {
       await open("vehiculos", car.id);
       await button("Nuevo arreglo").click();
-      await field("shop").selectOption(shop.id);
+      if (!shopId) {
+        await dialog.getByRole("button", {name:"Nuevo taller", exact:true}).click();
+        await expect(dialog).toHaveCount(1);
+        await expect(field("shop")).toHaveCount(0);
+        await field("newShop").fill("Taller " + patente);
+      } else await field("shop").selectOption(shopId);
       await field("name").fill("Reparación " + amount);
       await field("date").fill(hoy);
       await field("amount").fill(amount);
-      await save();
+      const work = await save();
+      shopId = work.v.shop;
+      expect(shopId).toBeTruthy();
     }
     const works = (await panel()).rows.filter(
       (r) => r.kind === "trabajos" && r.v.car === car.id,

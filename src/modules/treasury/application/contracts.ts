@@ -38,7 +38,7 @@ export const command = z.discriminatedUnion("accion", [
     motivo,
   }),
   z.object({
-    accion: z.enum(["apertura", "ajuste", "bancario"]),
+    accion: z.literal("apertura"),
     cuenta_id: id,
     fecha,
     importe: amount,
@@ -56,7 +56,7 @@ export const command = z.discriminatedUnion("accion", [
     accion: z.literal("tercero"),
     ...check,
     banco: text(100),
-    librador: text(120),
+    librador: optional(120),
     recibido_de: optional(120),
   }),
   z.object({
