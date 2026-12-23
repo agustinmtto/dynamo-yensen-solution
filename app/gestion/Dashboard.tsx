@@ -6,7 +6,7 @@ import {
   FileSignature,
   MessageCircle,
 } from "lucide-react";
-import { byId, due, title, type Item } from "../business";
+import { byId, title, type Item } from "../business";
 import { dateLabel, fmt } from "../model";
 import { ReportTasks } from "./ReportTasks";
 import { CountUp } from "./CountUp";
@@ -230,7 +230,7 @@ export function Dashboard({
               icon: FileSignature,
               tasks: mandates.alerts.map((record) => {
                 const car = index.get(String(record.v.car));
-                const late = due(record) < today;
+                const late = String(record.v.due) < today;
                 return {
                   record,
                   name:
@@ -239,7 +239,7 @@ export function Dashboard({
                       .join(" · ") || title(record, index),
                   detail:
                     (late ? "Venció el " : "Vence el ") +
-                    dateLabel(due(record)),
+                    dateLabel(String(record.v.due)),
                   urgent: late,
                   action: "Gestionar mandato",
                 };

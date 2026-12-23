@@ -95,7 +95,7 @@ export function VehiclePhotos({
         ))}
       {r.kind === "vehiculos" && activeMandate && (
         <p className="caution">
-          Mandato activo.{" "}
+          Mandato {activeMandate.v.status === "Vencido" ? "vencido" : "activo"}.{" "}
           <button
             type="button"
             className="back"
@@ -192,8 +192,7 @@ export function MandateFields({
         )}
       {r.id && r.kind === "mandatos" && (
         <p>
-          Las condiciones originales se conservan. Para corregir la identidad
-          del titular, revisá Personas.
+          Los cambios de condiciones quedan en el historial. Para corregir los datos de identidad del titular, revisá Personas.
         </p>
       )}
       {(inlineMandate || r.kind === "mandatos") && canRead && (

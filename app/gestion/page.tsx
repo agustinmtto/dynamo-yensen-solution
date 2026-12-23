@@ -28,6 +28,7 @@ import { Logo, Photo, values } from "../shared";
 import { day, dateLabel, clean } from "../model";
 import {
   chequeStatus,
+  stockCanOperate,
   clientAccounts,
   workshopOutstanding,
   workshopTotals,
@@ -581,7 +582,8 @@ export default function Admin() {
           className={
             "reserveIcon " + (v.state === "Reservado" ? "reserved" : "")
           }
-          title={v.state === "Reservado" ? "Desreservar" : "Reservar"}
+          disabled={v.state !== "Reservado" && !stockCanOperate(r)}
+          title={v.state === "Reservado" ? "Desreservar" : v.mandateAvailable === 0 ? "Mandato sin vigencia" : "Reservar"}
           aria-label={
             (v.state === "Reservado" ? "Desreservar " : "Reservar ") + v.name
           }
@@ -615,7 +617,7 @@ export default function Admin() {
           </span>
         </button>
         <button
-          disabled={!canCreate("ventas")}
+          disabled={!canCreate("ventas") || !stockCanOperate(r)}
           className="sellIcon"
           title="Registrar venta"
           aria-label={"Registrar venta de " + v.name}

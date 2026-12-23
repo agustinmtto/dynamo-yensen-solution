@@ -10,6 +10,7 @@ import {
   workshopPaid,
   workshopTotals,
   chequeStatus,
+  mandateIsOpen,
   requiredFields,
   formatMoneyInput,
   moneyInputValue,
@@ -142,7 +143,7 @@ export function Editor({
         r.kind,
       ) ||
       (r.kind === "gastos" && !expensePayment) ||
-      (r.kind === "mandatos" && !["Activo", "Vencido"].includes(String(r.v.status))) ||
+      (r.kind === "mandatos" && !mandateIsOpen(r)) ||
       (["cuotas", "vencimientos"].includes(r.kind) &&
         r.v.status === "Registrado"));
   const [paidMethod, setPaidMethod] = useState("Efectivo"),
@@ -210,7 +211,7 @@ export function Editor({
     amount = balance(r, rows);
 
   const activeMandate = rows.find(
-    (x) => x.kind === "mandatos" && x.v.car === r.id && x.v.status === "Activo",
+    (x) => x.kind === "mandatos" && x.v.car === r.id && mandateIsOpen(x),
   );
   const hasMandate = rows.some(
     (x) =>

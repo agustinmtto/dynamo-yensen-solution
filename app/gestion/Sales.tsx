@@ -17,6 +17,7 @@ import {
   formatMoneyInput,
   readMoney,
   title,
+  stockCanOperate,
   byId,
   type Item,
   type PanelAccount,
@@ -102,11 +103,7 @@ export function SaleWizard({
   );
   const cash = accounts.filter((a) => a.tipo === "caja");
   const defaultCash = cash.length === 1 ? cash[0].id : "";
-  const eligible = rows.filter(
-    (r) =>
-      r.kind === "vehiculos" &&
-      ["Disponible", "Reservado", "En preparación"].includes(String(r.v.state)),
-  );
+  const eligible = rows.filter(stockCanOperate);
   const paid = payments.reduce((n, p) => n + money(p.amount), 0),
     totals = financingTotals(
       money(price),

@@ -1,4 +1,4 @@
-import { choices, due, type Item } from "../business";
+import { choices, mandateIsOpen, type Item } from "../business";
 import { saleEconomics } from "../finance";
 import { day } from "../model";
 
@@ -79,12 +79,12 @@ export function dashboardData(rows: Item[], today = day()) {
   const own = stockRows.filter((r) => r.v.entryType === "Propio");
   const unclassified = stockRows.filter((r) => !r.v.entryType);
   const activeMandates = rows.filter(
-    (r) => r.kind === "mandatos" && r.v.status === "Activo",
+    (r) => r.kind === "mandatos" && mandateIsOpen(r),
   );
   const mandateLimit = day(30, new Date(today + "T12:00:00Z"));
   const mandateAlerts = activeMandates
-    .filter((r) => validDate(due(r)) && due(r) <= mandateLimit)
-    .sort((a, b) => due(a).localeCompare(due(b)));
+    .filter((r) => validDate(r.v.due) && r.v.due <= mandateLimit)
+    .sort((a, b) => String(a.v.due).localeCompare(String(b.v.due)));
 
   const tracked = rows.filter(tracksClient);
   const pendingContacts = tracked
@@ -112,8 +112,8 @@ export function dashboardData(rows: Item[], today = day()) {
     },
     mandates: {
       active: activeMandates.length,
-      upcoming: mandateAlerts.filter((r) => due(r) >= today).length,
-      overdue: mandateAlerts.filter((r) => due(r) < today).length,
+      upcoming: mandateAlerts.filter((r) => String(r.v.due) >= today).length,
+      overdue: mandateAlerts.filter((r) => String(r.v.due) < today).length,
       alerts: mandateAlerts,
     },
     contacts: {

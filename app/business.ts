@@ -475,6 +475,14 @@ export function related(r: Item, rows: Item[]) {
         (children.size > 0 && Object.keys(links).some((k) => children.has(String(x.v[k]))))),
   );
 }
+export const mandateIsOpen = (r: Item) =>
+  r.v.mandateState !== undefined ? r.v.mandateState === "activo" : r.v.status === "Activo" || r.v.status === "Vencido";
+
+export const stockCanOperate = (r: Item) =>
+  r.kind === "vehiculos" &&
+  ["Disponible", "Reservado", "En preparación"].includes(String(r.v.state)) &&
+  r.v.mandateAvailable !== 0;
+
 export function chequeStatus(r: Item, today = day()) {
   const status = String(r.v.status);
   if (["En cartera", "Depositado", "Emitido", "Entregado"].includes(status)) {
