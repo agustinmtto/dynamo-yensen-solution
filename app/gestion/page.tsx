@@ -371,6 +371,20 @@ export default function Admin() {
                   ),
               )
             : rows.filter((r) => r.kind === page);
+  const vehicleGroup = (r: Item) => {
+    switch (r.v.state) {
+      case "Disponible": return 0;
+      case "Reservado": return 1;
+      case "En preparación": return 2;
+      default: return 3;
+    }
+  };
+  if (page === "vehiculos" || page === "stock")
+    base.sort((a, b) =>
+      vehicleGroup(a) - vehicleGroup(b) ||
+      String(b.v.date ?? "").localeCompare(String(a.v.date ?? "")) ||
+      a.id.localeCompare(b.id)
+    );
   const key: Record<string, string> = {
     vehiculos: "state",
     stock: "state",
