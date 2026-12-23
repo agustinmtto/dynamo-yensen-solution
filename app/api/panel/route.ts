@@ -1,3 +1,4 @@
+import { agreementData, unitData } from "./inventory";
 import { attachmentId } from "./attachment";
 import { cents, decimal } from "../../ars";
 import sharp from "sharp";
@@ -628,15 +629,7 @@ export async function POST(req: Request) {
     if (d.kind === "mandatos" && d.id)
       return c.rpc("acuerdo_panel", {
         clave: clave_peticion,
-        datos: {
-          mandato_id: d.id,
-          version: d.rev,
-          version_titular: v.holderRev,
-          telefono: v.phone,
-          referencia: v.agreement,
-          tamano_pdf,
-          pdf_id,
-        },
+        datos: agreementData(d,{tamano_pdf,pdf_id}),
       });
     if (d.kind === "vehiculos") {
       if (v.state === "Fuera de stock" && original)
@@ -650,40 +643,7 @@ export async function POST(req: Request) {
         );
       return c.rpc(tamano_pdf ? "acuerdo_panel" : "unidad_panel", {
         clave: clave_peticion,
-        datos: {
-          tamano_pdf,
-          pdf_id,
-          foto_id,
-          id: d.id || undefined,
-          version: d.rev,
-          publicacion_id: v.adId,
-          version_publicacion: v.adRev,
-          descripcion: v.note,
-          chasis: v.chassis,
-          version_modelo: v.modelVersion === "" ? null : v.modelVersion,
-          marca: v.brand,
-          modelo: v.model,
-          anio: v.year === "" ? null : optional(v.year),
-          km: v.km === "" ? null : optional(v.km),
-          color: v.color === "" ? null : v.color,
-          patente: v.plate,
-          caja: v.gear === "" ? null : v.gear,
-          combustible: v.fuel === "" ? null : v.fuel,
-          carroceria: v.body === "" ? null : v.body,
-          nota_interna: v.internal === "" ? null : v.internal,
-          tipo: v.entryType === undefined ? undefined :
-            v.entryType === "Mandato de venta" ? "mandato" : "propio",
-          costo_ingreso: v.opening === "" ? null : optional(v.opening),
-          estado_panel: v.state,
-          precio: v.price === "" ? null : optional(v.price),
-          mandato: d.mandate,
-          desde: m.date,
-          hasta: m.due,
-          precio_acordado: optional(m.agreedPrice),
-          tipo_comision:
-            m.commissionType === "Porcentaje" ? "porcentual" : "fija",
-          valor_comision: optional(m.commission),
-        },
+        datos: unitData(d,{tamano_pdf,pdf_id,foto_id}),
       });
     }
     if (d.kind === "clientes" || d.kind === "mecanicos") {

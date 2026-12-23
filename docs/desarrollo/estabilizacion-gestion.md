@@ -294,3 +294,7 @@ Node 22.14 falló en seis casos de SQLite por isTransaction. En 22.22.3 pasaron 
 El editor general pedía GET al terminar un POST que ya devolvía todas las filas. Ahora instala esa respuesta con cuentas, permisos y acreedores. Baja el volumen y se evita que una recarga tardía sustituya cambios posteriores. No se demostró mejora consistente de latencia. No se paginó ni se recortaron totales. Las rutas con cheques agregan cheques_panel y las que validan cuentas también leen listar_caja.
 
 [Matriz financiera y controles auxiliares](campos-finanzas.md). Check correcto. En Edge, el build anterior a a83e318 rechazó el cambio de estado de dos cheques por comparar 2500.00 con 2500 como texto. El commit ya compara centavos. La instancia local se detuvo al fallar los servicios auxiliares. Se verifica el build corregido en Actions.
+
+### ARQ-01 · Adaptador
+
+[C4 a83e318 aprobado](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51214099389), incluidas las dos transiciones de cheques, cortes de PDF, cambio de sesión, integración y recuperación. [REN 08fc173](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51214746229) en validación. Extraído el [mapeo de inventario](../../app/api/panel/inventory.ts) con el tipo generado de unidad_panel. El contrato de alta completa de Stock normaliza ausencias a null y requiere otra forma de titular. No se aplica a un parche parcial de Gestión. [Prueba del adaptador](../../tests/inventory-mapping.test.ts), complementaria a la relectura SQL.
