@@ -302,3 +302,7 @@ El editor general pedía GET al terminar un POST que ya devolvía todas las fila
 ### ARQ-01 · Interfaz
 
 [Adaptador 39469d1](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215052064) en validación. La [página](../../app/gestion/page.tsx) coordina navegación, pila, permisos y guardado. El [editor](../../app/gestion/Editor.tsx) conserva estado, validación y alta rápida. [Vehículo y mandato](../../app/gestion/VehicleFields.tsx) agrupa tipo, fotos, vínculo, condiciones, retiro y PDF. Se mantienen controles, clases y orden. Sin cambios de CSS ni SQL. Comparar con la ejecución de C4 a ambos anchos.
+
+### ARQ-01 · Lecturas y recorrido de alta
+
+[Editor 2077818](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215311858) en validación. El adaptador valida filas, relaciones, permisos, acreedores y resultado de la operación con Zod. Se elimina la conversión forzada de la respuesta completa a Store. Se añadió a panel-mandatos un alta desde Gestión con teclado, cancelación, relectura en segunda sesión de Stock y Personas y contraste con el catálogo anónimo a 390 y 1280. Check correcto, ejecución del caso pendiente de CI.

@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { sessionClient } from "../../../src/server/supabase";
 import type { Json } from "../../../src/server/database.types";
-import type { Store, Fields } from "../../business";
+import type { Fields } from "../../business";
 import { book } from "../../../src/modules/treasury/application/contracts";
 
 const reply = (data: unknown, status = 200) =>
@@ -23,18 +23,23 @@ async function activeAccounts(client: Client) {
         .map(({ id, nombre, tipo }) => ({ id, nombre, tipo }))
     : [];
 }
+const fields = z.record(z.string(), z.union([z.string(), z.number()]));
+const panelResponse = z.object({
+  rows: z.array(z.object({
+    id: z.uuid(), kind: z.string(), rev: z.number().int(),
+    issue: z.string(), suggest: z.string(), v: fields,
+  })),
+  permissions: z.array(z.string()),
+  creditors: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  anulables: z.record(z.uuid(), z.uuid()),
+  vinculos: z.record(z.uuid(), fields),
+});
 async function read(client: Client) {
   const { data, error } = await client.rpc("panel");
   if (error || !data) return null;
-  const { vinculos, anulables, ...store } = data as unknown as Store & {
-    vinculos: unknown;
-    anulables: unknown;
-  };
-  store.creditors = z.array(z.object({ id: z.uuid(), name: z.string() })).parse(store.creditors);
-  const cancellations = z.record(z.uuid(), z.uuid()).parse(anulables);
-  const relations = z
-    .record(z.uuid(), z.record(z.string(), z.union([z.string(), z.number()])))
-    .parse(vinculos);
+  const parsed = panelResponse.safeParse(data);
+  if (!parsed.success) return null;
+  const { vinculos: relations, anulables: cancellations, ...store } = parsed.data;
   const files = await client.rpc("archivos_panel");
   const meta = z
     .object({
@@ -112,7 +117,6 @@ export async function GET(request: Request) {
     ? reply({ ...data, actor: user.id, accounts: await activeAccounts(client) })
     : denied();
 }
-const fields = z.record(z.string(), z.union([z.string(), z.number()]));
 const money = z
   .union([z.number(), z.string()])
   .refine((v) => Number.isSafeInteger(cents(v)));
@@ -698,10 +702,12 @@ export async function POST(req: Request) {
     );
   const updated = await read(client);
   if (!updated) return reply({ error: "No se pudo leer el resultado." }, 503);
+  const saved = z.object({ id: z.uuid() }).safeParse(result.data);
+  if (!saved.success) return reply({ error: "No se pudo leer el resultado." }, 503);
   const id =
     (d.kind === "gastos" || d.action === "disburse") && d.id
       ? d.id
-      : (result.data as { id: string }).id;
+      : saved.data.id;
   if (!d.action && !updated.rows.some((x) => x.id === id))
     return reply(
       {

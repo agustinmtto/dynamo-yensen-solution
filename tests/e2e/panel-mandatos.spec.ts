@@ -127,3 +127,105 @@ for (const width of [1280, 390]) {
     );
   });
 }
+
+for (const width of [390, 1280]) {
+  test(
+    "Alta de mandato desde Gestión, cancelación y contraste en Stock y Personas a " +
+      width +
+      " px",
+    async ({ page, request }) => {
+      const { api, email, password, patente, hoy } = await commercialUser(page);
+      await page.setViewportSize({ width, height: 900 });
+      const login = await page.request.post("/api/panel", {
+        data: { action: "login", email, key: password },
+      });
+      expect(login.status()).toBe(200);
+      const tax =
+        "20" + String(parseInt(patente, 16)).padStart(10, "0").slice(-9);
+      const name = "000 Titular " + patente;
+      const dialog = page.getByRole("dialog");
+      const field = (name: string) => dialog.locator('[name="' + name + '"]');
+      const start = async () => {
+        await page
+          .getByRole("button", { name: "Nuevo vehículo", exact: true })
+          .click();
+        await dialog
+          .getByRole("button", { name: "Mandato de venta", exact: true })
+          .press("Enter");
+        await field("mandate_name").fill(name);
+      };
+      await page.goto("/gestion#vehiculos");
+      await start();
+      await dialog.getByRole("button", { name: "Cerrar", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      const people = async () =>
+        (await api.rpc("listar_personas", { papelera: false, pagina: 0 })).data
+          .filas;
+      expect(JSON.stringify(await people())).not.toContain(name);
+      await start();
+      for (const [key, value] of Object.entries({
+        brand: "Ford",
+        body: "Auto",
+        gear: "Manual",
+        state: "En preparación",
+        mandate_commissionType: "Porcentaje",
+      }))
+        await field(key).selectOption({ label: value });
+      for (const [key, value] of Object.entries({
+        model: "Ka",
+        plate: patente,
+        mandate_phone: "1111111111",
+        mandate_tax: tax,
+        mandate_date: hoy,
+        mandate_due: "2099-01-01",
+        mandate_agreedPrice: "1000000",
+        mandate_commission: "12",
+        mandate_agreement: "Referencia " + patente,
+      }))
+        await field(key).fill(value);
+      const saved = page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/panel") && r.request().method() === "POST",
+        { timeout: 15000 },
+      );
+      await dialog
+        .getByRole("button", { name: "Guardar cambios", exact: true })
+        .click();
+      const response = await saved;
+      expect(
+        response.status(),
+        response.ok() ? "" : await response.text(),
+      ).toBe(200);
+      const car = (await response.json()).row;
+      await page.reload();
+      const snapshot: Store = await (
+        await page.request.get("/api/panel")
+      ).json();
+      const mandate = snapshot.rows.find(
+        (r) => r.kind === "mandatos" && r.v.car === car.id,
+      )!;
+      expect(mandate.v).toMatchObject({
+        name,
+        tax,
+        agreement: "Referencia " + patente,
+        commission: 12,
+        agreedPrice: 1000000,
+      });
+      const stock = await api.rpc("listar_stock", {
+        buscar: patente,
+        vista: "actual",
+        pagina: 0,
+      });
+      expect(stock.data.filas[0].mandato).toMatchObject({
+        titular: name,
+        referencia: "Referencia " + patente,
+      });
+      expect(await people()).toContainEqual(
+        expect.objectContaining({ nombre: name, documento_fiscal: tax }),
+      );
+      const publicData = await (await request.get("/api/catalogo")).text();
+      for (const value of [tax, patente, name])
+        expect(publicData).not.toContain(value);
+    },
+  );
+}
