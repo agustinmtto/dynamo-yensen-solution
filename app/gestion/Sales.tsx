@@ -176,6 +176,8 @@ export function SaleWizard({
   function advance() {
     setError("");
     if (step === 0) {
+      if (date > day()) return setError("La fecha de venta no puede ser futura.");
+      if (vehicle?.v.date && date < String(vehicle.v.date)) return setError("La venta no puede ser anterior al ingreso del vehículo.");
       if (
         !vehicle ||
         !date ||
@@ -376,6 +378,8 @@ export function SaleWizard({
                     Fecha de venta *
                     <input
                       type="date"
+                      min={String(vehicle?.v.date ?? "")}
+                      max={day()}
                       required
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
@@ -967,6 +971,8 @@ export function SaleDetails({
                     <input
                       required
                       type="date"
+                      min={String(sale.v.date ?? "")}
+                      max={day()}
                       value={liquidDate}
                       onChange={(e) => setLiquidDate(e.target.value)}
                     />

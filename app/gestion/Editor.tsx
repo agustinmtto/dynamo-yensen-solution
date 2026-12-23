@@ -1427,7 +1427,12 @@ export function Editor({
                           moneyFields.includes(f) ? "decimal" : undefined
                         }
                         min={r.kind === "cheques" && f === "settlementDate" ? String(r.v.due ?? "") : numeric.includes(f) ? 0 : undefined}
-                        max={r.kind === "cheques" && f === "settlementDate" ? day() : undefined}
+                        max={
+                          (r.kind === "cheques" && f === "settlementDate") ||
+                          (f === "date" && ["cuentas", "trabajos", "movimientos", "cuotas", "creditos", "vencimientos"].includes(r.kind)) ||
+                          (f === "date" && r.kind === "gastos" && (r.id || draft.method !== "Pendiente"))
+                            ? day() : undefined
+                        }
                         required={required(f)}
                         defaultValue={
                           moneyFields.includes(f) ? moneyInputValue(val) : val
@@ -1813,6 +1818,8 @@ export function Editor({
                           Fecha del ingreso del crédito
                           <input
                             type="date"
+                            min={String(r.v.date ?? "")}
+                            max={day()}
                             name="date"
                             required
                             defaultValue={day()}
