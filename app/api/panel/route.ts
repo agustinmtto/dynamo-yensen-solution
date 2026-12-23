@@ -704,6 +704,7 @@ export async function POST(req: Request) {
       conflicto_publicacion: "La publicación cambió. Revisá el precio y la descripción actuales antes de guardar.",
       revisar_titular: "El documento ya figura en Personas. Verificá nombre, teléfono y rol de titular.",
       saldo_insuficiente: "Saldo insuficiente en la cuenta para registrar ese egreso.",
+      cheque_fecha_futura: "La fecha efectiva de cobro o débito no puede ser futura. Registrá la conciliación cuando el banco la acredite, con la fecha efectiva.",
       cheque_anticipado: "La fecha de cobro o débito debe ser igual o posterior al vencimiento.",
       cuenta_invalida: "Revisá la fecha de apertura y la cuenta elegida.",
       reservado: "Liberá la reserva antes de cambiar el estado.",

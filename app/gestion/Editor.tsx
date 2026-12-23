@@ -1374,6 +1374,7 @@ export function Editor({
                           moneyFields.includes(f) ? "decimal" : undefined
                         }
                         min={numeric.includes(f) ? 0 : undefined}
+                        max={r.kind === "cheques" && f === "settlementDate" ? day() : undefined}
                         required={required(f)}
                         defaultValue={
                           moneyFields.includes(f) ? moneyInputValue(val) : val
