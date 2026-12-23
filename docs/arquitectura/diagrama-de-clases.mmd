@@ -105,12 +105,13 @@ class reservas {
     +timestamptz fin
 }
 
+%% hasta admite nulo si el mandato no tiene vencimiento.
 class mandatos {
     +uuid id
     +uuid ingreso_id
     +uuid titular_id
     +date desde
-    +date hasta_opcional
+    +date hasta
     +decimal precio_acordado
     +text tipo_comision
     +decimal valor_comision

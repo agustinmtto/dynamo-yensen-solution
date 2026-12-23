@@ -925,7 +925,7 @@ export function Editor({
                   )
                     return null;
                   if (
-                    ["settlementDate", "bankMovement"].includes(f) &&
+                    f === "settlementDate" &&
                     !["Cobrado", "Debitado"].includes(String(draft.status))
                   )
                     return null;
@@ -1241,18 +1241,6 @@ export function Editor({
                                     (r.kind === "cuotas"
                                       ? "En cartera"
                                       : "Emitido"))) &&
-                              (f !== "bankMovement" ||
-                                (x.v.category === "Movimiento bancario" &&
-                                  x.v.reversible === 1 &&
-                                  x.v.amount === r.v.amount &&
-                                  x.v.operation ===
-                                    (r.v.category === "Propio"
-                                      ? "Egreso"
-                                      : "Ingreso") &&
-                                  x.v.accountId ===
-                                    (r.v.category === "Propio"
-                                      ? r.v.accountId
-                                      : draft.settlementAccount))) &&
                               (!isPayment ||
                                 !["work", "charge"].includes(f) ||
                                 ((!currentShop || x.v.shop === currentShop) &&

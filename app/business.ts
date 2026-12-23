@@ -128,7 +128,6 @@ export const labels: Record<string, string> = {
   account: "Cuenta",
   method: "Forma de pago",
   operationId: "Asociar a una operación",
-  bankMovement: "Vincular movimiento bancario existente",
   settlementAccount: "Cuenta de acreditación",
   settlementDate: "Fecha de cobro o débito",
   destination: "Recibe el pago",

@@ -8,9 +8,9 @@ En edición se omiten controles ausentes o sin cambios. Los opcionales vaciados 
 |---|---|---|---|---|---|
 | Vehículo · marca | Texto 60, sí | vehiculos.marca | Parcial | brand Otra, SQL | INV-01 corregido |
 | Vehículo · modelo | Texto 100, sí | vehiculos.modelo | Parcial | model, Código | INV-01 implementado |
-| Vehículo · versión del modelo | Texto 100, opcional | vehiculos.version_modelo | Parcial | modelVersion TEST LX, SQL | INV-01 corregido |
-| Vehículo · chasis | Alfanumérico 32, opcional | vehiculos.chasis | Parcial, normalización | chassis TEST1234567891234, SQL | INV-01 corregido |
-| Vehículo · patente | Alfanumérico 16, opcional | vehiculos.patente_normalizada | Parcial, normalización | plate FBC965, búsqueda SQL | INV-01 corregido |
+| Vehículo · versión del modelo | Sin control en Gestión | vehiculos.version_modelo | Conservar al editar | modelVersion TEST LX | panel-stock.spec.ts |
+| Vehículo · chasis | Sin control en Gestión | vehiculos.chasis | Conservar al editar | chassis original | panel-stock.spec.ts |
+| Vehículo · patente | Alfanumérico 16, obligatoria en mandato y opcional en propio | vehiculos.patente_normalizada | Alta, reingreso y edición con control en base | plate FBC965 | panel-mandatos.spec.ts y jornada.test.ts |
 | Vehículo · año | Entero 1886–2200, opcional | vehiculos.anio | Parcial | year, Código | INV-01 implementado |
 | Vehículo · caja | Texto 50, sí | vehiculos.caja | Parcial | gear, Código | INV-01 implementado |
 | Vehículo · combustible | Texto 50, opcional | vehiculos.combustible | Parcial | fuel, Código | INV-01 implementado |
@@ -29,7 +29,7 @@ En edición se omiten controles ausentes o sin cambios. Los opcionales vaciados 
 | Mandato · documento | 11 dígitos, sí en formulario | personas.documento_fiscal | Personas | tax 20123456789, SQL | MAN-01 corregido |
 | Mandato · acuerdo | Texto 250, opcional | mandatos.referencia | Ficha de mandato | agreement Referencia, SQL | MAN-01 corregido |
 | Mandato · inicio | Fecha, sí | mandatos.desde | Lectura | date, Código | MAN-01 implementado |
-| Mandato · fin | Fecha, sí | mandatos.hasta | Lectura | due, Código | MAN-01 implementado |
+| Mandato · fin | Fecha opcional | mandatos.hasta | Sin fecha, vigencia abierta hasta cierre | due vacío | panel-mandatos.spec.ts |
 | Mandato · precio pactado | ARS positivo, sí | mandatos.precio_acordado | Lectura | agreedPrice, Código | MAN-01 implementado |
 | Mandato · modalidad | Fija o porcentual, sí | mandatos.tipo_comision | Lectura | commissionType, Código | MAN-01 implementado |
 | Mandato · comisión | Decimal, sí | mandatos.valor_comision | Lectura | commission, Código | MAN-01 implementado |

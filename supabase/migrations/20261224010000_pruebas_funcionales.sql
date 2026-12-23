@@ -80,6 +80,24 @@ begin
   datos:=datos||jsonb_build_object('persona_id',proveedor);
  elsif accion not in ('gasto','trabajo')$s$);
 
+ -- Tomar el bloqueo exclusivo antes de que la FK del pago tome KEY SHARE.
+ -- De lo contrario dos pagos distintos pueden intentar elevar el bloqueo a la vez.
+ src:=pg_get_functiondef('privado.registrar_pago(text,uuid,date,jsonb,uuid)'::regprocedure);
+ original:='insert into negocio.pagos(';
+ if strpos(src,original)=0 then raise exception 'registrar_pago inesperado'; end if;
+ execute replace(src,original,$s$if d->>'cuenta_id' is not null then
+  perform 1 from negocio.cuentas where id=(d->>'cuenta_id')::uuid and deleted_at is null for update;
+  if not found then raise exception 'cuenta_invalida'; end if;
+ end if;
+ insert into negocio.pagos($s$);
+
+ src:=pg_get_functiondef('privado.movimiento_panel(uuid,jsonb)'::regprocedure);
+ original:=$s$if datos->>'accountId' is not null then$s$;
+ if strpos(src,original)=0 then raise exception 'movimiento_panel inesperado'; end if;
+ execute replace(src,original,$s$if datos->>'category' is distinct from 'Saldo inicial' or datos->>'operation' is distinct from 'Ingreso'
+ then raise invalid_parameter_value; end if;
+ if datos->>'accountId' is not null then$s$);
+
  src:=pg_get_functiondef('privado.operar_comercio(text,uuid,jsonb)'::regprocedure);
  if strpos(src,'or dia>privado.hoy() then')=0 or strpos(src,'perform privado.acreditar(pago,')=0 then
   raise exception 'operar_comercio inesperado';

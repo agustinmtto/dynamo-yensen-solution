@@ -2,9 +2,9 @@
 
 **P1 · C2 · Detectada en 4c36f8e.** Antes del ajuste una foto en preparación, reserva o pausa perdía su vista previa. La ficha podía dar la impresión de que faltaba la imagen y exigir otra carga al pasar de preparación a disponible.
 
-La migración `20261223041000` añade `photoCount` a cada vehículo con ingreso abierto en `api.panel()` para quienes ya pueden ver [Publicaciones](../../app/publicaciones/page.tsx), con `stock.ver` y `publicaciones.editar`. Cuenta las fotos activas de la publicación actual. Gestión muestra la cantidad y explica cuándo se verá la portada. Si la ficha ya tiene fotos se puede agregar otra de forma opcional. Se mantiene la revisión del anuncio para publicar.
+La migración `20261223041000` añadió el conteo de fotos activas. La revisión `20261224010000` recupera además la misma portada en preparación, reserva y después de la venta para usuarios con stock.ver y publicaciones.editar. Solo incluye archivos activos del ingreso y vehículos sin baja.
 
-La función `privado.archivos_panel` solo devuelve fotos unidas a `privado.oferta`. La política `mostrar_foto` y el [endpoint anónimo](../../app/api/catalogo/foto/%5Bid%5D/route.ts) también dependen de esa oferta. Una miniatura privada fuera de la oferta vigente requeriría extender la autorización de lectura en Storage. Se mantiene el alcance actual.
+La función `privado.archivos_panel` separa las portadas públicas y privadas. La política mostrar_foto y el [endpoint anónimo](../../app/api/catalogo/foto/%5Bid%5D/route.ts) exigen oferta vigente. La política portada_interna restringe la [lectura interna](../../app/api/panel/foto/%5Bid%5D/route.ts) a la sesión autorizada. Ambas rutas evitan la caché. La reserva retira la foto del portal sin pedir una nueva carga al liberarla.
 
 ## Evidencia
 

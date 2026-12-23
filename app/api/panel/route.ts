@@ -325,7 +325,7 @@ export async function POST(req: Request) {
   if (d.kind === "movimientos" && !d.id && !current.rows.some((r) =>
     r.kind === "trabajos" && r.id === v.work && r.v.shop === v.shop))
     return error("Seleccioná un arreglo facturado del taller indicado.");
-  if (d.kind === "cuentas" && !d.id && !d.action &&
+  if (d.kind === "cuentas" && !d.id &&
       (v.category !== "Saldo inicial" || v.operation !== "Ingreso"))
     return error("Solo se puede registrar el saldo inicial. Los demás movimientos se generan desde cada operación.");
   async function command(c: Client) {
