@@ -97,8 +97,10 @@ type History = {
 function chequeStates(r: Item, category: Fields[string]) {
   if (!r.id) return [category === "Propio" ? "Emitido" : "En cartera"];
   const status = String(r.v.status);
-  if (["En cartera", "Depositado"].includes(status)) return [status, "Cobrado"];
-  if (["Emitido", "Entregado"].includes(status)) return [status, "Debitado"];
+  if (status === "En cartera") return [status, "Depositado", "Cobrado", ...(!r.v.assigned ? ["Anulado"] : [])];
+  if (status === "Emitido") return [status, "Entregado", "Debitado", ...(!r.v.assigned ? ["Anulado"] : [])];
+  if (status === "Depositado") return [status, "Cobrado"];
+  if (status === "Entregado") return [status, "Debitado"];
   return [status];
 }
 export function Editor({
@@ -423,6 +425,7 @@ export function Editor({
           v[k] = n;
         } else if (val) v[k] = numeric.includes(k) ? Number(val) : val;
       }
+      if (r.kind === "cheques" && draft.status === "Anulado") v.reason = get("chequeReason");
       if (r.kind === "cheques" && get("settlementMovement")) v.settlementMovement = get("settlementMovement");
       if (r.kind === "mandatos" && r.id && get("replacementTax"))
         v.replacementTax = get("replacementTax").replace(/[\s-]/g, "");
@@ -1148,7 +1151,7 @@ export function Editor({
                     (expensePayment && ["name", "category"].includes(f)) ||
                     (r.kind === "cheques" &&
                       !!r.id &&
-                      (["category", "account"].includes(f) ||
+                      ((draft.status !== r.v.status && ["name","amount","category","bank","due","account","issuer","received","beneficiary","date"].includes(f)) || ["category", "account"].includes(f) ||
                         ((r.v.assigned ||
                           ["Entregado", "Depositado"].includes(
                             String(r.v.status),
@@ -1465,6 +1468,12 @@ export function Editor({
               })}
             </div>
 
+            {r.kind === "cheques" && r.id && draft.status === "Anulado" && (
+              <label>Motivo de anulación *
+                <input name="chequeReason" required maxLength={300} />
+                <small>El cheque quedará anulado y se conservará su historial.</small>
+              </label>
+            )}
             {settlementCandidates.length > 0 && (
               <label>
                 Asiento bancario coincidente *

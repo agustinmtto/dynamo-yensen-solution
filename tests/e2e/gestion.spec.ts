@@ -252,7 +252,11 @@ test("Gestión cobra con cheque y acredita una sola vez", async ({ page }) => {
     await open("cheques", check.id);
     await expect(
       field("status").locator("option[value=Depositado]"),
-    ).toHaveCount(0);
+    ).toHaveCount(1);
+    await field("status").selectOption("Depositado");
+    await save();
+    expect(await balance(bank.id)).toBe(0);
+    await open("cheques", check.id);
     await field("status").selectOption({ label: "Cobrado" });
     await field("settlementAccount").selectOption(bank.id);
     await field("settlementDate").fill(hoy);
@@ -340,6 +344,10 @@ test("Gestión protege el saldo al debitar un cheque propio y revierte una apert
   await open("cheques", check.id);
   await expect(field("status").locator("option[value=Anulado]")).toHaveCount(0);
   expect(await balance(bank.id)).toBe(1200);
+  await field("status").selectOption("Entregado");
+  await save();
+  expect(await balance(bank.id)).toBe(1200);
+  await open("cheques", check.id);
   await field("status").selectOption("Debitado");
   await expect(field("bankMovement")).toHaveCount(0);
   await field("settlementDate").fill(hoy);

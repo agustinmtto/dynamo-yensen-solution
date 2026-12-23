@@ -487,7 +487,7 @@ export function chequeStatus(r: Item, today = day()) {
   const status = String(r.v.status);
   if (["En cartera", "Depositado", "Emitido", "Entregado"].includes(status)) {
     if (r.v.due && String(r.v.due) < today) return "Vencido";
-    if (status === "Depositado") return "En cartera";
+
   }
   return status;
 }

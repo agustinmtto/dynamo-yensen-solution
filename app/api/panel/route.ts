@@ -345,6 +345,9 @@ export async function POST(req: Request) {
   if (d.kind === "cuentas" && !d.id &&
       (v.category !== "Saldo inicial" || v.operation !== "Ingreso"))
     return error("Solo se puede registrar el saldo inicial. Los demás movimientos se generan desde cada operación.");
+  if (d.kind === "cheques" && v.status === "Anulado" &&
+      (typeof v.reason !== "string" || !v.reason.trim() || v.reason.length > 300))
+    return error("Indicá el motivo de anulación del cheque.");
   async function command(c: Client) {
     if (d.action === "deletePerson" || d.action === "restorePerson")
       return c.rpc("guardar_persona", args(d.action === "deletePerson" ? "baja" : "restaurar", {
@@ -465,7 +468,7 @@ export async function POST(req: Request) {
               "operar_caja",
               args(action, {
                 ...base,
-                motivo: "Cambio de estado en Gestión · " + v.status,
+                motivo: action === "anular" ? optional(v.reason) : "Cambio de estado en Gestión · " + v.status,
               }),
             );
           }
