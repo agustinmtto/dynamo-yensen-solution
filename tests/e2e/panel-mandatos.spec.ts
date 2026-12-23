@@ -58,7 +58,7 @@ for (const width of [1280, 390]) {
       await expect(dialog).toHaveCount(0);
     };
     await open("mandatos", mandate.id);
-    await expect(field("commission")).toHaveAttribute("type", "hidden");
+    await expect(field("commission")).toBeEditable();
     await field("phone").fill("2222222222");
     await field("agreement").fill("Referencia nueva");
     await save();

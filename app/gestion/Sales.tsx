@@ -370,7 +370,7 @@ export function SaleWizard({
                 )}
                 {mandate && (
                   <div className="interestSummary">
-                    <div><span>Precio público</span><b>{vehicle?.v.price != null ? amountLabel(vehicle.v.price, "ARS") : "Sin publicar"}</b></div>
+                    <div><span>Precio público{vehicle?.v.publicationStatus && vehicle.v.publicationStatus !== "publicado" ? " (sin publicar)" : ""}</span><b>{vehicle?.v.price != null ? amountLabel(vehicle.v.price, "ARS") : "Sin publicar"}</b></div>
                     <div><span>Precio acordado</span><b>{amountLabel(mandate.v.agreedPrice, "ARS")}</b></div>
                   </div>
                 )}
