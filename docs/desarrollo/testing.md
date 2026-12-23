@@ -1,5 +1,14 @@
 # Estrategia de pruebas
 
+## Validación del piloto · 23/12/2026
+
+La [validación automática](../../.github/workflows/validacion.yml) usa Node 24 y un Supabase descartable. El orden es chequeo y suite local, instalación de Chromium, arranque aislado, comparación de tipos, build, concurrencia PostgreSQL, Playwright y recuperación. El [registro](estabilizacion-gestion.md) vincula cada resultado al SHA.
+
+- SQLite en memoria comprueba reglas heredadas. Node 22.14 carece de la propiedad de transacción requerida y produce seis fallos. El producto usa PostgreSQL.
+- PGlite por etapa incluye las cuatro migraciones iniciales en Personas. Inventario y Tesorería acotan su esquema y omiten documentos privados.
+- [Arranque completo](../../tests/migrate.ts) aplica los 32 SQL ordenados con Auth y Storage simulados. Lo usan Comercio, Jornada, Portal, mandatos y regresiones del panel. [Reintentos](../../tests/retry.test.ts) simula el transporte. El [ensayo REN-01](../../tests/integration/rendimiento.ts) se ejecuta aparte.
+- Playwright usa Auth, Storage y Mailpit locales en el proyecto descartable. Portal aislado con catálogo simulado cubre WhatsApp. Comercio contrasta fotos y datos reales del stack sintético. La recuperación compara base restaurada y archivos en otro bucket del mismo clúster.
+
 ## Línea de base actual
 
 Usar Node 24 para disponer de `DatabaseSync.isTransaction` en las pruebas de SQLite. Desde la raíz, ejecutar `npm ci` en una copia nueva, `npm run check` para tipos, `npm test` para la suite existente y `npm run build` para compilación de la aplicación. El prototipo utiliza `node:test` con `tsx` y SQLite en memoria para las reglas de negocio. Las pruebas automatizadas deben aislarse de la base local del operador.

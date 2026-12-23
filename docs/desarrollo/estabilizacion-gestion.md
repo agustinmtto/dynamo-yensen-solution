@@ -314,3 +314,14 @@ El editor general pedía GET al terminar un POST que ya devolvía todas las fila
 ### ARC-01/02 · Storage y cambio de capacidades en pruebas
 
 [Editor 2077818 aprobado](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215311858), 20 casos de navegador. [Alta c0da6ce aprobada](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215610683), 22 casos, restauración de 29 tablas y 5 objetos. [8c817a7](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51216107775) pasó check, 65/65 y build local. El primer build coincidió con la prueba roja de cuotas antes de implementar la función, se repitió completo. Se amplía el recorrido existente de revocación temporal del operador sintético para probar WebP inválido, rechazo real de Storage, recibo negativo y reintento tras recuperar acceso. También se comprueba que cambiar los bytes con la misma clave no cambie el vínculo.
+
+### C5 · Candidata técnica de Gestión · 23/12/2026
+
+[Guía de prueba, trazabilidad, límites y recuperación](piloto-gestion.md). Código de aplicación [8c817a7, CI completa](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51216107775). Node 24 en Actions y 22.22.3 local, check, 65/65 y build correctos. En Actions pasaron los tipos, los cinco conflictos previstos con dos operadores, 22 casos Chromium y recuperación de 29 tablas y 5 objetos. La venta mixta se confirmó en móvil tras volver atrás y repetir el mismo envío, con tres cuotas exactas. Se verificó el alta y cancelación del mandato a ambos anchos. [4a63e85](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51216740107) añade cobertura de Storage. Para el resultado de esa ampliación y la documentación consultar la ejecución del SHA final en [Actions de la rama](https://github.com/agustinmtto/dynamo-yensen-solution/actions/workflows/validacion.yml?query=branch%3Acodex%2Festabilizacion-gestion).
+
+- [x] C0 y C1. Validación, identidad, precio, costo y tipo protegidos.
+- [x] C2 y C3. Relectura de mandatos, documentos, personas, historial, crédito, Agenda, referencias y permuta.
+- [x] C4. Jornada, reintentos y precisión. El recibo no se comparte entre dispositivos. Controlar el libro si se perdió la pestaña.
+- [x] C5. Extracciones independientes, medición reproducible, matriz financiera, documentación y candidata. Sin cambio de esquema respecto de a3897ed.
+
+No se hizo despliegue. La aceptación de Yensen, SEG-01, puestos, comprobantes, reversión de ventas cobradas y recuperación fuera del clúster continúan pendientes. La [matriz de equivalencia](../infraestructura/paridad-gestion.md) conserva las variantes manuales sin evidencia individual. El historial inicial de este documento se mantiene sin alterar.

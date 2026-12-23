@@ -36,3 +36,5 @@ En edición se omiten controles ausentes o sin cambios. Los opcionales vaciados 
 | Mandato · nota independiente | Sin destino | No se ofrece | Se rechaza en el alta si llega de un cliente anterior | Sin recuperación histórica | MAN-01 limitado, usar nota interna del ingreso cuando corresponda |
 
 Las fichas antiguas que envíen un precio sin revisión de anuncio reciben conflicto. No se reconstruyen valores históricos perdidos. Los cambios de costo requieren un procedimiento de ajuste aprobado por el negocio.
+
+**Actualización 23/12/2026.** [c0da6ce](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215610683) confirma alta de Ford Ka en preparación por mandato desde Gestión en ambos anchos, cancelación previa, teléfono y documento sintéticos, monto 1000000, porcentaje 12 y referencia. Stock y Personas se consultan mediante RPC en otra sesión. El [adaptador](../../app/api/panel/inventory.ts) separa el mapeo de los campos de la ruta HTTP.

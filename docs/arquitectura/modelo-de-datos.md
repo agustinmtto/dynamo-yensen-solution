@@ -1,6 +1,6 @@
 # Yensen · Modelo de datos para Supabase
 
-**Propuesta lógica v0.2** · [Alcance, diagnóstico y roadmap](./roadmap.md). Define qué guarda cada tabla y las condiciones para escribirla. Todavía no hay migraciones aplicadas. Los nombres, estados y límites técnicos están sujetos a revisión antes de implementar cada etapa.
+**Propuesta lógica v0.2** · [Alcance, diagnóstico y roadmap](./roadmap.md). Define qué guarda cada tabla y las condiciones para escribirla. El contrato implementado en pruebas se consulta en las [migraciones](../../supabase/migrations). Los códigos y asignaciones de permisos de este diseño son propuestas. Rigen los controles vigentes de la base y del servidor. SEG-01 y la matriz por empleado siguen diferidas.
 
 Una empresa, una sede, permisos individuales y alta manual desde una base vacía. **Toda operación se expresa en ARS.** El portal deriva el contacto a WhatsApp.
 

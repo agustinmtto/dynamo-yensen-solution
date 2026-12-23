@@ -1,14 +1,18 @@
 # Gestión · Control de equivalencia antes de abrir
 
-Referencia de interacción `prototipo-v1.0`. Base de la revisión `04e0852` en `codex/etapa-5-venta-integrada`. Conservar navegación, nombres, pasos y disposición de `/gestion`. Aplicar las [decisiones del roadmap](../arquitectura/roadmap.md) sobre el prototipo, incluido el acceso individual con correo y la eliminación de contactos del portal.
+Referencia de interacción `prototipo-v1.0`. Base histórica de la revisión `04e0852` en `codex/etapa-5-venta-integrada`. Conservar navegación, nombres, pasos y disposición de `/gestion`. Aplicar las [decisiones del roadmap](../arquitectura/roadmap.md) sobre el prototipo, incluido el acceso individual con correo y la eliminación de contactos del portal.
 
-## Cómo leer el avance
+## Estado del piloto · 23/12/2026
+
+La [matriz de evidencia vigente](../desarrollo/piloto-gestion.md) y el [registro de ejecuciones](../desarrollo/estabilizacion-gestion.md) actualizan las comprobaciones técnicas. Se conserva abajo el inventario anterior para la aceptación manual. En [a83e318](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51214099389) pasaron Chromium, dos operadores y recuperación. Se verificaron ficha multirrol, historial con autor, foto, reemplazo y corte del acuerdo, detalle de permuta y referencia, crédito y Agenda. Las pruebas de corte de pago y PDF usan navegador. Las de otros comandos comparten el transporte simulado. La pestaña conserva una huella y UUID por actor hasta revisar la confirmación. El control de puestos y SEG-01 quedan diferidos.
+
+## Cómo leer el avance histórico
 
 Las etapas 1 a 6 tienen implementación y pruebas de alcance parcial. La 7 tiene agenda, informes y ensayos locales. Las nueve prácticas de la [guía de aceptación](aceptacion-yensen.md) y sus seis aprobaciones siguen sin constancia firmada en Git. Ninguna fila se considera aceptada por la mera existencia de código.
 
 En la base revisada, `git diff --stat prototipo-v1.0 -- app/gestion` muestra cambios en page.tsx y Sales.tsx. También cambian las reglas compartidas, el adaptador y la persistencia. La prueba de comercio abría el asistente a 390 y 1280 px, pero confirmaba la venta y anulaba el cobro desde las vistas auxiliares.
 
-## Matriz para ejecutar en pruebas
+## Matriz original para aceptación manual
 
 Cada fila requiere operar desde Gestión, recargar, contrastar el registro y sus efectos con el libro o el informe pertinente y repetir con permisos insuficientes. Verificar errores de validación, cancelación sin cambios, doble envío y conflicto entre dos sesiones cuando corresponda. Registrar versión, navegador, rol, fecha, resultado esperado y observado, diferencia e incidencia sin datos personales. Repetir en móvil y escritorio. Las referencias a pruebas auxiliares y de base de datos delimitan la evidencia disponible.
 
@@ -36,7 +40,7 @@ Cada fila requiere operar desde Gestión, recargar, contrastar el registro y sus
 - **Cuentas**. La selección usa identificadores y tipos de cuenta, incluidas las cuentas vacías. Verificar baja con el formulario abierto y dos operadores.
 - **Personas y trabajos**. El modelo actual registra el costo y el taller sin número de factura. Se ocultó ese campo sin persistencia. Resolver comprobantes antes de abrir. El seguimiento de interesados está fuera de alcance.
 - **Listas de precios**. El enlace histórico `#precios` redirige a Vehículos. Las listas de mercado quedan fuera de alcance según el contrato del producto.
-- **Trazabilidad**. Se simuló un pago de 500 cuya respuesta se perdió después de confirmar. Al reintentar sin cambiar el formulario se reutilizó la misma clave y se registró un solo egreso. Si el resultado es incierto, el editor bloquea el envío de datos distintos. La clave se mantiene en memoria mientras siga abierto ese formulario. Si se cierra o se recarga, revisar el libro antes de volver a pagar. Pendiente repetir el corte en ventas y liquidaciones.
+- **Trazabilidad**. Se simuló un pago de 500 cuya respuesta se perdió después de confirmar. Al reintentar sin cambiar el formulario se reutilizó la misma clave y se registró un solo egreso. Si el resultado es incierto, el editor bloquea el envío de datos distintos. Tras recargar en la misma pestaña se consulta el recibo. Si se pierde la pestaña, revisar el libro antes de volver a pagar. Pendiente repetir el corte en ventas y liquidaciones.
 
 ## Orden de cierre
 

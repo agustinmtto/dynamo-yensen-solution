@@ -9,3 +9,5 @@ La función `privado.archivos_panel` solo devuelve fotos unidas a `privado.ofert
 ## Evidencia
 
 La [prueba de ciclo](../../tests/stock-cycle.test.ts) falló con el conteo ausente antes del ajuste y pasó con PGlite y Storage simulado tras la migración. Se comprobó el alta repetida en preparación con una sola foto, la publicación sin reenvío, el acceso sin permiso de editar anuncios, la reserva y liberación con la misma portada, el retiro y el reingreso sin heredar fotos. La comprobación de la interfaz en navegador y el ensayo con Auth y Storage reales se registran por separado en [estabilización](estabilizacion-gestion.md).
+
+[Prueba de Storage en Gestión](../../tests/e2e/gestion.spec.ts) para WebP inválido, acceso revocado, reintento idéntico y contenido distinto con una misma clave. Verificar en el SHA de la candidata. [Comercio](../../tests/e2e/comercio.spec.ts) cubre lectura anónima antes y después de cada transición.

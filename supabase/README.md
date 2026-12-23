@@ -51,11 +51,15 @@ Abrir [Caja](http://127.0.0.1:3120/caja) desde Personas o Stock. En bases existe
 
 Usar importes positivos en ARS y elegir ingreso o egreso. Sin apertura, el saldo inicial es cero. Para corregir una carga, verificar el asiento y su referencia antes de revertir. Si se perdió la respuesta del servidor, consultar el libro antes de generar otra solicitud. Los cheques en cartera, emitidos, depositados o entregados no afectan el saldo por sí mismos.
 
-## Verificación
+## Validación integral del piloto
+
+Para repetir la jornada completa seguir el [workflow](../.github/workflows/validacion.yml) y la [guía de pruebas](../docs/desarrollo/testing.md). Debe usarse una copia descartable con nombre Yensen_E2E seguido del sufijo de prueba, puerto API 55321 y variables de proceso de esa misma instancia. Comprobar el destino antes de crear identidades sintéticas. Las 32 migraciones llegan hasta fotos activas. Ejecutar en orden `npx tsx tests/integration/comercio.ts`, `npm run test:e2e` y `npx tsx tests/integration/recuperacion.ts` después del build. Conservar los archivos de prueba entre los dos últimos pasos. El ensayo de restauración comparte clúster.
+
+## Verificación parcial de acceso
 
 1. Ejecutar `npm run check`, `npm test` y `npm run build`. Las pruebas de personas aplican las cuatro primeras migraciones a PGlite con identidades simuladas.
 2. Para la [prueba de navegador](../tests/e2e/acceso.spec.ts) usar un entorno local descartable, con Auth y Personas vacíos, Mailpit y las claves locales en `.env.local`. Requiere Docker, el proyecto local `Yensen_Software` y el puerto 3132 libre. Instalar Chromium con `npx playwright install chromium` o seleccionar Chrome instalado con `$env:PLAYWRIGHT_CHANNEL='chrome'` en PowerShell.
-3. Ejecutar `npm run test:e2e`. Playwright inicia la compilación local, comprueba el destino de los enlaces y abre el mismo recorrido en el puerto aislado. Crea cuatro identidades sintéticas, una ficha y dos ingresos de la misma unidad. Adjunta un PDF sintético y ajusta las fechas del mandato de prueba para ensayar su vencimiento. La prueba agrega también una caja, una apertura, una reversión y un cheque de tercero. Deja esos datos para inspección y rechaza una base no vacía.
+3. Ejecutar `npm run test:e2e`. Playwright inicia el servidor con la compilación existente, comprueba el destino de los enlaces y abre el mismo recorrido en el puerto aislado. Crea cuatro identidades sintéticas, una ficha y dos ingresos de la misma unidad. Adjunta un PDF sintético y ajusta las fechas del mandato de prueba para ensayar su vencimiento. La prueba agrega también una caja, una apertura, una reversión y un cheque de tercero. Deja esos datos para inspección y rechaza una base no vacía.
 4. Solo en una base local descartable, `npx supabase db reset --no-seed` elimina los datos de prueba y reconstruye el esquema. Nunca usarlo para actualizar datos operativos.
 5. Para regenerar tipos ejecutar `npx supabase gen types --schema api > src/server/database.types.ts` y `npx prettier --write src/server/database.types.ts`. Revisar el diff y ejecutar `npx supabase db advisors`.
 

@@ -16,6 +16,8 @@ Realizar esta práctica en una instancia de pruebas con datos sintéticos. Reser
 | Tesorería | En otra unidad por mandato al 12 %, cobrar 1.000.000 y liquidar 600.000. | Se reservan inicialmente 880.000 y quedan 280.000 para el titular. Se rechaza una nueva liquidación de 280.001. |
 | Dirección | Comparar Inicio y finanzas con el libro y cambiar el período. | Cambian los flujos del período. Los saldos actuales se conservan. |
 
+La [jornada técnica](../desarrollo/piloto-gestion.md) deja evidencia automática con datos ficticios. Yensen todavía debe realizar las nueve prácticas y registrar su aceptación.
+
 ## Acta para autorizar la apertura
 
 - [ ] Yensen aprobó el recorrido, la conciliación y los responsables de cada cuenta.
