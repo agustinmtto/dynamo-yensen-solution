@@ -306,3 +306,7 @@ El editor general pedía GET al terminar un POST que ya devolvía todas las fila
 ### ARQ-01 · Lecturas y recorrido de alta
 
 [Editor 2077818](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215311858) en validación. El adaptador valida filas, relaciones, permisos, acreedores y resultado de la operación con Zod. Se elimina la conversión forzada de la respuesta completa a Store. Se añadió a panel-mandatos un alta desde Gestión con teclado, cancelación, relectura en segunda sesión de Stock y Personas y contraste con el catálogo anónimo a 390 y 1280. Check correcto, ejecución del caso pendiente de CI.
+
+### FIN-02 · Cuotas exactas en el asistente
+
+[REN 08fc173](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51214746229) y [adaptador 39469d1](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215052064) aprobados. [Alta y validación c0da6ce](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215610683) en ejecución. La vista previa y la confirmación mostraban un promedio. Ahora muestran los dos grupos en orden de vencimiento según el resto de centavos. Se prueba el caso mínimo de 0,01 y se impide una cuota de cero. Comercio vuelve atrás, confirma a 390 px, reenvía la misma solicitud y compara los tres importes ordenados después de recargar.

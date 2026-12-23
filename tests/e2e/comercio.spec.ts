@@ -282,12 +282,28 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     await dialog.getByLabel("Primer vencimiento").fill(hoy);
     await next.click();
     await expect(dialog.locator(".confirmation")).toContainText("1.050.000");
+    await expect(dialog.locator(".confirmation")).toContainText(
+      "1 cuota de $ 183.333,34 y 2 cuotas de $ 183.333,33",
+    );
+    await page.setViewportSize({ width: 390, height: 850 });
+    await dialog.getByRole("button", { name: /Atrás/ }).click();
+    await expect(first.getByLabel("Referencia opcional")).toHaveValue(
+      "CONTROL-123",
+    );
+    await next.click();
+    await expect(dialog.locator(".confirmation")).toContainText("183.333,34");
     const result = page.waitForResponse(
       (r) => r.url().endsWith("/api/panel") && r.request().method() === "POST",
     );
     await dialog.getByRole("button", { name: "Confirmar venta" }).click();
     const response = await result;
     if (!response.ok()) throw Error(await response.text());
+    const submitted = response.request();
+    const replay = await page.request.post("/api/panel", {
+      headers: { "x-peticion": submitted.headers()["x-peticion"] },
+      data: submitted.postDataJSON(),
+    });
+    expect(replay.status(), replay.ok() ? "" : await replay.text()).toBe(200);
     await expect(dialog).toHaveCount(0);
     await page.reload();
     const { rows }: Store = await (await page.request.get("/api/panel")).json();
@@ -325,6 +341,12 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
       (r) => r.kind === "cuotas" && r.v.plan === plans[0].id,
     );
     expect(charges).toHaveLength(3);
+    expect(
+      charges
+        .sort((a, b) => String(a.v.due).localeCompare(String(b.v.due)))
+        .map((q) => q.v.amount),
+    ).toEqual([183333.34, 183333.33, 183333.33]);
+    await page.setViewportSize({ width: 1280, height: 850 });
     expect(
       charges.reduce((sum, r) => sum + Math.round(Number(r.v.amount) * 100), 0),
     ).toBe(55000000);

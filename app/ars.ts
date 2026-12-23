@@ -21,3 +21,21 @@ export function percentOf(principal: number, rate: unknown) {
   const result = Number((BigInt(principal) * scaled + 500000n) / 1000000n);
   return Number.isSafeInteger(result) ? result : NaN;
 }
+
+// Mismo orden que div y mod en privado.vender.
+export function installmentGroups(total: number, count: number) {
+  if (
+    !Number.isSafeInteger(total) ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > 120 ||
+    total < count
+  )
+    return [];
+  const base = Math.floor(total / count);
+  const extra = total % count;
+  return [
+    { count: extra, cents: base + 1 },
+    { count: count - extra, cents: base },
+  ].filter((group) => group.count > 0);
+}

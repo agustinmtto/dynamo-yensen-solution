@@ -1,6 +1,6 @@
 "use client";
 
-import { decimal } from "../ars";
+import { cents, decimal, installmentGroups } from "../ars";
 import { usePanelCommand } from "./usePanelCommand";
 import { useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
@@ -54,7 +54,7 @@ const blankPayment = (): PaymentDraft => ({
   allocation: "Automática",
 });
 const money = (value: string) =>
-  Number.isFinite(readMoney(value)) ? Math.round(readMoney(value) * 100) : 0;
+  cents(readMoney(value)) || 0;
 type Props = {
   accounts: PanelAccount[];
   rows: Item[];
@@ -115,6 +115,10 @@ export function SaleWizard({
       money(interestValue) / 100,
     ),
     { principal, interest, final, financed } = totals;
+  const schedule = installmentGroups(financed, Number(installments))
+    .map(group => group.count + (group.count === 1 ? " cuota de " : " cuotas de ") +
+      amountLabel(group.cents / 100, "$"))
+    .join(" y ");
   const commission = mandate
     ? commissionSplit(
         money(price) / 100,
@@ -209,7 +213,7 @@ export function SaleWizard({
         return setError(
           "Separá los pagos al titular de la comisión de Yensen.",
         );
-      if (!Number.isSafeInteger(final) || !Number.isSafeInteger(principal))
+      if (cents(final / 100) !== final || !Number.isSafeInteger(principal))
         return setError("Importe fuera de rango.");
       if (principal < 0) return setError("Los pagos superan el precio final.");
       if (
@@ -229,6 +233,8 @@ export function SaleWizard({
         return setError(
           "El saldo pendiente necesita un plan con cantidad de cuotas y primer vencimiento.",
         );
+      if (financed > 0 && !schedule)
+        return setError("Cada cuota debe ser de al menos $ 0,01. Reducí la cantidad de cuotas.");
     }
     setStep(step + 1);
   }
@@ -717,16 +723,7 @@ export function SaleWizard({
                         />
                       </label>
                     </div>
-                    {Number(installments) > 0 && (
-                      <p>
-                        Cuotas mensuales por aproximadamente{" "}
-                        {amountLabel(
-                          Math.round(financed / Number(installments)) / 100,
-                          "$",
-                        )}
-                        . El sistema distribuye los centavos del total.
-                      </p>
-                    )}
+                    {schedule && <p>{schedule}</p>}
                   </section>
                 )}
               </>
@@ -765,14 +762,7 @@ export function SaleWizard({
                   <div className="relation">
                     <span>
                       Plan de {installments} cuotas
-                      <small>
-                        Aprox.{" "}
-                        {amountLabel(
-                          Math.round(financed / Number(installments)) / 100,
-                          "$",
-                        )}{" "}
-                        por cuota
-                      </small>
+                      <small>{schedule}</small>
                     </span>
                     <b>{amountLabel(financed / 100, "$")}</b>
                   </div>
