@@ -522,6 +522,16 @@ export function Editor({
       wait(false);
     }
   }
+  const recordTypes: Record<string, string> = {
+    vehiculos: "Vehículo", mandatos: "Mandato", clientes: "Cliente",
+    mecanicos: "Taller o proveedor", trabajos: "Trabajo", cheques: "Cheque",
+    gastos: "Gasto", cuentas: "Movimiento de caja", movimientos: "Movimiento de taller",
+    planes: "Plan de cliente", cuotas: "Cuota o cobro", creditos: "Crédito",
+    vencimientos: "Cuota de crédito", pagos: "Pago de venta",
+  };
+  const recordTitle = r.id
+    ? [title(r, index), r.kind === "mandatos" && index.get(String(r.v.car))?.v.plate].filter(Boolean).join(" · ")
+    : "";
   function relation(x: Item) {
     const text = display("date", x.v.date || x.v.due, index);
     return (
@@ -550,7 +560,7 @@ export function Editor({
     <>
       <Modal
         wide={!!r.id && !back}
-        title={r.id ? title(r, index) : actions[r.kind] || sections[r.kind]}
+        title={r.id ? (recordTypes[r.kind] ?? sections[r.kind]) + ": " + recordTitle : actions[r.kind] || sections[r.kind]}
         close={close}
       >
         <div

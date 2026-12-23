@@ -281,7 +281,7 @@ function EditAccount({
         Editar cuenta
       </button>
       {account && (
-        <Modal title="Editar cuenta" close={() => choose("")}>
+        <Modal title={"Editar cuenta: " + account.nombre} close={() => choose("")}>
           <form
             className="pad"
             onSubmit={async (e) => {

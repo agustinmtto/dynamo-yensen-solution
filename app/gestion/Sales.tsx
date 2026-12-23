@@ -867,7 +867,7 @@ export function SaleDetails({
     ),
     plan = rows.find((x) => x.kind === "planes" && x.v.sale === sale.id);
   return (
-    <Modal title="Venta" close={close}>
+    <Modal title={"Venta: " + [vehicle?.v.name || sale.v.name, vehicle?.v.plate].filter(Boolean).join(" · ")} close={close}>
       <div className="pad">
         <small>Venta registrada · {dateLabel(String(sale.v.date))}</small>
         <h2>{vehicle?.v.name || sale.v.name}</h2>
