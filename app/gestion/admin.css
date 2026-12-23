@@ -1445,3 +1445,13 @@ label {
 .admin .dashboard-task {
   flex-wrap: wrap;
 }
+
+.admin dialog .modalHeader > span {
+  flex: 1;
+  min-width: 0;
+}
+.admin dialog .modalHeader .modalBack {
+  position: static;
+  flex: none;
+  background: #f3f3f4;
+}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Car, fmt } from "./model";
 import { catalog } from "../src/modules/portal/application/catalog";
 import {
+  ArrowLeft,
   CalendarDays,
   Gauge,
   Fuel,
@@ -126,11 +127,13 @@ export function Modal({
   children,
   close,
   wide = false,
+  back,
 }: {
   title: string;
   children: React.ReactNode;
   close: () => void;
   wide?: boolean;
+  back?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -155,6 +158,11 @@ export function Modal({
     >
       <div className="inside">
         <div className="modalHeader">
+          {back && (
+            <button type="button" className="circle modalBack" aria-label="Volver al registro anterior" title="Volver al registro anterior" onClick={back}>
+              <ArrowLeft size={20} />
+            </button>
+          )}
           <span role="heading" aria-level={2}>{title}</span>
           <button
             type="button"

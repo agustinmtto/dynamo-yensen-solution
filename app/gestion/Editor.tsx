@@ -560,6 +560,7 @@ export function Editor({
     <>
       <Modal
         wide={!!r.id && !back}
+        back={back}
         title={r.id ? (recordTypes[r.kind] ?? sections[r.kind]) + ": " + recordTitle : actions[r.kind] || sections[r.kind]}
         close={close}
       >
@@ -572,11 +573,6 @@ export function Editor({
                 Importe original {amountLabel(r.v.amount, "$")} · Pendiente{" "}
                 {amountLabel(r.v.outstanding, "$")}
               </p>
-            )}
-            {back && (
-              <button type="button" className="back" onClick={back}>
-                ← Volver al registro anterior
-              </button>
             )}
             {r.kind === "cuentas" && !r.id && (
               <p>
