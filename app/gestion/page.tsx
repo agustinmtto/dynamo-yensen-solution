@@ -372,7 +372,7 @@ export default function Admin() {
               )
             : rows.filter((r) => r.kind === page);
   const vehicleGroup = (r: Item) => {
-    if (page === "vehiculos" && r.v.entryType === "Mandato") return 1;
+    if (page === "vehiculos" && r.v.entryType === "Mandato de venta") return 1;
     switch (r.v.state) {
       case "Disponible": return 0;
       case "Reservado": return 2;
