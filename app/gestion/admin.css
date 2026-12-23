@@ -1433,7 +1433,14 @@ label {
   flex: none;
 }
 .admin dialog {
+  overflow: hidden;
+}
+.admin dialog > .inside {
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   scroll-padding-top: 74px;
+  border-radius: inherit;
 }
 .admin .dashboard-task-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));

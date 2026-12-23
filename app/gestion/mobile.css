@@ -303,6 +303,10 @@
     overscroll-behavior: contain;
     scroll-padding: 76px 0 90px;
   }
+  .admin dialog > .inside {
+    max-height: calc(100dvh - 16px);
+    scroll-padding: 76px 0 90px;
+  }
   .admin dialog .modalHeader {
     position: sticky;
     top: 0;
