@@ -25,3 +25,27 @@
 **REQ-07 · Listas de registros relacionados claras y alineadas.** En la ficha de un trabajo, las secciones «Vehículos», «Talleres y proveedores» y «Movimientos de taller» tienen separaciones y alineaciones dispares; los registros parecen texto y no siempre se reconocen como elementos para abrir. La implementación comparte el componente `.relation`, pero agrupa cada tipo con márgenes y contenido variable, lo que permite que las filas se vean desparejas. Definir un patrón reutilizable para todas las fichas: encabezado de sección en negrita, filas con columnas estables para descripción/detalle/importe, espaciado uniforme y separadores consistentes. Toda fila navegable debe parecer y comportarse como botón/enlace, con área de clic clara, chevron, estados hover y foco visibles y etiqueta accesible. Aplicarlo a todos los paneles de registros relacionados, no solo a talleres.
 
 **REQ-08 · Baja y restauración de personas no disponibles desde Gestión.** La matriz ampliada comprobó que las operaciones de baja lógica/restauración y sus conflictos de identidad existen en pruebas de dominio y PostgreSQL, pero la ficha de persona abierta desde Gestión no ofrece «Dar de baja», restaurar ni acceso a papelera. Esto deja incompleto el CRUD desde la interfaz, aunque el modelo pueda representar el ciclo de vida. **Pendiente:** decidir y exponer las acciones con permiso, motivo, autor, confirmación y auditoría; listar las personas dadas de baja y permitir restauración con un mensaje específico si la identidad ya está ocupada. No agregar borrado físico.
+
+## Resolución y verificación · 23/12/2026
+
+Se conservaron los síntomas originales de esta ronda. Los cambios se versionaron de forma incremental en la rama `codex/pruebas-funcionales-yensen`.
+
+| Caso | Corrección implementada | Evidencia |
+|---|---|---|
+| INC-01 e INC-04 | Fecha máxima de conciliación igual a la fecha comercial. Mensaje con fecha actual, vencimiento y siguiente paso. El rechazo no crea movimientos. | `40cfdec`, `ea77081`, `27e7309`. Pruebas de jornada y API. |
+| INC-02 | Mensajes diferenciados por patente y chasis duplicados. Reingreso desde ficha cerrada con identidad física compartida y costo de ingreso independiente. | `893f02e`, `76757da`. Prueba API y reingreso en navegador. |
+| INC-03 | Edición de vigencia, precio, comisión, referencia y adjunto. Cambio a un titular activo identificado por documento. Control de versión, bloqueo del ingreso y auditoría antes/después. Las operaciones cerradas conservan las condiciones confirmadas. La vigencia se corrige desde el mandato y el retiro/devolución desde Vehículos. | `b32f68f`, `6773d22`. Pruebas de mandatos, descarga de PDF y concurrencia. |
+| REQ-01 | Orden por estado, fecha de ingreso y hora de carga, con desempate estable. | `07578d0`, `bdbf806`. Navegador a 390 y 1280 px. |
+| REQ-02 | Grupo Unidades por mandato entre Disponibles y Reservados, con estado del ingreso y del acuerdo. | `8a04eed`, `a56d2bc`, `bdbf806`. Navegador con datos controlados. |
+| REQ-03 | Precio público y acordado visibles en Operación al registrar venta, con indicación cuando falta publicación. | `c69b43c`, `968aec4`. Navegador con importes diferentes. |
+| REQ-04 | Títulos con tipo de registro, identificación y patente cuando corresponde. | `ef47cb1`. Navegador. |
+| REQ-05 | Botón accesible de retorno en el encabezado fijo, también en la ficha de venta relacionada. | `0fed39d`, `1d6df22`. Prueba de desplazamiento y retorno. |
+| REQ-06 | Marco exterior redondeado con desplazamiento interno en escritorio y móvil. | `811c818`, `0451972`. Radios y encabezado verificados en navegador. |
+| REQ-07 | Encabezados de grupos, filas relacionadas con columnas de importe, separadores, chevron, hover y foco. | `a907f3c`, `520efeb`. Patrón CSS compartido y navegación de ficha. |
+| REQ-08 | Baja desde ficha de cliente/taller, listado paginado Personas y papelera con restauración, permiso, motivo y versión. Descripción de conflictos de identidad y compromisos vigentes. | `8242c59`, `0f0da33`. Prueba de baja/restauración en navegador, controles de dominio y SQL. |
+
+La traducción de rechazos conocidos de Gestión se amplió en `52ba50d`. Los errores inesperados conservan un mensaje seguro de recuperación. La revisión de todos los posibles rechazos de validación y combinaciones de campos sigue siendo una tarea de aceptación continua.
+
+Las cuatro migraciones con versión 20261225 se aplicaron al stack sintético `Yensen_E2E_346e332`. La base operativa no se migró. Se mantiene el modelo de 29 tablas y los permisos existentes. Las pruebas nuevas se encuentran en [incidencias.spec.ts](../../tests/e2e/incidencias.spec.ts), [mandates.test.ts](../../tests/mandates.test.ts), [jornada.test.ts](../../tests/jornada.test.ts) y [comercio.ts](../../tests/integration/comercio.ts).
+
+**Resultado técnico:** `npm run check` y `npm run build` correctos. `npm test`: 65/65 pruebas. Playwright en Edge: 10/10 casos de incidencias, mandatos y stock. Integración PostgreSQL: siete conflictos concurrentes esperados, incluida la edición simultánea de un mandato. La regeneración de tipos API coincide con el archivo versionado. Pendiente de aceptación con usuarios y datos reales en su entorno autorizado.
