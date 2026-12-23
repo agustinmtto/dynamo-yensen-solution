@@ -1414,7 +1414,7 @@ export function Editor({
                         inputMode={
                           moneyFields.includes(f) ? "decimal" : undefined
                         }
-                        min={numeric.includes(f) ? 0 : undefined}
+                        min={r.kind === "cheques" && f === "settlementDate" ? String(r.v.due ?? "") : numeric.includes(f) ? 0 : undefined}
                         max={r.kind === "cheques" && f === "settlementDate" ? day() : undefined}
                         required={required(f)}
                         defaultValue={
@@ -1445,6 +1445,9 @@ export function Editor({
                         }
                         maxLength={2500}
                       />
+                    )}
+                    {r.kind === "cheques" && f === "settlementDate" && (
+                      <small>Registrá la fecha efectiva cuando el banco confirme el cobro o débito. {r.v.due && "Vencimiento: " + dateLabel(String(r.v.due)) + "."}</small>
                     )}
                   </Field>
                 );
