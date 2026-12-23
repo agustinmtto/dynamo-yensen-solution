@@ -9,7 +9,7 @@ async function readPhoto(file: File) {
   return canvas.toDataURL("image/webp", 0.8);
 }
 
-import { acknowledge, PanelActor, pendingNotice, usePanelCommand } from "./usePanelCommand";
+import { type CommandResult, acknowledge, PanelActor, pendingNotice, usePanelCommand } from "./usePanelCommand";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -333,23 +333,13 @@ function Editor({
   save,
   persist,
 }: {
-  persist: (
-    row: Item,
-    extra?: Item,
-    linkedCheque?: Item,
-    unlinkedCheque?: Item,
-  ) => void;
+  persist: (result: CommandResult) => void;
   r: Item;
   store: Store;
   open: (r: Item) => void;
   back?: () => void;
   close: () => void;
-  save: (
-    row: Item,
-    extra?: Item,
-    linkedCheque?: Item,
-    unlinkedCheque?: Item,
-  ) => void;
+  save: (result: CommandResult) => void;
 }) {
   const { has, canCreate } = access(store);
   const submitCommand = usePanelCommand();
@@ -567,7 +557,7 @@ function Editor({
           id: r.id,
           v: { date: day(), reason: get("reason") },
         });
-        save(result.row);
+        save(result);
         return;
       }
       for (const k of fields(r.kind)) {
@@ -660,7 +650,7 @@ function Editor({
         v.operation = "Pago al taller";
         if (!v.name) v.name = "Pago al taller";
       }
-      const { row } = await submitCommand({
+      const result = await submitCommand({
         paidMethod: paidNow ? paidMethod : undefined,
         paidAccount: paidNow ? paidAccount : undefined,
         paidCheck: paidNow && paidMethod === "Cheque" ? paidCheck : undefined,
@@ -674,7 +664,7 @@ function Editor({
         mandate: inlineMandate ? mandate : undefined,
         resolution: get("resolution"),
       });
-      save(row);
+      save(result);
     } catch (err) {
       fail(msg(err));
     } finally {
@@ -1906,13 +1896,13 @@ function Editor({
                       fail("");
                       wait(true);
                       try {
-                        const { row } = await submitCommand({
+                        const result = await submitCommand({
                           action: "disburse",
                           kind: "creditos",
                           id: r.id,
                           v: { amount, date: get("date"), account: get("account") },
                         });
-                        save(row);
+                        save(result);
                       } catch (error) {
                         fail(msg(error));
                       } finally {
@@ -2056,9 +2046,9 @@ function Editor({
           open={open}
           close={() => add("")}
           back={() => add("")}
-          save={(row, extra, linkedCheque, unlinkedCheque) => {
-            persist(row, extra, linkedCheque, unlinkedCheque);
-            select({ ...selected, [adding]: row.id });
+          save={(result) => {
+            persist(result);
+            select({ ...selected, [adding]: result.row.id });
             add("");
           }}
         />
@@ -2213,43 +2203,18 @@ export default function Admin() {
             : r,
       ]),
     pop = () => push((a) => a.slice(0, -1));
-  function persist(
-    r: Item,
-    extra?: Item,
-    linkedCheque?: Item,
-    unlinkedCheque?: Item,
-  ) {
-    const updates = [
-      r,
-      ...(extra ? [extra] : []),
-      ...(linkedCheque ? [linkedCheque] : []),
-      ...(unlinkedCheque ? [unlinkedCheque] : []),
-    ];
-    set((current) =>
-      current
-        ? {
-            ...current,
-            rows: [
-              ...updates,
-              ...current.rows.filter(
-                (x) => !updates.some((u) => u.id === x.id && u.kind === x.kind),
-              ),
-            ],
-          }
-        : current,
-    );
+  function persist(result: CommandResult) {
+    set(current => current && current.actor === result.actor ? {
+      actor: current.actor,
+      rows: result.updates,
+      accounts: result.accounts ?? current.accounts,
+      creditors: result.creditors,
+      permissions: result.permissions,
+    } : current);
   }
-  function save(
-    r: Item,
-    extra?: Item,
-    linkedCheque?: Item,
-    unlinkedCheque?: Item,
-  ) {
-    persist(r, extra, linkedCheque, unlinkedCheque);
+  function save(result: CommandResult) {
+    persist(result);
     pop();
-    void request()
-      .then(set)
-      .catch(() => fail("Actualizá el panel."));
     notify("Cambios guardados");
   }
 
@@ -2485,7 +2450,7 @@ export default function Admin() {
                 id: r.id,
                 rev: r.rev,
               });
-              persist(result.row);
+              persist(result);
               notify(
                 result.row.v.state === "Reservado"
                   ? "Vehículo reservado"

@@ -281,3 +281,16 @@ FIN-01 separa los intentos por operador, comprueba el cambio de sesión al envia
 FIN-02 reproduce un importe fuera del rango de centavos distinguibles en Number. Gestión rechaza importes desde 2^46 ARS y envía decimales en texto. Los totales del panel siguen usando la representación numérica del prototipo. Para cifras que excedan el rango, usar el informe SQL en texto.
 
 Node 22.14 falló en seis casos de SQLite por isTransaction. En 22.22.3 pasaron 63/63 con concurrencia limitada a dos, check y build del primer ajuste. PostgreSQL local descartable confirmó con dos operadores un solo éxito en reserva, venta, liquidación, pago de 40000 sobre trabajo con 50000 pendientes y anulación. PGlite verificó además el cheque pendiente de mandato, dos movimientos candidatos, banco incorrecto, una acreditación y liquidación bancaria. Los ensayos por 600000 y 800000 siguen separados. Falta CI de esta revisión.
+
+### REN-01 · Medición y reducción de lecturas
+
+[Ensayo reproducible](../../tests/integration/rendimiento.ts) con npx tsx tests/integration/rendimiento.ts, PGlite, Node 22.22.3, i7-1165G7 y 8 GiB en Windows con Docker activo. Un gasto cada tres días, 120 y 360 gastos, una y dos personas, sin cheques. Dos calentamientos y 20 muestras por serie. Milisegundos p50/p95 y bytes de JSON de las respuestas SQL usadas para actualizar. Mide el recorrido de RPC local y serialización. Quedan fuera Auth, HTTP, render y Storage real.
+
+| Años | Apertura, 3 RPC | Guardar contacto y releer antes, 8 RPC | Guardar y actualizar después, 6 RPC |
+|---|---|---|---|
+| 1 | 24,0/43,8 · 27425 B | 89,3/174,7 · 54291 B | 111,6/301,0 · 27429 B |
+| 3 | 40,0/53,4 · 80107 B | 111,4/256,7 · 159655 B | 110,0/326,0 · 80111 B |
+
+El editor general pedía GET al terminar un POST que ya devolvía todas las filas. Ahora instala esa respuesta con cuentas, permisos y acreedores. Baja el volumen y se evita que una recarga tardía sustituya cambios posteriores. No se demostró mejora consistente de latencia. No se paginó ni se recortaron totales. Las rutas con cheques agregan cheques_panel y las que validan cuentas también leen listar_caja.
+
+[Matriz financiera y controles auxiliares](campos-finanzas.md). Check correcto. En Edge, el build anterior a a83e318 rechazó el cambio de estado de dos cheques por comparar 2500.00 con 2500 como texto. El commit ya compara centavos. La instancia local se detuvo al fallar los servicios auxiliares. Se verifica el build corregido en Actions.

@@ -1,12 +1,12 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import { moneyFields, type Item } from "../business";
+import { moneyFields, type Item, type Store } from "../business";
 import { cents, decimal } from "../ars";
 
 export const PanelActor = createContext<string | undefined>(undefined);
 
-type CommandResult = { row: Item; updates: Item[] };
+export type CommandResult = Omit<Store,"rows"> & { row: Item; updates: Item[] };
 type Attempt = { body: string; key: string; pending: boolean };
 
 // Únicamente un UUID de correlación y una huella por pestaña.

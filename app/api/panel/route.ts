@@ -750,6 +750,12 @@ export async function POST(req: Request) {
       503,
     );
   return reply({
+    // El editor instala esta lectura completa sin pedir el panel por segunda vez.
+    actor: user.id,
+    permissions: updated.permissions,
+    creditors: updated.creditors,
+    accounts: d.action === "sale" || d.action === "settleMandate" || d.action === "reserve"
+      ? undefined : await activeAccounts(client),
     updates: updated.rows,
     row: updated.rows.find((x) => x.id === (d.sale || id) &&
       (!(d.kind === "clientes" || d.kind === "mecanicos") || x.kind === d.kind)) ,
