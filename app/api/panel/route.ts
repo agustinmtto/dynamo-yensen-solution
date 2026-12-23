@@ -712,6 +712,24 @@ export async function POST(req: Request) {
     return error("Revisá si la ficha cambió y seleccioná una operación válida.");
   if (result.error) {
     const messages: Record<string, string> = {
+      apertura_tardia: "La cuenta ya tiene actividad. No admite otro saldo inicial.",
+      cheque_invalido: "El cheque ya fue utilizado o su estado no permite este pago. Elegí un cheque vigente.",
+      categoria_credito: "Revisá los datos del crédito. La categoría no se admite.",
+      cuenta_inactiva: "La cuenta está dada de baja. Elegí una cuenta activa.",
+      cuenta_ocupada: "La cuenta tiene saldo o cheques pendientes. Resolvé esos movimientos antes de darla de baja.",
+      editar_mandato_aparte: "Abrí la ficha de Mandatos para modificar el acuerdo.",
+      fecha_anterior: "La fecha de la operación no puede ser anterior a la del registro original.",
+      fecha_reserva: "El vencimiento de la reserva debe ser vigente y estar dentro del mandato, si corresponde.",
+      fondos_insuficientes: "La fecha de liquidación debe ser posterior o igual a la venta y el importe no puede superar los fondos disponibles del titular.",
+      imputacion_invalida: "La imputación excede el importe pendiente o no corresponde a la operación elegida.",
+      mandato_vencido: "El mandato no está vigente en la fecha de venta. Actualizá el acuerdo antes de vender.",
+      nota_no_admitida: "Guardá la observación en la nota interna del ingreso.",
+      pago_vinculado: "Este registro tiene un pago vinculado. Revisá el origen del pago antes de anular o revertir.",
+      persona_inactiva: "La persona está dada de baja. Elegí una persona activa.",
+      reserva_ajena: "El vehículo está reservado para otro cliente. Liberá la reserva antes de vender.",
+      sin_vigencia: "El mandato no está vigente. Revisá sus fechas antes de continuar.",
+      sobrepago: "El importe supera el saldo pendiente.",
+      seleccionar_movimiento: "Ya hay un asiento bancario coincidente. Revisá la conciliación antes de duplicar el movimiento.",
       persona_comprometida: "La persona tiene un mandato o reserva activa. Cerrá el compromiso antes de darla de baja.",
       contrato_abierto: "La persona tiene obligaciones pendientes. Resolvé los saldos antes de darla de baja.",
       mandato_cerrado: "El ingreso está cerrado. No se pueden cambiar las condiciones de una operación finalizada.",
@@ -751,16 +769,21 @@ export async function POST(req: Request) {
     return reply({ error: "No se pudo confirmar la operación." }, 503);
   if (result.error?.code === "42501")
     return reply({ error: "Sin permiso para esta operación." }, 403);
-  if (result.error)
-    return error(
-      result.error.message === "sobrepago"
-        ? "El importe supera el saldo pendiente."
-        : result.error.message === "apertura_tardia"
-          ? "La cuenta ya tiene actividad. No admite otro saldo inicial."
-          : result.error.message === "seleccionar_movimiento"
-            ? "Ya hay un asiento bancario coincidente. Revisá la conciliación antes de duplicar el movimiento."
-            : "Revisá los datos, el estado y las cuentas de la operación.",
-    );
+  if (result.error) {
+    if (result.error.code === "23505")
+      return error("Ya existe un registro activo con esos datos identificatorios. Buscá su ficha antes de volver a cargarlo.");
+    if (result.error.code === "22007" || result.error.code === "22008")
+      return error("Ingresá una fecha válida y revisá su año, mes y día.");
+    if (result.error.code === "22003")
+      return error("El importe o número excede el rango permitido. Revisá su valor.");
+    if (result.error.code === "23503")
+      return error("El registro relacionado ya no está disponible. Actualizá Gestión y volvé a seleccionarlo.");
+    if (result.error.code === "23502")
+      return error("Falta un dato obligatorio. Completá los campos requeridos.");
+    if (result.error.code === "23514" || result.error.code === "22023")
+      return error("Alguno de los valores no cumple las condiciones de esta operación. Revisá los campos y las fechas del formulario.");
+    return reply({ error: "No se pudo completar la operación. Actualizá Gestión y, si persiste, informá el problema con el identificador " + clave_peticion + "." }, 409);
+  }
   const updated = await read(client);
   if (!updated) return reply({ error: "No se pudo leer el resultado." }, 503);
   const saved = z.object({ id: z.uuid() }).safeParse(result.data);
