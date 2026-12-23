@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { localUrl, localContainer } from "./local";
-import { testApi } from "./treasury";
 
 export async function commercialUser(page: Page) {
   page.setDefaultTimeout(15000);
@@ -38,7 +37,10 @@ export async function commercialUser(page: Page) {
  insert into privado.usuarios_permisos(usuario_id,permiso_id,otorgado_por) select u,id,u from privado.permisos on conflict do nothing;
  end $$;`,
   ]);
-  const api = testApi();
+  const api = createClient(localUrl, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    db: { schema: "api" },
+    auth: { persistSession: false },
+  });
   expect(
     (await api.auth.signInWithPassword({ email, password })).error,
   ).toBeNull();

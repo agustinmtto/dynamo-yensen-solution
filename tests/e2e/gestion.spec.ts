@@ -520,9 +520,8 @@ test("Gestión respeta permisos revocados al anular pagos y concilia con informe
   ).toBeVisible();
   await grant(["finanzas.ver"]);
   await go("finanzas");
-  await expect(
-    page.getByRole("link", { name: "Inicio y finanzas" }),
-  ).toBeVisible();
+  await expect(page.getByText("El detalle requiere permisos de caja y comercio.")).toBeVisible();
+  await expect(page.locator('a[href="/informes"]')).toHaveCount(0);
   expect((await panel()).rows).toHaveLength(0);
   await grant(grants);
   const created = await upload(picture);

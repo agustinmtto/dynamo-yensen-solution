@@ -878,9 +878,7 @@ export default function Admin() {
               has("finanzas.ver") &&
               !has("comercio.ver", "caja.ver") && (
                 <p role="status">
-                  Tu acceso permite consultar los totales en{" "}
-                  <a href="/informes">Inicio y finanzas</a>. El detalle requiere
-                  permisos de caja y comercio.
+                  El detalle requiere permisos de caja y comercio.
                 </p>
               )}
             {page === "finanzas" &&

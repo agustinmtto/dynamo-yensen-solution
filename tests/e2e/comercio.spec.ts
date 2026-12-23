@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { login, confirmPanel } from "./gestion-ui";
 import type { Store } from "../../app/business";
 import { book } from "../../src/modules/treasury/application/contracts";
 import { test, expect } from "@playwright/test";
@@ -10,133 +12,188 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
 }) => {
   const { api, patente, hoy, run, email, password } =
     await commercialUser(page);
-  const stock = await run("operar_stock", "ingresar", {
-    marca: "Unidad",
-    modelo: "Sintética",
-    patente,
-    fecha_ingreso: hoy,
-    tipo: "propio",
-  });
-  const unit = await run("operar_stock", "disponible", stock);
-  const caja = await run("operar_caja", "cuenta", {
-    tipo: "caja",
-    nombre: "Caja " + patente,
-  });
-  await page.goto("/personas");
-  await page.getByLabel("Correo electrónico").fill(email);
-  await page.getByLabel("Contraseña", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Ingresar", exact: true }).click();
-  await page.getByRole("link", { name: "Anuncios" }).click();
-  const card = page.locator("section").filter({ hasText: patente });
-  await card
-    .getByLabel("Descripción pública")
-    .fill("Prueba portal " + patente.slice(1));
-  await card.getByRole("button", { name: "Crear borrador" }).click();
-  await card.getByRole("button", { name: "Publicar", exact: true }).click();
-  await expect(card).toContainText("Visible en el portal");
-  await card.getByText("Fotos y retiro").click();
-  await card.locator("input[type=file]").setInputFiles({
-    name: "test.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-      "base64",
-    ),
-  });
-  await card.getByRole("button", { name: "Agregar foto" }).click();
-  await expect(card.locator("img")).toHaveCount(1);
-  const photo = (await card.locator("img").getAttribute("src"))!;
+  await login(page, email, password);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const modal = page.getByRole("dialog");
+  const field = (name: string) => modal.locator('[name="' + name + '"]');
+  const save = () =>
+    confirmPanel(
+      page,
+      modal.getByRole("button", { name: "Guardar cambios", exact: true }),
+    );
+  const snapshot = async (): Promise<Store> =>
+    (await page.request.get("/api/panel")).json();
+  const find = async (section: string, id: string) => {
+    await page.goto("/gestion#" + section);
+    await page.getByPlaceholder("Buscar en esta sección").fill("#" + id);
+  };
+  const createCar = async (
+    model: string,
+    plate: string,
+    agreement?: Buffer,
+  ) => {
+    await page.goto("/gestion#vehiculos");
+    await button("Nuevo vehículo").click();
+    if (agreement) {
+      await modal
+        .getByRole("button", { name: "Mandato de venta", exact: true })
+        .click();
+      await field("mandate_commissionType").selectOption({
+        label: "Porcentaje",
+      });
+      for (const [key, value] of Object.entries({
+        name: "Responsable de prueba",
+        phone: "1111111111",
+        tax: "20" + String(parseInt(patente, 16)).padStart(10, "0").slice(-9),
+        date: hoy,
+        due: "2099-01-01",
+        agreedPrice: "1000000",
+        commission: "12",
+      }))
+        await field("mandate_" + key).fill(value);
+      await field("agreementFile").setInputFiles({
+        name: "acuerdo.pdf",
+        mimeType: "application/pdf",
+        buffer: agreement,
+      });
+    }
+    for (const [key, value] of Object.entries({
+      brand: "Ford",
+      body: "Auto",
+      gear: "Manual",
+      state: "Disponible",
+    }))
+      await field(key).selectOption({ label: value });
+    await field("model").fill(model);
+    await field("plate").fill(plate);
+    await field("price").fill(agreement ? "1000000" : "1000");
+    await field("note").fill("Prueba portal " + patente.slice(1));
+    await field("photo").setInputFiles({
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: await sharp({
+        create: { width: 60, height: 40, channels: 3, background: "#ddbc33" },
+      })
+        .png()
+        .toBuffer(),
+    });
+    const result = await save();
+    await expect(modal).toHaveCount(0);
+    return result;
+  };
+  await page.goto("/gestion#cuentas");
+  await button("Registrar saldo inicial").click();
+  await modal.locator(".adjustmentAccount select").first().selectOption("new");
+  await field("accountType").selectOption("caja");
+  await field("account").fill("Caja " + patente);
+  await field("name").fill("Apertura");
+  await field("amount").fill("100");
+  const { row: opening } = await save();
+  const caja = { id: opening.v.accountId };
+  expect(caja.id).toBeTruthy();
+  await expect(modal).toHaveCount(0);
+  const { row: stock } = await createCar("Ka", patente);
+  const photo = stock.v.photo as string;
+  expect(photo).toMatch(/^\/api\/catalogo\/foto\//);
   const get = async () => await (await request.get("/api/catalogo")).json();
   expect(JSON.stringify(await get())).not.toContain(patente);
   expect((await request.get(photo)).status()).toBe(200);
-  const reservation = await run("operar_stock", "reservar", unit);
+  await find("vehiculos", stock.id);
+  const vehicle = page.locator(".vehicleRow");
+  await expect(vehicle).toHaveCount(1);
+  await confirmPanel(page, vehicle.locator(".reserveIcon"));
   expect((await request.get(photo)).status()).toBe(404);
   const internal = photo.replace("/catalogo/", "/panel/");
+  await expect(vehicle.locator("img.photo")).toHaveAttribute("src", internal);
   expect((await page.request.get(internal)).status()).toBe(200);
   expect((await request.get(internal)).status()).toBe(404);
-  await run("operar_stock", "liberar", reservation);
+  await confirmPanel(page, vehicle.locator(".reserveIcon"));
   expect((await request.get(photo)).status()).toBe(200);
   expect((await request.post("/api/catalogo")).status()).toBe(405);
   expect((await request.get("/api/gestion")).status()).toBe(410);
-  await page.goto("/comercio");
-  await page.getByText("Registrar venta").click();
-  await page
-    .getByLabel("Ingreso de stock")
-    .selectOption({ label: "Unidad Sintética " + patente + " propio" });
-  await page.getByLabel("O nuevo comprador").fill("Persona " + patente);
-  await page.getByLabel("Precio base").fill("1000");
-  await page.getByText("Agregar anticipo").click();
-  const saleForm = page
-    .locator("form")
-    .filter({ has: page.getByLabel("Precio base") });
-  await saleForm.getByLabel("Importe en ARS").fill("300");
-  await saleForm
-    .getByRole("combobox", { name: "Cuenta", exact: true })
-    .selectOption(caja.id);
-  await page.getByLabel("Cuotas mensuales").fill("2");
-  await page.getByLabel("Primer vencimiento").fill(hoy);
-  await saleForm
-    .getByRole("button", { name: "Confirmar", exact: true })
-    .click();
-  await expect(page.getByRole("status")).toContainText("Operación registrada");
+
+  async function sell(
+    car: string,
+    customer: string,
+    price: string,
+    deposit: string,
+    financed: boolean,
+  ) {
+    await find("vehiculos", car);
+    await vehicle.locator(".sellIcon").click();
+    await modal.getByRole("button", { name: "Nuevo cliente" }).click();
+    await modal.getByLabel("Nombre *").fill(customer);
+    await modal.getByLabel("Teléfono *").fill("1112345678");
+    await expect(modal.getByLabel("Precio base")).toHaveValue(price);
+    await button("Continuar").click();
+    await button("Agregar pago").click();
+    await modal.getByLabel("Caja de ingreso").selectOption(caja.id);
+    await modal
+      .locator(".paymentCard")
+      .getByLabel("Importe (ARS)")
+      .fill(deposit);
+    if (financed) {
+      await modal.getByLabel("Cuotas *").fill("2");
+      await modal.getByLabel("Primer vencimiento").fill(hoy);
+    }
+    await button("Continuar").click();
+    await confirmPanel(page, button("Confirmar venta"));
+    await expect(modal).toHaveCount(0);
+    return (await snapshot()).rows.find(
+      (item) => item.kind === "ventas" && item.v.car === car,
+    )!;
+  }
+  const saleWithPlan = await sell(
+    stock.id,
+    "Persona " + patente,
+    "1.000",
+    "300",
+    true,
+  );
   expect((await request.get(photo)).status()).toBe(404);
-  await page.getByRole("link", { name: "Financiación" }).click();
-  const plan = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: new RegExp(patente) }) });
-  await expect(plan).toContainText("Saldo ARS 700,00");
-  await plan.getByText("Registrar cobro").click();
-  await plan.getByLabel("Importe en ARS").first().fill("350");
-  await plan
-    .getByRole("combobox", { name: "Cuenta", exact: true })
-    .selectOption(caja.id);
-  await plan.getByRole("button", { name: "Confirmar", exact: true }).click();
-  await expect(plan).toContainText("350,00");
-  await page.goto("/comercio/pagos");
-  const payment = page
-    .locator("section")
-    .filter({ hasText: "Caja " + patente })
-    .filter({ hasText: "cobro" });
-  await payment.getByText("Anular pago").click();
-  await payment.getByLabel("Motivo").fill("Importe incorrecto");
-  await payment.getByRole("button", { name: "Confirmar anulación" }).click();
-  await expect(page.getByRole("status")).toContainText("Pago anulado");
-  await page.goto("/comercio?vista=cobro");
-  await expect(plan).toContainText("Saldo ARS 700,00");
-  await page.goto("/informes");
+  const plan = (await snapshot()).rows.find(
+    (item) => item.kind === "planes" && item.v.sale === saleWithPlan.id,
+  )!;
+  expect(plan.v.opening).toBe(700);
+  await find("clientes", String(plan.v.client));
+  await page.locator("button.record-entry").click();
+  await modal
+    .locator(".relation.payment")
+    .filter({ hasText: "Cuota 1" })
+    .click();
+  await field("amount").fill("350");
+  await field("account").selectOption(caja.id);
+  await save();
+  const remaining = async () =>
+    (await snapshot()).rows
+      .filter(
+        (item) =>
+          item.kind === "cuotas" &&
+          item.v.plan === plan.id &&
+          item.v.status === "Programado",
+      )
+      .reduce((sum, item) => sum + Number(item.v.amount), 0);
+  expect(await remaining()).toBe(350);
+  const paid = (await snapshot()).rows.find(
+    (item) =>
+      item.kind === "cuentas" &&
+      item.v.accountId === caja.id &&
+      item.v.amount === 350 &&
+      item.v.cancelPayment,
+  )!;
+  await page.goto("/gestion#cuentas");
+  await page.getByPlaceholder("Buscar movimiento").fill("#" + paid.id);
+  await page.locator(".cash-movement-row").click();
+  await field("reason").fill("Importe incorrecto");
+  await confirmPanel(page, button("Anular pago"));
+  expect(await remaining()).toBe(700);
+  await page.goto("/gestion#finanzas");
   await expect(
-    page.getByRole("heading", { name: "Inicio y finanzas" }),
+    page.getByRole("heading", { name: "Saldos actuales" }),
   ).toBeVisible();
   const pdf = Buffer.from("%PDF-1.4\n% acuerdo de prueba\n%%EOF");
-  const response = await page.request.post("/api/panel", {
-    headers: { "x-peticion": randomUUID() },
-    data: {
-      kind: "vehiculos",
-      rev: 0,
-      id: "",
-      v: {
-        brand: "Ford",
-        model: "Fiesta",
-        plate: "M" + patente,
-        state: "Disponible",
-        entryType: "Mandato de venta",
-        price: 1000000,
-      },
-      mandate: {
-        name: "Responsable de prueba",
-        tax: "20" + String(parseInt(patente, 16)).padStart(10,"0").slice(-9),
-        phone: "1111111111",
-        date: hoy,
-        due: "2099-01-01",
-        agreedPrice: 1000000,
-        commissionType: "Porcentaje",
-        commission: 12,
-      },
-      agreementFile: "data:application/pdf;base64," + pdf.toString("base64"),
-    },
-  });
-  expect(response.status(), await response.text()).toBe(200);
-  const { row, updates } = await response.json();
+  const { row, updates } = await createCar("Fiesta", "M" + patente, pdf);
   const agreement = updates.find(
     (item: { kind: string; v: { car?: string } }) =>
       item.kind === "mandatos" && item.v.car === row.id,
@@ -227,7 +284,7 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     }
     await page.getByRole("button", { name: "Registrar venta" }).click();
     await expect(page.getByRole("dialog")).toContainText("Forma de pago");
-    await page.goto("/informes");
+    await modal.getByRole("button", { name: "Cerrar", exact: true }).click();
   }
   await test.step("Venta mixta desde Gestión con dos cajas y un banco vacío", async () => {
     const car = await run("operar_stock", "ingresar", {
@@ -255,7 +312,10 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     await expect(dialog.getByLabel("Precio base")).toHaveValue("1.000.000");
     await dialog.getByLabel("Vehículo *").selectOption(car.id);
     await expect(dialog.getByLabel("Precio base")).toHaveValue("");
-    await expect(dialog.getByLabel("Precio base")).toHaveAttribute("placeholder","Sin precio definido");
+    await expect(dialog.getByLabel("Precio base")).toHaveAttribute(
+      "placeholder",
+      "Sin precio definido",
+    );
     await dialog.getByRole("button", { name: "Nuevo cliente" }).click();
     await dialog.getByLabel("Nombre *").fill("Cliente " + patente);
     await dialog.getByLabel("Teléfono *").fill("1112345678");
@@ -365,17 +425,14 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
     expect(Number(balances.find((a) => a.id === bank.id)?.saldo)).toBe(0);
   });
   await test.step("Gestión liquida fondos de mandato y rechaza el exceso", async () => {
-    const sale = await run("operar_comercio", "venta", {
-      ingreso_id: row.id,
-      version: row.rev,
-      fecha: hoy,
-      nuevo_comprador: "Cliente mandato " + patente,
-      precio_base: "1000000",
-      anticipos: [
-        { medio: "efectivo", cuenta_id: caja.id, importe: "1000000" },
-      ],
-    });
-    await page.reload();
+    const sale = await sell(
+      row.id,
+      "Cliente mandato " + patente,
+      "1.000.000",
+      "1000000",
+      false,
+    );
+    await page.goto("/gestion#ventas");
     await page.getByPlaceholder("Buscar en esta sección").fill("#" + sale.id);
     await page.locator("button.record-entry").click();
     const dialog = page.getByRole("dialog");

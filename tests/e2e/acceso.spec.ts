@@ -2,8 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { testApi, treasuryFlow } from "./treasury";
-import { inventoryFlow } from "./inventory";
+import { login, confirmPanel } from "./gestion-ui";
 
 import { localUrl as url, localContainer, inbox } from "./local";
 if (!process.env.SUPABASE_URL) process.loadEnvFile(".env.local");
@@ -26,13 +25,6 @@ const sql = (query: string) =>
 const password = () => randomUUID() + "!Aa3";
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
-async function login(p: Page, email: string, pass: string) {
-  await p.goto("/personas");
-  await p.getByLabel("Correo electrónico").fill(email);
-  await p.getByLabel("Contraseña", { exact: true }).fill(pass);
-  await button(p, "Ingresar").click();
-  await expect(button(p, "Cerrar sesión")).toBeVisible();
-}
 async function mailLink(email: string, type: string) {
   let fragment = "";
   await expect
@@ -66,7 +58,7 @@ async function useLink(p: Page, link: string, pass: string) {
   await expect(p.getByRole("status")).toContainText("Contraseña guardada");
 }
 
-test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
+test("Accesos, clientes en Gestión, recuperación y cierre de sesiones", async ({
   page: admin,
   browser,
 }) => {
@@ -133,21 +125,12 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
     await login(page, email, pass);
     return { page, email, pass, destino };
   }
-  const {
-    page: reader,
-    email: secondEmail,
-    pass: secondPass,
-    destino,
-  } = await operator("Lectura", ["personas.ver", "stock.ver"]);
-  const { page: reviewer } = await operator("Revisión", [
+  const { page: reader } = await operator("Lectura", [
     "personas.ver",
-    "personas.editar",
-    "registros.ver_papelera",
-    "registros.restaurar",
-    "auditoria.ver",
+    "stock.ver",
   ]);
   await login(admin, email, pass);
-  await admin.getByText("Equipo y permisos").click();
+  await admin.goto("/personas/equipo");
   const name = "Operador de prueba",
     mail = "operador-" + randomUUID() + "@example.com",
     first = password();
@@ -174,55 +157,38 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
   await expect(p.getByRole("status")).toContainText("enlace venció");
   await login(p, mail, first);
   await expect(p.getByText("Equipo y permisos")).toHaveCount(0);
-  await p.getByText("+ Nueva persona").click();
-  await p.getByLabel("Nombre o razón social").fill("Ficha sintética");
-  await p.getByLabel("titular", { exact: true }).check();
-  await button(p, "Guardar ficha").click();
-  await expect(
-    p.getByRole("heading", { name: "Ficha sintética" }),
-  ).toBeVisible();
-  await p.getByText("Editar ficha").click();
-  await p.getByLabel("Localidad").last().fill("Rosario");
-  await p.getByRole("button", { name: "Guardar ficha" }).last().click();
-  await expect(p.getByText("Rosario")).toBeVisible();
-  await reader.reload();
-  await expect(reader.getByText("Rosario")).toBeVisible();
-  await expect(reader.getByText("Editar ficha")).toHaveCount(0);
-  await expect(reader.getByText("Ver papelera")).toHaveCount(0);
-  await p.getByText("Dar de baja").click();
-  await p.getByLabel("Motivo").fill("Verificar papelera");
-  await button(p, "Confirmar baja").click();
-  await expect(p.getByText("No hay personas en esta página.")).toBeVisible();
-  await reader.reload();
-  await expect(reader.getByText("Ficha sintética")).toHaveCount(0);
-  await reviewer.getByText("Ver papelera").click();
-  await reviewer.getByText("Restaurar", { exact: true }).click();
-  await reviewer.getByLabel("Motivo").fill("Restauración verificada");
-  await button(reviewer, "Confirmar restauración").click();
-  await reviewer.getByText("Últimos cambios").click();
-  await expect(reviewer.getByText(/Operador de prueba · baja/)).toBeVisible();
-  await expect(reviewer.getByText(/Revisión · restaurar/)).toBeVisible();
-  await inventoryFlow(admin, reader, management, (id) => {
-    // Solo sobre el mandato sintético de esta prueba en Supabase local.
-    expect(
-      sql(`update negocio.mandatos set desde=privado.hoy()-2,
-      hasta=privado.hoy()-1 where id='${id}' returning id`),
-    ).toContain(id);
+  await p.goto("/gestion#clientes");
+  await button(p, "Nuevo cliente").click();
+  const dialog = p.getByRole("dialog");
+  const save = dialog.getByRole("button", {
+    name: "Guardar cambios",
+    exact: true,
   });
-  const secondApi = testApi();
-  expect(
-    (
-      await secondApi.auth.signInWithPassword({
-        email: secondEmail,
-        password: secondPass,
-      })
-    ).error,
-  ).toBeNull();
-  await treasuryFlow(admin, reader, management, secondApi, destino);
+  await dialog.locator('[name="name"]').fill("Ficha sintética");
+  const { row } = await confirmPanel(p, save);
+  await p.getByPlaceholder("Buscar en esta sección").fill("#" + row.id);
+  await p.locator("button.record-entry").click();
+  await dialog.locator('[name="city"]').fill("Rosario");
+  await confirmPanel(p, save);
+  await reader.goto("/gestion#clientes");
+  await reader.reload();
+  await expect(
+    reader
+      .locator("button.record-entry")
+      .filter({ hasText: "Ficha sintética" }),
+  ).toContainText("Rosario");
+  await reader.goto("/gestion#cuentas");
+  await expect(
+    reader.getByText("Sin permiso para consultar caja y bancos."),
+  ).toBeVisible();
+  await expect(button(reader, "Registrar saldo inicial")).toHaveCount(0);
+  await reader.goto("/personas/equipo");
+  await expect(
+    reader.getByText(/Necesitás una sesión con permiso/),
+  ).toBeVisible();
   await reader.close();
-  await reviewer.close();
-  await button(p, "Cerrar sesión").click();
-  await p.getByText("Olvidé mi contraseña").click();
+  await confirmPanel(p, button(p, "Salir"));
+  await p.goto("/personas/clave");
   await p.getByLabel("Correo de recuperación").fill(mail);
   await button(p, "Enviar enlace").click();
   const second = password();
@@ -250,7 +216,11 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
   });
   expect(denied.error?.code).toBe("42501");
   await p.reload();
-  await expect(p.getByText("+ Nueva persona")).toHaveCount(0);
+  await p.goto("/gestion#clientes");
+  await button(p, "Nuevo cliente").click();
+  await dialog.locator('[name="name"]').fill("Sin permiso");
+  await confirmPanel(p, save, 403);
+  await expect(dialog.getByRole("alert")).toContainText("Sin permiso");
   await account.getByText("Suspender acceso").click();
   await account.getByLabel("Motivo").fill("Fin de prueba");
   await account.getByText("Confirmar suspensión").click();
@@ -265,7 +235,7 @@ test("Equipo, permisos, fichas, recuperación y cierre de sesiones", async ({
     ),
   ).toBe("0");
   await p.reload();
-  await expect(p.getByText("Ficha sintética")).toHaveCount(0);
+  await expect(button(p, "Ingresar")).toBeVisible();
   expect(
     (
       await employee.auth.refreshSession({

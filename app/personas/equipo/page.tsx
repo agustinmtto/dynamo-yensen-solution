@@ -30,7 +30,7 @@ export default async function Team({
         YENSEN · GESTIÓN<h1>Equipo y permisos</h1>
       </header>
       <nav>
-        <a href="/personas">← Personas</a>
+        <a href="/gestion">← Gestión</a>
       </nav>
       {!panel ? (
         <section>
