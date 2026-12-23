@@ -17,6 +17,7 @@ export type PanelAccount = {
   tipo: "caja" | "banco";
 };
 export type Store = {
+  actor?: string;
   rows: Item[];
   accounts?: PanelAccount[];
   creditors?: { id: string; name: string }[];

@@ -673,6 +673,7 @@ test("Gestión consulta el recibo tras recargar y evita repetir un pago confirma
   for (const message of [
     "No se recibió confirmación",
     "El envío anterior ya se registró",
+    "El envío anterior ya se registró",
   ]) {
     await open("gastos", expense.id);
     await field("amount").fill("500");
@@ -684,4 +685,18 @@ test("Gestión consulta el recibo tras recargar y evita repetir un pago confirma
     expect(await balance(cash.id)).toBe(-500);
   }
   expect(sent).toBe(1);
+});
+
+test("Una ficha abierta no confirma en nombre de otra sesión", async ({page}) => {
+  const {go,button,field,save,panel,patente} = await setup(page);
+  await go("creditos");
+  await button("Nuevo crédito").click();
+  await field("name").fill("Sesión " + patente);
+  await field("amount").fill("100");
+  const other = await commercialUser(page);
+  const login = await page.request.post("/api/panel",{data:{action:"login", email:other.email,key:other.password}});
+  expect(login.ok()).toBeTruthy();
+  await save("Guardar cambios",409);
+  await expect(field("amount")).toHaveValue("100");
+  expect((await panel()).rows.some(r=>r.v.name==="Sesión "+patente)).toBe(false);
 });

@@ -22,13 +22,14 @@ const args = (db: string) => [
 const sql = (input: string, db = name) =>
   execFileSync("docker", args(db), { input, encoding: "utf8" }).trim();
 const actor = randomUUID();
+const secondActor = randomUUID();
 const login = `set role authenticated; set request.jwt.claim.sub='${actor}';`;
 const run = (cmd: string, data: object, rpc = "operar_comercio") =>
   `select api.${rpc}('${cmd}',gen_random_uuid(),'${JSON.stringify(data)}')->>'id';`;
 const execute = (cmd: string, data: object, rpc?: string) =>
   sql(login + run(cmd, data, rpc));
 async function race(command: string, expected: string) {
-  const invoke = () =>
+  const invoke = (user: string) =>
     new Promise<{ code: number | null; error: string }>((resolve, reject) => {
       const child = spawn("docker", args(name));
       let error = "";
@@ -36,11 +37,11 @@ async function race(command: string, expected: string) {
       child.on("error", reject);
       child.on("close", (code) => resolve({ code, error }));
       child.stdin.end(
-        login +
+        login.replace(actor, user) +
           `begin; set local statement_timeout='10s'; ${command} select pg_sleep(0.6);commit;`,
       );
     });
-  const results = await Promise.all([invoke(), invoke()]);
+  const results = await Promise.all([invoke(actor), invoke(secondActor)]);
   assert.equal(
     results.filter((r) => r.code === 0).length,
     1,
@@ -57,7 +58,7 @@ async function main() {
  create table auth.sessions(id uuid primary key,user_id uuid references auth.users);
  create function auth.uid() returns uuid language sql as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;
  create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',auth.uid())$$;
- insert into auth.users(id) values ('${actor}');
+ insert into auth.users(id) values ('${actor}'),('${secondActor}');
  insert into auth.sessions select id,id from auth.users;`);
     sql(`create schema storage;
       create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -71,7 +72,10 @@ async function main() {
           .replace("grant yensen_runtime to postgres;", ""),
       );
     }
-    sql(`select privado.alta_usuario('${actor}','Operador');`);
+    sql(`select privado.alta_usuario('${actor}','Operador');
+    do $grant$ declare u uuid:=privado.alta_usuario('${secondActor}','Operador dos');begin
+    insert into privado.usuarios_permisos(usuario_id,permiso_id,otorgado_por)
+      select u,id,u from privado.permisos on conflict do nothing; end $grant$;`);
     const fecha = "2024-01-01";
     const persona_id = execute(
       "crear",
@@ -127,9 +131,22 @@ async function main() {
       fecha,
       id: ingreso_id,
       concepto: "Aceite",
-      importe: "100",
+      importe: "100000",
     });
     const pago = { medio: "efectivo", cuenta_id, fecha };
+    execute("trabajo", {
+      persona_id,
+      fecha,
+      id: ingreso_id,
+      concepto: "Filtros",
+      importe: "40000",
+    });
+    for (const importe of ["30000", "20000"])
+      execute("pagar_trabajo", { ...pago, id: trabajo, importe });
+    assert.equal(
+      sql("select sum(saldo) from privado.deudas where tipo='trabajo'"),
+      "90000.00",
+    );
     await race(
       run("venta", {
         fecha,
@@ -147,24 +164,24 @@ async function main() {
       "fondos_insuficientes",
     );
     await race(
-      run("pagar_trabajo", { ...pago, id: trabajo, importe: "60" }),
+      run("pagar_trabajo", { ...pago, id: trabajo, importe: "40000" }),
       "sobrepago",
     );
-    assert.equal(sql("select count(*) from negocio.acreditaciones"), "3");
+    assert.equal(sql("select count(*) from negocio.acreditaciones"), "5");
     assert.equal(
-      sql("select saldo from privado.deudas where tipo='trabajo'"),
-      "40.00",
+      sql("select sum(saldo) from privado.deudas where tipo='trabajo'"),
+      "50000.00",
     );
     const paid = sql(
-      "select id from negocio.pagos where trabajo_id is not null",
+      "select id from negocio.pagos where trabajo_id is not null and importe=40000",
     );
     await race(
       `select api.anular_pago('${paid}',gen_random_uuid(),'Pago incorrecto');`,
       "conflicto",
     );
     assert.equal(
-      sql("select saldo from privado.deudas where tipo='trabajo'"),
-      "100.00",
+      sql("select sum(saldo) from privado.deudas where tipo='trabajo'"),
+      "90000.00",
     );
     assert.equal(
       sql(

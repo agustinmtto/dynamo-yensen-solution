@@ -269,3 +269,15 @@ C0 cerrado en [5b87f5a, CI completa](https://github.com/agustinmtto/dynamo-yense
 1. Verificar git status, fetch y gh run list en codex/estabilizacion-gestion. Revisar CI de C1, C2, C3 y HEAD, incluidos tipos regenerados, integración, Playwright y recuperación. Corregir fallos con pruebas sin debilitar las aserciones. Docker local no respondió, usar CI descartable.
 2. Terminar C4 y documentar las evidencias y límites del piloto según sección 4. SEG-01 diferida.
 3. Ejecutar C5 con refactorizaciones separadas, medición REN-01, documentación, verificación de enlaces, CI y entrega. No desplegar ni usar datos reales. Solo C0 tiene cierre verificado al redactar esta entrada.
+
+### 23/12/2026 · Reanudación en a3897ed
+
+Fetch y árbol limpio. GitHub Actions confirmó el trabajo producto completo de [C1](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194406995), [C2](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194661186), [C3](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51194985350) y [a3897ed](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51195219682). En este último pasan tipos, migraciones, integración, Chromium y recuperación. panel-mandatos y gestion cubren relectura multirrol, retiro y crédito parcial en 390 y 1280. comercio comprueba sustitución y descarga privada de PDF y detalle de venta mixta. El motor local volvió a responder. Se reserva un proyecto separado para los nuevos casos.
+
+### C4 · Reintentos y jornada
+
+FIN-01 separa los intentos por operador, comprueba el cambio de sesión al enviar y conserva el bloqueo de duplicados confirmados hasta revisar los recibos. [Prueba de transporte](../../tests/retry.test.ts) con doble envío, error 503, corte después del commit, reapertura y ocho tipos de comando. [Navegador](../../tests/e2e/panel-mandatos.spec.ts) añade corte del PDF y descarga. El almacenamiento de sesión sigue limitado a esta pestaña, UUID y huella. Si se pierde la pestaña, cotejar el historial antes de repetir. La revisión explícita habilita operaciones nuevas de igual contenido.
+
+FIN-02 reproduce un importe fuera del rango de centavos distinguibles en Number. Gestión rechaza importes desde 2^46 ARS y envía decimales en texto. Los totales del panel siguen usando la representación numérica del prototipo. Para cifras que excedan el rango, usar el informe SQL en texto.
+
+Node 22.14 falló en seis casos de SQLite por isTransaction. En 22.22.3 pasaron 63/63 con concurrencia limitada a dos, check y build del primer ajuste. PostgreSQL local descartable confirmó con dos operadores un solo éxito en reserva, venta, liquidación, pago de 40000 sobre trabajo con 50000 pendientes y anulación. PGlite verificó además el cheque pendiente de mandato, dos movimientos candidatos, banco incorrecto, una acreditación y liquidación bancaria. Los ensayos por 600000 y 800000 siguen separados. Falta CI de esta revisión.

@@ -1,29 +1,32 @@
 "use client";
 
-import { useRef } from "react";
-import type { Item } from "../business";
+import { createContext, useContext, useMemo } from "react";
+import { moneyFields, type Item } from "../business";
+import { cents, decimal } from "../ars";
+
+export const PanelActor = createContext<string | undefined>(undefined);
 
 type CommandResult = { row: Item; updates: Item[] };
 type Attempt = { body: string; key: string; pending: boolean };
 
 // Únicamente un UUID de correlación y una huella por pestaña.
 // La solicitud, el documento y los valores del formulario viven en memoria.
-const prefix = "yensen.intento.";
-async function slotFor(body: string) {
+const prefix = (actor: string) => "yensen.intento." + actor + ".";
+async function slotFor(actor: string, body: string) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(body),
   );
   return (
-    prefix +
+    prefix(actor) +
     Array.from(new Uint8Array(digest), (x) =>
       x.toString(16).padStart(2, "0"),
     ).join("")
   );
 }
-async function confirmed(key: string) {
+async function confirmed(actor: string, key: string) {
   const response = await fetch("/api/panel", {
-    headers: { "x-recibo": key },
+    headers: { "x-recibo": key, "x-actor": actor },
     cache: "no-store",
   });
   if (!response.ok) throw Error("No se pudo consultar el envío anterior.");
@@ -31,41 +34,68 @@ async function confirmed(key: string) {
   if (typeof result.confirmed !== "boolean") throw Error("Recibo inválido.");
   return result.confirmed;
 }
-export async function pendingNotice() {
-  const slots = Object.keys(sessionStorage).filter((s) => s.startsWith(prefix));
+export async function pendingNotice(actor: string) {
+  const slots = Object.keys(sessionStorage).filter((s) =>
+    s.startsWith(prefix(actor)),
+  );
   if (!slots.length) return "";
   for (const slot of slots) {
     const key = sessionStorage.getItem(slot);
-    if (key && (await confirmed(key)))
+    if (key && (await confirmed(actor, key)))
       return "Hay un envío anterior confirmado. Revisá el historial antes de repetirlo.";
   }
   return "Quedó un envío sin confirmar. Revisá el historial o reintentá con los mismos datos.";
 }
 
-export function usePanelCommand() {
-  const attempt = useRef<Attempt | null>(null);
+export async function acknowledge(actor: string) {
+  for (const slot of Object.keys(sessionStorage).filter((s) =>
+    s.startsWith(prefix(actor)),
+  )) {
+    const key = sessionStorage.getItem(slot);
+    if (
+      key &&
+      (await confirmed(actor, key)) &&
+      sessionStorage.getItem(slot) === key
+    )
+      sessionStorage.removeItem(slot);
+  }
+}
+
+export function usePanelCommand(operator?: string) {
+  const context = useContext(PanelActor);
+  const actor = operator ?? context;
+  return useMemo(() => panelCommand(actor), [actor]);
+}
+
+export function panelCommand(actor?: string) {
+  let attempt: Attempt | null = null;
   return async (input: object): Promise<CommandResult> => {
-    const body = JSON.stringify(input);
-    if (attempt.current?.pending) throw Error("El envío sigue en curso.");
-    if (attempt.current && attempt.current.body !== body)
+    if (!actor) throw Error("Volvé a abrir Gestión.");
+    const body = JSON.stringify(input, (name, value) =>
+      moneyFields.includes(name) && typeof value === "number"
+        ? decimal(cents(value))
+        : value,
+    );
+    if (attempt?.pending) throw Error("El envío sigue en curso.");
+    if (attempt && attempt.body !== body)
       throw Error(
         "El envío anterior quedó sin confirmar. Revisá el historial antes de iniciar otra operación.",
       );
-    const retry = attempt.current !== null;
-    const current = attempt.current ?? {
+    const retry = attempt !== null;
+    const current = attempt ?? {
       body,
       key: crypto.randomUUID(),
       pending: false,
     };
     current.pending = true;
-    attempt.current = current;
+    attempt = current;
     let slot: string;
     try {
-      slot = await slotFor(body);
+      slot = await slotFor(actor, body);
       const previous = sessionStorage.getItem(slot);
       if (previous) {
         current.key = previous;
-        const committed = await confirmed(previous);
+        const committed = await confirmed(actor, previous);
         // Tras reabrir, impedir una segunda escritura. En el editor original
         // los pagos se reenvían con la misma clave para recuperar la fila.
         if (
@@ -78,8 +108,7 @@ export function usePanelCommand() {
               input.id
             ))
         ) {
-          sessionStorage.removeItem(slot);
-          attempt.current = null;
+          attempt = null;
           throw Error(
             "El envío anterior ya se registró. Actualizá el panel para ver el resultado.",
           );
@@ -91,17 +120,18 @@ export function usePanelCommand() {
         headers: {
           "Content-Type": "application/json",
           "x-peticion": current.key,
+          "x-actor": actor,
         },
         body,
       });
       const result = await response.json();
       if (response.status >= 500) throw Error();
       sessionStorage.removeItem(slot);
-      attempt.current = null;
+      attempt = null;
       if (!response.ok) throw Error(result.error || "No se pudo guardar.");
       return result;
     } catch (error) {
-      if (attempt.current)
+      if (attempt)
         throw Error(
           "No se recibió confirmación. Reintentá sin cambiar los datos o revisá el historial.",
         );

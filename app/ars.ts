@@ -1,10 +1,11 @@
+// Desde 2^46 pesos dos centavos consecutivos pueden compartir representación.
 // El panel todavía muestra Number. Rechazar importes que no sobreviven
 // al viaje de ida y vuelta en centavos, incluso antes de llegar al SDK.
 export function cents(value: unknown) {
   const match = /^(\d{1,16})(?:\.(\d{1,2}))?$/.exec(String(value));
   if (!match) return NaN;
   const n = Number(match[1] + (match[2] ?? "").padEnd(2, "0"));
-  return Number.isSafeInteger(n) && Math.round((n / 100) * 100) === n ? n : NaN;
+  return n < 2 ** 46 * 100 && Math.round((n / 100) * 100) === n ? n : NaN;
 }
 
 export function decimal(n: number) {

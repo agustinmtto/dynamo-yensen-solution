@@ -64,6 +64,47 @@ for (const width of [1280, 390]) {
     await save();
     await open("mandatos", mandate.id);
     await expect(field("agreement")).toHaveValue("Referencia nueva");
+    if (width === 390) {
+      const pdf = Buffer.from("%PDF-1.4\n% sintético\n%%EOF");
+      await field("agreementFile").setInputFiles({
+        name: "prueba.pdf",
+        mimeType: "application/pdf",
+        buffer: pdf,
+      });
+      const keys: string[] = [];
+      await page.route("**/api/panel", async (route) => {
+        if (route.request().method() !== "POST") return route.continue();
+        keys.push(route.request().headers()["x-peticion"]);
+        if (keys.length === 1)
+          return route.fulfill({
+            status: 503,
+            json: { error: "Storage no disponible" },
+          });
+        const committed = await route.fetch();
+        expect(committed.status()).toBe(200);
+        await route.abort("connectionreset");
+      });
+      const submit = dialog.getByRole("button", {
+        name: "Guardar cambios",
+        exact: true,
+      });
+      for (const message of [
+        "No se recibió confirmación",
+        "No se recibió confirmación",
+        "ya se registró",
+      ]) {
+        await submit.click();
+        await expect(dialog.getByRole("alert")).toContainText(message);
+      }
+      expect(keys).toHaveLength(2);
+      expect(keys[1]).toBe(keys[0]);
+      await page.unroute("**/api/panel");
+      await open("mandatos", mandate.id);
+      const url = await dialog
+        .getByText("Descargar acuerdo guardado")
+        .getAttribute("href");
+      expect(await (await page.request.get(url!)).body()).toEqual(pdf);
+    }
     await open("mecanicos", persona.id);
     await expect(field("phone")).toHaveValue("2222222222");
     await expect(field("note")).toHaveValue("Anterior");

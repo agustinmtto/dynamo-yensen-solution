@@ -9,7 +9,7 @@ async function readPhoto(file: File) {
   return canvas.toDataURL("image/webp", 0.8);
 }
 
-import { pendingNotice, usePanelCommand } from "./usePanelCommand";
+import { acknowledge, PanelActor, pendingNotice, usePanelCommand } from "./usePanelCommand";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -2067,7 +2067,6 @@ function Editor({
   );
 }
 export default function Admin() {
-  const reserve = usePanelCommand();
   const [store, set] = useState<Store | null>(null),
     [page, tab] = useState<Page>("resumen"),
     [selling, setSelling] = useState(false),
@@ -2078,14 +2077,16 @@ export default function Admin() {
     [error, fail] = useState(""),
     [busy, wait] = useState(true),
     [ok, notify] = useState("");
+  const reserve = usePanelCommand(store?.actor);
   async function load(key?: string, email?: string) {
     wait(true);
     fail("");
     notify("");
     try {
       if (key) await request({ action: "login", key, email });
-      set(await request());
-      void pendingNotice()
+      const snapshot = await request();
+      set(snapshot);
+      void pendingNotice(snapshot.actor)
         .then((message) => {
           if (message) notify(message);
         })
@@ -2557,6 +2558,7 @@ export default function Admin() {
     ? rows.find((x) => x.id === pendingTop.id && x.kind === pendingTop.kind) || pendingTop
     : pendingTop;
   return (
+    <PanelActor.Provider value={store.actor}>
     <main className="admin">
       <aside>
         <Logo />
@@ -2743,6 +2745,13 @@ export default function Admin() {
           {ok && (
             <p className="ok" role="status">
               {ok}
+              {ok.startsWith("Hay un envío anterior confirmado") && store.actor && (
+                <button type="button" onClick={() => void acknowledge(store.actor!)
+                  .then(() => notify("Recibos revisados"))
+                  .catch(() => fail("No se pudieron consultar los recibos."))}>
+                  Revisé los envíos confirmados
+                </button>
+              )}
             </p>
           )}
           {page === "resumen" && !q && (
@@ -2937,5 +2946,6 @@ export default function Admin() {
         />
       )}
     </main>
+    </PanelActor.Provider>
   );
 }

@@ -167,8 +167,32 @@ test("Anuncio, foto privada, venta con plan y cobro en caja", async ({
       },
     });
     expect(invalid.status()).toBe(409);
+    const oversized = await page.request.post("/api/panel", {
+      ...attempt,
+      data: {
+        ...attempt.data,
+        agreementFile:
+          "data:application/pdf;base64," +
+          Buffer.concat([pdf, Buffer.alloc(700001), pdf]).toString("base64"),
+      },
+    });
+    expect(oversized.status()).toBe(409);
+    // Storage ya recibió el objeto, la versión incorrecta impide el vínculo.
+    const stale = await page.request.post("/api/panel", {
+      ...attempt,
+      data: { ...attempt.data, rev: agreement.rev + 1 },
+    });
+    expect(stale.status()).toBe(409);
+    const receipt = async () =>
+      (
+        await page.request.get("/api/panel", {
+          headers: { "x-recibo": attempt.headers["x-peticion"] },
+        })
+      ).json();
+    expect(await receipt()).toEqual({ confirmed: false });
     const replacement = await page.request.post("/api/panel", attempt);
     expect(replacement.status(), await replacement.text()).toBe(200);
+    expect(await receipt()).toEqual({ confirmed: true });
     const retry = await page.request.post("/api/panel", attempt);
     expect(retry.status(), await retry.text()).toBe(200);
     const saved = (await retry.json()).row;

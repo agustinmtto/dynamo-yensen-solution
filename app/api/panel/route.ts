@@ -83,7 +83,10 @@ async function read(client: Client) {
 }
 export async function GET(request: Request) {
   const client = await sessionClient();
-  if (!client || !(await client.auth.getUser()).data.user) return denied();
+  if (!client) return denied();
+  const user = (await client.auth.getUser()).data.user;
+  if (!user) return denied();
+  if (request.headers.has("x-actor") && request.headers.get("x-actor") !== user.id) return denied();
   const receipt = request.headers.get("x-recibo");
   if (receipt !== null) {
     if (!z.uuid().safeParse(receipt).success) return reply({}, 400);
@@ -105,7 +108,7 @@ export async function GET(request: Request) {
   }
   const data = await read(client);
   return data
-    ? reply({ ...data, accounts: await activeAccounts(client) })
+    ? reply({ ...data, actor: user.id, accounts: await activeAccounts(client) })
     : denied();
 }
 const fields = z.record(z.string(), z.union([z.string(), z.number()]));
@@ -167,6 +170,8 @@ export async function POST(req: Request) {
   }
   const user = (await client.auth.getUser()).data.user;
   if (!user) return denied();
+  if (req.headers.has("x-actor") && req.headers.get("x-actor") !== user.id)
+    return reply({ error: "Cambió la sesión. Volvé a abrir Gestión." }, 409);
   const parsed = input.safeParse(raw);
   if (!parsed.success) return reply({ error: "Revisá los datos." }, 400);
   const d = parsed.data;
@@ -184,6 +189,10 @@ export async function POST(req: Request) {
   const clave_peticion = key.data;
   const v = d.v ?? {},
     m = d.mandate ?? {};
+  for (const value of [v.amount, v.price, v.opening, m.agreedPrice, m.commission]) {
+    if (value !== undefined && value !== "" && !Number.isSafeInteger(cents(value)))
+      return reply({ error: "Importe fuera de rango o con más de dos decimales." }, 400);
+  }
   const args = (accion: string, datos: Json) => ({
     accion,
     datos,
@@ -267,7 +276,7 @@ export async function POST(req: Request) {
   const original = current.rows.find((r) => r.id === (d.car || d.id));
   const optional = (x: unknown) =>
     x === "" || x == null ? undefined : String(x);
-  const amount = (x: unknown) => (Number(x) > 0 ? String(x) : undefined);
+  const amount = (x: unknown) => (cents(x) > 0 ? decimal(cents(x)) : undefined);
   if (d.action === "cancelPayment" || d.action === "reverse") {
     const required =
       d.action === "reverse"
@@ -386,7 +395,9 @@ export async function POST(req: Request) {
               "beneficiary",
               "date",
             ].some(
-              (k) => v[k] != null && String(v[k]) !== String(previous[k] ?? ""),
+              (k) => v[k] != null && (k === "amount"
+                ? cents(v[k]) !== cents(previous[k])
+                : String(v[k]) !== String(previous[k] ?? "")),
             )
           )
             return null;

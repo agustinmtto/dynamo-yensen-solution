@@ -150,6 +150,103 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
       /fondos_insuficientes/,
     );
     assert.equal(await balance(), "898500.00");
+    const bank = await run(
+      "cuenta",
+      { nombre: "Banco", tipo: "banco", banco: "Entidad" },
+      "operar_caja",
+    );
+    const wrong = await run(
+      "cuenta",
+      { nombre: "Banco 2", tipo: "banco", banco: "Entidad" },
+      "operar_caja",
+    );
+    const check = await run(
+      "tercero",
+      {
+        numero: "123",
+        banco: "Entidad",
+        librador: "Prueba",
+        importe: "1000000",
+        vencimiento: fecha,
+      },
+      "operar_caja",
+    );
+    const other = await run(
+      "ingresar",
+      {
+        ...car,
+        tipo: "mandato",
+        titular_id: persona,
+        desde: fecha,
+        hasta: "2099-01-01",
+        precio_acordado: "1000000",
+        tipo_comision: "porcentual",
+        valor_comision: "12",
+      },
+      "operar_stock",
+    );
+    const checkSale = await run("venta", {
+      ...sale,
+      ingreso_id: other,
+      precio_base: "1000000",
+      anticipos: [{ medio: "cheque", cheque_id: check, importe: "1000000" }],
+    });
+    const settle = {
+      id: checkSale,
+      medio: "transferencia",
+      cuenta_id: bank,
+      fecha,
+      importe: "880000",
+    };
+    await run(
+      "depositar",
+      { id: check, version: 1, motivo: "Depósito" },
+      "operar_caja",
+    );
+    await assert.rejects(run("liquidacion", settle), /fondos_insuficientes/);
+    const statement = { ...entry, importe: "1000000", cuenta_id: bank };
+    const a = await run("bancario", statement, "operar_caja");
+    const b = await run("bancario", statement, "operar_caja");
+    const match = { id: check, version: 2, cuenta_id: bank, fecha };
+    await assert.rejects(run("conciliar", match), /seleccionar_movimiento/);
+    await assert.rejects(
+      run("conciliar", { ...match, cuenta_id: wrong, movimiento_id: a }),
+      /seleccionar_movimiento/,
+    );
+    const requestId = crypto.randomUUID();
+    for (let i = 0; i < 2; i++)
+      await run(
+        "conciliar",
+        { ...match, movimiento_id: b },
+        "operar_comercio",
+        requestId,
+      );
+    await assert.rejects(
+      run("conciliar", { ...match, movimiento_id: a }),
+      /conflicto/,
+    );
+    await assert.rejects(
+      run("revertir", { id: b, fecha, motivo: "Error" }, "operar_caja"),
+      /pago_vinculado/,
+    );
+    await run("liquidacion", settle);
+    await db.exec("reset role");
+    assert.equal(
+      await scalar(
+        "(select count(*)::text from negocio.acreditaciones where movimiento_id='" +
+          b +
+          "')",
+      ),
+      "1",
+    );
+    assert.equal(
+      await scalar(
+        "(select count(*)::text from negocio.movimientos_caja where cuenta_id='" +
+          bank +
+          "')",
+      ),
+      "3",
+    );
   } finally {
     await db.close();
   }
