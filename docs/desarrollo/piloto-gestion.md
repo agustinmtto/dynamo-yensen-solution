@@ -9,6 +9,8 @@
 3. Hacer los ejercicios siguientes con unidades y cuentas independientes. Después de cada comando recargar, verificar la ficha y contrastar con el libro. No sumar resultados de escenarios independientes. Para reproducir la automatización completa ver [pruebas](testing.md).
 4. Registrar diferencias, fecha y SHA con Yensen en la [guía de aceptación](../infraestructura/aceptacion-yensen.md). Una ejecución técnica no firma esa acta.
 
+Anotar errores de uso o mensajes confusos, con su causa y corrección pendiente, en el [registro de incidencias de las pruebas](incidencias-pruebas-gestion.md), un párrafo por caso.
+
 ## Evidencia técnica por recorrido
 
 Los resultados comunes corresponden a [a83e318](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51214099389) y se repitieron en [2077818](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215311858) tras extraer los componentes. SQL usa PGlite con todas las migraciones salvo donde se indica PostgreSQL. El navegador usa Chromium y Supabase descartable.
