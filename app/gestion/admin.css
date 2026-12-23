@@ -1481,7 +1481,7 @@ label {
   padding: 12px 10px;
 }
 .admin button.relation {
-  grid-template-columns: minmax(0, 1fr) minmax(72px, auto) 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 30%) 18px;
   border-radius: 8px;
   cursor: pointer;
 }
