@@ -108,7 +108,17 @@ export async function GET(request: Request) {
       ? reply({}, 503)
       : reply({ confirmed: data });
   }
-  const history = new URL(request.url).searchParams.get("history");
+  const params = new URL(request.url).searchParams;
+  if (params.has("people")) {
+    const page = Number(params.get("page") ?? "0");
+    if (!Number.isInteger(page) || page < 0 || page > 100000)
+      return reply({ error: "Página inválida." }, 400);
+    const { data, error } = await client.rpc("listar_personas", {
+      papelera: params.get("people") === "trash", pagina: page,
+    });
+    return error ? reply({ error: "No tenés permiso para consultar estas personas." }, 403) : reply(data);
+  }
+  const history = params.get("history");
   if (history !== null) {
     const id = z.uuid().safeParse(history);
     if (!id.success) return reply([], 400);
@@ -329,6 +339,10 @@ export async function POST(req: Request) {
       (v.category !== "Saldo inicial" || v.operation !== "Ingreso"))
     return error("Solo se puede registrar el saldo inicial. Los demás movimientos se generan desde cada operación.");
   async function command(c: Client) {
+    if (d.action === "deletePerson" || d.action === "restorePerson")
+      return c.rpc("guardar_persona", args(d.action === "deletePerson" ? "baja" : "restaurar", {
+        id: d.id, version: d.rev, motivo: v.reason,
+      }));
     if (d.action === "editAccount")
       return c.rpc("operar_caja", args("editar_cuenta", {
         id: d.id, version: d.rev, nombre: v.name, banco: v.bank, motivo: "Edición de cuenta en Gestión"
@@ -698,6 +712,8 @@ export async function POST(req: Request) {
     return error("Revisá si la ficha cambió y seleccioná una operación válida.");
   if (result.error) {
     const messages: Record<string, string> = {
+      persona_comprometida: "La persona tiene un mandato o reserva activa. Cerrá el compromiso antes de darla de baja.",
+      contrato_abierto: "La persona tiene obligaciones pendientes. Resolvé los saldos antes de darla de baja.",
       patente_mandato: "Indicá la patente del vehículo en mandato.",
       costo_inmutable: "El costo de ingreso no se puede corregir desde la ficha.",
       tipo_inmutable: "El tipo de ingreso no puede cambiarse desde la ficha.",
@@ -710,6 +726,8 @@ export async function POST(req: Request) {
       reservado: "Liberá la reserva antes de cambiar el estado.",
       conflicto: "La ficha cambió. Revisá los valores actuales antes de guardar.",
     };
+    if (result.error.code === "23505" && d.action === "restorePerson")
+      return error("Otra persona activa usa ese documento. Revisá su ficha antes de restaurar.");
     if (result.error.code === "23505" && d.kind === "vehiculos") {
       if (result.error.message.includes("patente_activa"))
         return error("Ya existe un vehículo con esa patente. Buscá su ficha en Vehículos y, si es la misma unidad, registrá un reingreso desde su historial.");

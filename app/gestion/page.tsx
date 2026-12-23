@@ -61,6 +61,7 @@ import {
   signedLabel,
 } from "./editorShared";
 import { Editor } from "./Editor";
+import { People } from "./People";
 import "./admin.css";
 import "./dashboard.css";
 import "./finance-dashboard.css";
@@ -172,6 +173,7 @@ export default function Admin() {
   const [store, set] = useState<Store | null>(null),
     [page, tab] = useState<Page>("resumen"),
     [selling, setSelling] = useState(false),
+    [peopleOpen, setPeopleOpen] = useState(false),
     [saleCar, setSaleCar] = useState<string | undefined>(),
     [query, search] = useState(""),
     [filter, filterBy] = useState(""),
@@ -853,6 +855,9 @@ export default function Admin() {
                 Los saldos se calculan con los movimientos registrados.
               </p>
             )}
+            {(page === "clientes" || page === "mecanicos" || page === "mandatos") && has("personas.ver") && (
+              <button className="back" onClick={() => setPeopleOpen(true)}>Administrar personas y papelera</button>
+            )}
             {ok && (
               <p className="ok" role="status">
                 {ok}
@@ -1056,6 +1061,9 @@ export default function Admin() {
             )}
           </div>
         </div>
+        {peopleOpen && store.actor && (
+          <People actor={store.actor} canTrash={has("registros.ver_papelera")} canDelete={has("personas.editar", "registros.dar_baja")} canRestore={has("personas.editar", "registros.restaurar", "registros.ver_papelera")} close={() => setPeopleOpen(false)} persist={persist} />
+        )}
         {selling && (
           <SaleWizard
             accounts={store.accounts ?? []}

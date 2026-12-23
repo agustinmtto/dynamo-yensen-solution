@@ -150,6 +150,7 @@ export function Editor({
     [paidCheck, setPaidCheck] = useState("");
   const [billHistorical, setBillHistorical] = useState(false),
     [paidNow, setPaidNow] = useState(false);
+  const [deletingPerson, setDeletingPerson] = useState(false);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [history, setHistory] = useState<History[] | null>(null),
@@ -579,6 +580,23 @@ export function Editor({
                 Ingresá el saldo de apertura una sola vez. Los cobros y pagos se
                 reflejan automáticamente.
               </p>
+            )}
+            {r.id && ["clientes", "mecanicos"].includes(r.kind) && has("personas.ver", "personas.editar", "registros.dar_baja") && (
+              <div>
+                <button type="button" className="back" onClick={() => setDeletingPerson(!deletingPerson)}>Dar de baja</button>
+                {deletingPerson && <div className="caution">
+                  <label>Motivo de baja<input name="personDeleteReason" maxLength={300} /></label>
+                  <button type="button" disabled={busy} className="btn" onClick={async e => {
+                    const reason = String(new FormData(e.currentTarget.form!).get("personDeleteReason") ?? "").trim();
+                    if (!reason) return fail("Indicá el motivo de baja.");
+                    wait(true);
+                    try {
+                      save(await submitCommand({ action: "deletePerson", id: r.id, rev: r.rev, v: { reason } }));
+                    } catch (err) { fail(msg(err)); }
+                    finally { wait(false); }
+                  }}>Confirmar baja</button>
+                </div>}
+              </div>
             )}
             {r.id && <small>{sections[r.kind]}</small>}
             <EntryType r={r} draft={draft} setDraft={setDraft} />
