@@ -368,6 +368,12 @@ export function SaleWizard({
                     ))}
                   </div>
                 )}
+                {mandate && (
+                  <div className="interestSummary">
+                    <div><span>Precio público</span><b>{vehicle?.v.price ? amountLabel(vehicle.v.price, "ARS") : "Sin publicar"}</b></div>
+                    <div><span>Precio acordado</span><b>{amountLabel(mandate.v.agreedPrice, "ARS")}</b></div>
+                  </div>
+                )}
                 <div className="split">
                   <label>
                     Fecha de venta *
