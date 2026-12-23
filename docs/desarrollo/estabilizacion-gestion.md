@@ -298,3 +298,7 @@ El editor general pedía GET al terminar un POST que ya devolvía todas las fila
 ### ARQ-01 · Adaptador
 
 [C4 a83e318 aprobado](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51214099389), incluidas las dos transiciones de cheques, cortes de PDF, cambio de sesión, integración y recuperación. [REN 08fc173](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51214746229) en validación. Extraído el [mapeo de inventario](../../app/api/panel/inventory.ts) con el tipo generado de unidad_panel. El contrato de alta completa de Stock normaliza ausencias a null y requiere otra forma de titular. No se aplica a un parche parcial de Gestión. [Prueba del adaptador](../../tests/inventory-mapping.test.ts), complementaria a la relectura SQL.
+
+### ARQ-01 · Interfaz
+
+[Adaptador 39469d1](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51215052064) en validación. La [página](../../app/gestion/page.tsx) coordina navegación, pila, permisos y guardado. El [editor](../../app/gestion/Editor.tsx) conserva estado, validación y alta rápida. [Vehículo y mandato](../../app/gestion/VehicleFields.tsx) agrupa tipo, fotos, vínculo, condiciones, retiro y PDF. Se mantienen controles, clases y orden. Sin cambios de CSS ni SQL. Comparar con la ejecución de C4 a ambos anchos.
