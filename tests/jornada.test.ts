@@ -283,6 +283,17 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
     await run("conciliar", collect, "operar_comercio", paymentKey);
     await assert.rejects(run("conciliar", collect), /conflicto/);
     assert.ok(await scalar(`api.cheques_panel()->'${free}'->>'bankMovement'`));
+    const independent = await run("tercero", {
+      numero: "992", banco: "Pruebas", vencimiento: fecha, importe: "1000000",
+    }, "operar_caja");
+    const independentMatch = { id: independent, version: 1, cuenta_id: bank, fecha };
+    await assert.rejects(run("conciliar", independentMatch), /seleccionar_movimiento/);
+    await assert.rejects(run("conciliar", { ...independentMatch, movimiento_id: b }), /seleccionar_movimiento/);
+    const independentKey = crypto.randomUUID();
+    await run("conciliar", { ...independentMatch, movimiento_id: a }, "operar_comercio", independentKey);
+    await run("conciliar", { ...independentMatch, movimiento_id: a }, "operar_comercio", independentKey);
+    assert.equal(await scalar(`api.cheques_panel()->'${independent}'->>'bankMovement'`), a);
+    await assert.rejects(run("revertir", { id: a, fecha, motivo: "Error" }, "operar_caja"), /pago_vinculado/);
     const future = await run("gasto", {
       concepto: "Servicio pendiente",
       fecha: "2099-01-01",

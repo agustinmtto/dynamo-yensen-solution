@@ -482,6 +482,7 @@ export async function POST(req: Request) {
                     ? account(previous.accountId)
                     : account(v.settlementAccount),
                 fecha: v.settlementDate,
+                movimiento_id: optional(v.settlementMovement),
               }),
             );
           }
