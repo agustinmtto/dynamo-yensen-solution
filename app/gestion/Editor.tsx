@@ -142,7 +142,7 @@ export function Editor({
         r.kind,
       ) ||
       (r.kind === "gastos" && !expensePayment) ||
-      (r.kind === "mandatos" && r.v.status !== "Activo") ||
+      (r.kind === "mandatos" && !["Activo", "Vencido"].includes(String(r.v.status))) ||
       (["cuotas", "vencimientos"].includes(r.kind) &&
         r.v.status === "Registrado"));
   const [paidMethod, setPaidMethod] = useState("Efectivo"),
@@ -388,10 +388,12 @@ export function Editor({
         const val = get(k);
         if (r.id && r.kind === "mandatos") {
           if (
-            ["agreement", "phone"].includes(k) &&
-            String(r.v[k] ?? "") !== val
+            ["agreement", "phone", "date", "due", "agreedPrice", "commissionType", "commission"].includes(k) &&
+            (moneyFields.includes(k) ? readMoney(val) !== Number(r.v[k]) : String(r.v[k] ?? "") !== val)
           ) {
-            v[k] = val;
+            if (moneyFields.includes(k) && !Number.isFinite(readMoney(val)))
+              throw Error("Revisá el importe del mandato.");
+            v[k] = moneyFields.includes(k) ? readMoney(val) : val;
             if (k === "phone") v.holderRev = r.v.holderRev;
           }
           continue;
@@ -413,6 +415,8 @@ export function Editor({
           v[k] = n;
         } else if (val) v[k] = numeric.includes(k) ? Number(val) : val;
       }
+      if (r.kind === "mandatos" && r.id && get("replacementTax"))
+        v.replacementTax = get("replacementTax").replace(/[\s-]/g, "");
       if (r.kind === "cuentas" && !r.id) {
         if (addingAccount) {
           v.accountType = get("accountType");
@@ -1105,7 +1109,7 @@ export function Editor({
                     (r.kind === "mandatos" &&
                       !!r.id &&
                       !(
-                        f === "agreement" ||
+                        ["agreement", "date", "due", "agreedPrice", "commissionType", "commission"].includes(f) ||
                         (f === "phone" && has("personas.editar"))
                       )) ||
                     (r.kind === "vehiculos" &&
@@ -1535,6 +1539,12 @@ export function Editor({
                 Seleccioná el arreglo facturado. El pago reducirá su saldo
                 pendiente.
               </p>
+            )}
+            {r.kind === "mandatos" && r.id && !confirmed && (
+              <label>Cambiar titular (CUIT/CUIL de una persona con rol titular)
+                <input name="replacementTax" inputMode="numeric" placeholder="Dejá vacío para conservar el titular" />
+                <small>Para cerrar o devolver el mandato, retirá la unidad desde Vehículos. Las ventas registradas conservan sus condiciones.</small>
+              </label>
             )}
             <MandateFields
               r={r}

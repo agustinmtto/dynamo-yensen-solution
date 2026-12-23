@@ -19,6 +19,16 @@ export function agreementData({ id, rev, v = {} }: Draft, upload: Upload) {
     version_titular: v.holderRev,
     telefono: v.phone,
     referencia: v.agreement,
+    ...(["replacementTax", "date", "due", "agreedPrice", "commissionType", "commission"].some(k => k in v)
+      ? { condiciones: {
+          titular_documento: v.replacementTax,
+          desde: v.date,
+          hasta: nullable(v.due),
+          precio_acordado: v.agreedPrice,
+          tipo_comision: v.commissionType === undefined ? undefined : v.commissionType === "Porcentaje" ? "porcentual" : "fija",
+          valor_comision: v.commission,
+        } }
+      : {}),
     ...upload,
   } satisfies UnitData;
 }

@@ -116,6 +116,22 @@ test("Gestión · varios roles, mandato, adjuntos recuperables e historial de re
       (await panel()).find((x) => x.id === id)?.v.agreement ?? null,
       null,
     );
+    const newHolder = await rpc("guardar_persona", [
+      "crear", crypto.randomUUID(), JSON.stringify({
+        nombre: "Segundo titular", tipo: "humana", roles: ["titular"], documento_fiscal: "20123456780",
+      }),
+    ]);
+    const correction = {
+      mandato_id: id, version: 3,
+      condiciones: { titular_documento: "20123456780", precio_acordado: "120000", tipo_comision: "porcentual", valor_comision: "10" },
+    };
+    await assert.rejects(save({ ...correction, condiciones: { valor_comision: "101", tipo_comision: "porcentual" } }, crypto.randomUUID()), /mandato_comision/);
+    await save(correction, crypto.randomUUID());
+    const corrected = (await panel()).find((x) => x.id === id)!;
+    assert.equal(corrected.v.holderId, newHolder.id);
+    assert.equal(Number(corrected.v.agreedPrice), 120000);
+    assert.equal(Number(corrected.v.commission), 10);
+    await assert.rejects(save(correction, crypto.randomUUID()), /conflicto/);
     await rpc("operar_stock", [
       "retirar",
       crypto.randomUUID(),
@@ -123,7 +139,7 @@ test("Gestión · varios roles, mandato, adjuntos recuperables e historial de re
     ]);
     await assert.rejects(
       save(
-        { mandato_id: id, version: 4, referencia: "Tardía" },
+        { mandato_id: id, version: 5, referencia: "Tardía" },
         crypto.randomUUID(),
       ),
     );

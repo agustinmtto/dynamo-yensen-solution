@@ -240,9 +240,9 @@ export async function POST(req: Request) {
   let tamano_pdf: number | undefined;
   let pdf_id: string | undefined;
   if (d.kind === "mandatos" && d.id) {
-    if (Object.keys(v).some((name) => !["agreement", "phone", "holderRev"].includes(name)))
-      return error("El titular y las condiciones originales se conservan. Revisá la ficha.");
-    if (!d.agreementFile && !("agreement" in v || "phone" in v))
+    if (Object.keys(v).some((name) => !["agreement", "phone", "holderRev", "replacementTax", "date", "due", "agreedPrice", "commissionType", "commission"].includes(name)))
+      return error("Revisá los datos editables del mandato.");
+    if (!d.agreementFile && !Object.keys(v).some(k => k !== "holderRev"))
       return error("No hay cambios para guardar.");
   }
   if (d.agreementFile) {
@@ -714,6 +714,12 @@ export async function POST(req: Request) {
     const messages: Record<string, string> = {
       persona_comprometida: "La persona tiene un mandato o reserva activa. Cerrá el compromiso antes de darla de baja.",
       contrato_abierto: "La persona tiene obligaciones pendientes. Resolvé los saldos antes de darla de baja.",
+      mandato_cerrado: "El ingreso está cerrado. No se pueden cambiar las condiciones de una operación finalizada.",
+      titular_telefono: "Guardá el cambio de titular antes de corregir su teléfono.",
+      titular_no_encontrado: "No hay una persona activa con ese documento y rol de titular. Verificá sus datos en Personas.",
+      mandato_fechas: "Revisá la vigencia del mandato: debe cubrir el ingreso, la fecha actual y las reservas activas.",
+      mandato_importe: "Indicá un precio acordado positivo con hasta dos decimales.",
+      mandato_comision: "Revisá la comisión: hasta 100% o un importe fijo que no supere el precio acordado.",
       patente_mandato: "Indicá la patente del vehículo en mandato.",
       costo_inmutable: "El costo de ingreso no se puede corregir desde la ficha.",
       tipo_inmutable: "El tipo de ingreso no puede cambiarse desde la ficha.",
