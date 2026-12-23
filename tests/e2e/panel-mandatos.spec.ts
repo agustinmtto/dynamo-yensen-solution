@@ -183,8 +183,8 @@ for (const width of [390, 1280]) {
         mandate_agreement: "Referencia " + patente,
       }))
         await field(key).fill(value);
-      await expect(field("mandate_due")).not.toBeRequired();
-      await expect(field("plate")).toBeRequired();
+      await expect(field("mandate_due")).not.toHaveAttribute("required", "");
+      await expect(field("plate")).toHaveAttribute("required", "");
       const saved = page.waitForResponse(
         (r) =>
           r.url().endsWith("/api/panel") && r.request().method() === "POST",

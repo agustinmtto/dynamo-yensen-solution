@@ -249,7 +249,7 @@ export function change(
   )
     return fail("Registrá la operación desde su módulo correspondiente.");
   const v: Fields = { ...old?.v };
-  for (const f of fields(kind)) {
+  for (const f of [...fields(kind), ...(kind === "cheques" ? ["bankMovement"] : [])]) {
     const a = input.v[f];
     if (a == null || a === "") {
       delete v[f];

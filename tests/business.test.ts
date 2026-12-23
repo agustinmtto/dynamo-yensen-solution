@@ -242,6 +242,7 @@ test("Prototipo SQLite · El mandato nace con el vehículo y se cierra junto con
       body: "Sedán",
       gear: "Manual",
       entryType: "Mandato de venta",
+      plate: "TEST123",
       state: "Disponible",
       photo: "data:image/webp;base64,YQ==",
     };
@@ -541,6 +542,7 @@ test("Prototipo SQLite · Mandato separa la comisión, fondos del titular y caja
       body: "Sedán",
       gear: "Manual",
       entryType: "Mandato de venta",
+      plate: "TEST123",
       state: "En preparación",
     };
     const m = {
@@ -742,6 +744,7 @@ test("Prototipo SQLite · Mandato cobrado por Yensen reserva fondos del titular 
       body: "Sedán",
       gear: "Manual",
       entryType: "Mandato de venta",
+      plate: "TEST123",
       state: "En preparación",
     };
     const m = {
@@ -806,6 +809,7 @@ test("Prototipo SQLite · Conciliar un cheque con un ingreso existente evita dup
     });
     const cheque = await add("cheques", {
       name: "8",
+      bank: "Banco",
       category: "Tercero",
       status: "En cartera",
       amount: 400,
@@ -838,6 +842,7 @@ test("Prototipo SQLite · Una comisión cobrada antes de liquidar al titular que
       body: "Sedán",
       gear: "Manual",
       entryType: "Mandato de venta",
+      plate: "TEST123",
       state: "En preparación",
     };
     const m = {

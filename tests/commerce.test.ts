@@ -288,7 +288,7 @@ test("Comercio · venta integrada, liquidaciones, taller y conciliación", async
     assert.equal(informe.periodo.ventas, "2050000.00");
     assert.equal(informe.periodo.ingreso_comercial, "1170000.00");
     assert.equal(informe.saldo, "550500.00");
-    assert.equal(informe.disponible, "470000.00");
+    assert.equal(informe.disponible, "470500.00");
     assert.equal(informe.meses.length, 6);
     const otro = await report("2024-02-01");
     assert.equal(otro.periodo.ventas, "0.00");
@@ -301,7 +301,7 @@ test("Comercio · venta integrada, liquidaciones, taller y conciliación", async
     ).rows[0];
     assert.deepEqual(counts, {
       personas: 2,
-      movimientos: 9,
+      movimientos: 10,
       vinculados: 9,
       costo: "300000.00",
     });
