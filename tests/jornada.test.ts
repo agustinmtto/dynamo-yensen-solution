@@ -278,6 +278,7 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
       run("conciliar", { ...collect, fecha: "2024-01-01" }),
       /cheque_anticipado/,
     );
+    await assert.rejects(run("conciliar", { ...collect, fecha: "2999-01-01" }), /cheque_fecha_futura/);
     await run("conciliar", collect, "operar_comercio", paymentKey);
     await run("conciliar", collect, "operar_comercio", paymentKey);
     await assert.rejects(run("conciliar", collect), /conflicto/);
