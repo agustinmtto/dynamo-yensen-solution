@@ -39,6 +39,7 @@ export function People({
   useEffect(() => {
     let active = true;
     wait(true);
+    setPeople([]);
     fail("");
     fetch(
       "/api/panel?people=" + (trash ? "trash" : "active") + "&page=" + page,
@@ -65,6 +66,7 @@ export function People({
         {canTrash && (
           <button
             className="back"
+            disabled={loading}
             onClick={() => {
               setTrash(!trash);
               setPage(0);
