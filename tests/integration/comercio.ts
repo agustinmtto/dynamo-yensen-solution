@@ -119,6 +119,15 @@ async function main() {
       },
       "operar_stock",
     );
+    const mandateId = sql("select id from negocio.mandatos where ingreso_id='" + ingreso_id + "'");
+    await race(
+      "select api.acuerdo_panel(gen_random_uuid(),'" + JSON.stringify({
+        mandato_id: mandateId, version: 1,
+        condiciones: { precio_acordado: "1100000" },
+      }) + "');",
+      "conflicto",
+    );
+    assert.equal(sql("select version from negocio.mandatos where id='" + mandateId + "'"), "2");
     const second = execute(
       "ingresar",
       {
