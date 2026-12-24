@@ -47,6 +47,30 @@ async function drill() {
       "select schemaname||'.'||tablename from pg_tables where schemaname in ('negocio','privado') order by 1",
     ).split(/\r?\n/);
     assert.equal(tables.length, 29);
+    for (const db of ["postgres", restored]) {
+      assert.equal(
+        query(db, `select count(*) from pg_tables
+          where schemaname in ('privado','negocio') and rowsecurity`),
+        "29",
+        "RLS en todas las tablas de la aplicación",
+      );
+      assert.equal(
+        query(db, `select count(*) from pg_tables t
+          cross join (values ('anon'), ('authenticated')) as r(rol)
+          where t.schemaname in ('privado','negocio')
+          and has_table_privilege(r.rol,format('%I.%I',t.schemaname,t.tablename),
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')`),
+        "0",
+        "Sin acceso directo a las tablas de negocio",
+      );
+      assert.equal(
+        query(db, `select p.oid::regprocedure from pg_proc p
+          where p.pronamespace='api'::regnamespace
+          and has_function_privilege('anon',p.oid,'EXECUTE')`),
+        "api.catalogo()",
+        "Solo el catálogo admite ejecución anónima en api",
+      );
+    }
     for (const table of tables) {
       assert.match(table, /^(negocio|privado)\.[a-z_]+$/);
       const counts =
@@ -93,19 +117,21 @@ async function drill() {
       null,
     );
     const destination = client.storage.from(target);
-    for (const file of archive) {
-      assert.equal(
-        (
-          await destination.upload(file.key, file.bytes, {
-            contentType: file.type,
-          })
-        ).error,
-        null,
-      );
-      const { data, error } = await destination.download(file.key);
-      assert.equal(error, null);
-      assert.ok(data);
-      assert.deepEqual(Buffer.from(await data.arrayBuffer()), file.bytes);
+    try {
+      for (const file of archive) {
+        const upload = await destination.upload(file.key, file.bytes, {
+          contentType: file.type,
+        });
+        assert.equal(upload.error, null);
+        const { data, error } = await destination.download(file.key);
+        assert.equal(error, null);
+        assert.ok(data);
+        assert.deepEqual(Buffer.from(await data.arrayBuffer()), file.bytes);
+      }
+    } finally {
+      // Solo el bucket privado aleatorio creado en este ensayo.
+      assert.equal((await destination.remove(archive.map(f => f.key))).error, null);
+      assert.equal((await client.storage.deleteBucket(target)).error, null);
     }
     console.log(
       "Recuperación local verificada",
