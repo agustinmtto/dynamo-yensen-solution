@@ -243,6 +243,40 @@ async function main() {
       "saldo_insuficiente",
     );
     assert.equal(sql(`select privado.saldo_cuenta('${shared}')`), "20.00");
+
+    // Dos cheques distintos compiten por el mismo asiento ya contabilizado.
+    const bank = execute(
+      "cuenta",
+      { nombre: "Banco concurrente", tipo: "banco", banco: "Prueba" },
+      "operar_caja",
+    );
+    const amount = "127.35";
+    const movement = execute(
+      "bancario",
+      { cuenta_id: bank, fecha, sentido: "ingreso", importe: amount, motivo: "Extracto" },
+      "operar_caja",
+    );
+    const check = (numero: string) =>
+      execute(
+        "tercero",
+        { numero, banco: "Prueba", vencimiento: fecha, importe: amount },
+        "operar_caja",
+      );
+    const firstCheck = check("781");
+    const secondCheck = check("782");
+    await race(
+      `select api.operar_comercio('conciliar',gen_random_uuid(),jsonb_build_object(
+        'id',case when current_setting('request.jwt.claim.sub')='${actor}' then '${firstCheck}' else '${secondCheck}' end,
+        'version',1,'fecha','${fecha}','cuenta_id','${bank}','movimiento_id','${movement}'));`,
+      "seleccionar_movimiento",
+    );
+    assert.equal(sql(`select count(*) from negocio.eventos_cheque where movimiento_id='${movement}'`), "1");
+    assert.equal(sql(`select count(*) from negocio.movimientos_caja where cuenta_id='${bank}'`), "1");
+    assert.equal(sql(`select privado.saldo_cuenta('${bank}')`), amount);
+    assert.equal(
+      sql(`select count(*) from negocio.cheques where id in ('${firstCheck}','${secondCheck}') and estado='cobrado'`),
+      "1",
+    );
   } finally {
     sql("drop database " + name, "postgres");
   }
