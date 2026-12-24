@@ -15,10 +15,12 @@ import {
 import { publicCar } from "./editorShared";
 export function EntryType({
   r,
+  canManageMandates,
   draft,
   setDraft,
 }: {
   r: Item;
+  canManageMandates: boolean;
   draft: Fields;
   setDraft: Dispatch<SetStateAction<Fields>>;
 }) {
@@ -35,7 +37,7 @@ export function EntryType({
                 type="button"
                 aria-pressed={draft.entryType === o}
                 className={draft.entryType === o ? "selected" : ""}
-                disabled={!!r.id}
+                disabled={!!r.id || (o === "Mandato de venta" && !canManageMandates)}
                 onClick={() => setDraft((d) => ({ ...d, entryType: o }))}
               >
                 {o}
@@ -56,11 +58,13 @@ export function EntryType({
 }
 export function VehiclePhotos({
   r,
+  canUpload,
   photoRequired,
   activeMandate,
   open,
 }: {
   r: Item;
+  canUpload: boolean;
   photoRequired: boolean;
   activeMandate?: Item;
   open: (item: Item) => void;
@@ -77,7 +81,7 @@ export function VehiclePhotos({
       {r.kind === "vehiculos" &&
         (r.id && publicCar(r).photo ? (
           <Gallery car={publicCar(r)} />
-        ) : (
+        ) : canUpload && (
           <label>
             <span className="fieldHead">
               {Number(r.v.photoCount) > 0

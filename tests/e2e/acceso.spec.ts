@@ -124,6 +124,14 @@ test("Accesos, clientes en Gestión, recuperación y cierre de sesiones", async 
     await login(page, email, pass);
     return { page, email, pass, destino };
   }
+  const stock = await management.rpc("operar_stock", {
+    accion: "ingresar", clave_peticion: randomUUID(),
+    datos: {
+      tipo: "propio", marca: "Ford", modelo: "Permisos", fecha_ingreso: "2024-01-01",
+      costo_ingreso: "4321.99", chasis: "PRUEBA001",
+    },
+  });
+  expect(stock.error).toBeNull();
   const { page: reader } = await operator("Lectura", [
     "personas.ver",
     "stock.ver",
@@ -176,6 +184,28 @@ test("Accesos, clientes en Gestión, recuperación y cierre de sesiones", async 
       .locator("button.record-entry")
       .filter({ hasText: "Ficha sintética" }),
   ).toContainText("Rosario");
+  await expect(button(reader, "Nuevo cliente")).toHaveCount(0);
+  await reader.goto("/gestion#vehiculos");
+  await reader.getByPlaceholder("Buscar en esta sección").fill("#" + stock.data.id);
+  await expect(reader.locator(".vehicleRow .reserveIcon")).toBeDisabled();
+  await expect(reader.locator(".vehicleRow .sellIcon")).toBeDisabled();
+  await expect(button(reader, "Nuevo vehículo")).toHaveCount(0);
+  const listing = await reader.request.get("/api/panel?list=vehiculos&page=0");
+  expect(listing.status()).toBe(200);
+  const { items } = await listing.json();
+  expect(items).toHaveLength(1);
+  expect(items[0].id).toBe(stock.data.id);
+  expect(items[0].v.opening ?? null).toBeNull();
+  expect(items[0].v.chassis ?? null).toBeNull();
+  const reserve = await reader.request.post("/api/panel", {
+    headers: { "x-peticion": randomUUID() },
+    data: { action: "reserve", id: stock.data.id, rev: 1, release: false },
+  });
+  expect(reserve.status()).toBe(403);
+  expect(sql("select count(*) from negocio.reservas")).toBe("0");
+  await reader.locator(".vehicleRow .record-entry").click();
+  await expect(button(reader, "Guardar cambios")).toHaveCount(0);
+  await reader.keyboard.press("Escape");
   await reader.goto("/gestion#cuentas");
   await expect(
     reader.getByText("Sin permiso para consultar caja y bancos."),
@@ -203,6 +233,23 @@ test("Accesos, clientes en Gestión, recuperación y cierre de sesiones", async 
   });
   expect(session.session).toBeTruthy();
   expect((await employee.rpc("equipo")).error?.code).toBe("42501");
+  for (const [rpc, accion] of [
+    ["operar_stock", "reservar"],
+    ["operar_caja", "apertura"],
+    ["operar_comercio", "conciliar"],
+  ]) {
+    const result = await employee.rpc(rpc, {
+      accion, clave_peticion: randomUUID(), datos: { id: stock.data.id, version: 1 },
+    });
+    expect(result.error?.code, accion).toBe("42501");
+  }
+  expect((await employee.rpc("acuerdo_panel", {
+    clave: randomUUID(), datos: { mandato_id: randomUUID(), version: 1 },
+  })).error?.code).toBe("42501");
+  // Abrir con permiso y conservar el formulario mientras se revoca.
+  await p.goto("/gestion#clientes");
+  await button(p, "Nuevo cliente").click();
+  await dialog.locator('[name="name"]').fill("Sin permiso");
   await admin.goto("/personas/equipo");
   await account.getByText("Editar permisos").click();
   await account.getByLabel("Crear y editar personas").uncheck();
@@ -214,12 +261,11 @@ test("Accesos, clientes en Gestión, recuperación y cierre de sesiones", async 
     datos: { tipo: "humana", nombre: "Sin permiso", roles: ["cliente"] },
   });
   expect(denied.error?.code).toBe("42501");
-  await p.reload();
-  await p.goto("/gestion#clientes");
-  await button(p, "Nuevo cliente").click();
-  await dialog.locator('[name="name"]').fill("Sin permiso");
   await confirmPanel(p, save, 403);
   await expect(dialog.getByRole("alert")).toContainText("Sin permiso");
+  await p.reload();
+  await expect(p.locator(".sideNav")).toBeVisible();
+  await expect(button(p, "Nuevo cliente")).toHaveCount(0);
   await account.getByText("Suspender acceso").click();
   await account.getByLabel("Motivo").fill("Fin de prueba");
   await account.getByText("Confirmar suspensión").click();

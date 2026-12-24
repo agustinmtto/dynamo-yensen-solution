@@ -535,7 +535,8 @@ export default function Admin() {
           className={
             "reserveIcon " + (v.state === "Reservado" ? "reserved" : "")
           }
-          disabled={v.state !== "Reservado" && !stockCanOperate(r)}
+          disabled={!has("stock.ver", "stock.reservar") ||
+            (v.state !== "Reservado" && !stockCanOperate(r))}
           title={v.state === "Reservado" ? "Desreservar" : v.mandateAvailable === 0 ? "Mandato sin vigencia" : "Reservar"}
           aria-label={
             (v.state === "Reservado" ? "Desreservar " : "Reservar ") + v.name
@@ -692,7 +693,7 @@ export default function Admin() {
                   Registrar venta
                 </button>
               )}
-              {page === "stock" && (
+              {page === "stock" && canCreate("vehiculos") && (
                 <button
                   className="btn"
                   onClick={() => open(blank("vehiculos"))}

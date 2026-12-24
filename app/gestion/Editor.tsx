@@ -94,13 +94,14 @@ type History = {
   previous: Item | null;
   current: Item;
 };
-function chequeStates(r: Item, category: Fields[string]) {
+function chequeStates(r: Item, category: Fields[string], canSettle: boolean) {
   if (!r.id) return [category === "Propio" ? "Emitido" : "En cartera"];
   const status = String(r.v.status);
-  if (status === "En cartera") return [status, "Depositado", "Cobrado", ...(!r.v.assigned ? ["Anulado"] : [])];
-  if (status === "Emitido") return [status, "Entregado", "Debitado", ...(!r.v.assigned ? ["Anulado"] : [])];
-  if (status === "Depositado") return [status, "Cobrado"];
-  if (status === "Entregado") return [status, "Debitado"];
+  const cancel = r.v.assigned ? [] : ["Anulado"];
+  if (status === "En cartera") return [status, "Depositado", ...(canSettle ? ["Cobrado"] : []), ...cancel];
+  if (status === "Emitido") return [status, "Entregado", ...(canSettle ? ["Debitado"] : []), ...cancel];
+  if (status === "Depositado" && canSettle) return [status, "Cobrado"];
+  if (status === "Entregado" && canSettle) return [status, "Debitado"];
   return [status];
 }
 export function Editor({
@@ -121,6 +122,7 @@ export function Editor({
   save: (result: CommandResult) => void;
 }) {
   const { has, canCreate } = access(store);
+  const canSettleCheck = canCreate("cheques") && has("comercio.ver");
   const submitCommand = usePanelCommand();
   const available = store.accounts ?? [];
   const cash = available.filter((a) => a.tipo === "caja");
@@ -140,7 +142,7 @@ export function Editor({
   const confirmed =
     !!r.id &&
     ((!canCreate(r.kind) && r.kind !== "gastos") ||
-      (r.kind === "cheques" && chequeStates(r, r.v.category).length === 1) ||
+      (r.kind === "cheques" && chequeStates(r, r.v.category, canSettleCheck).length === 1) ||
       ["cuentas", "trabajos", "movimientos", "planes", "creditos"].includes(
         r.kind,
       ) ||
@@ -195,7 +197,7 @@ export function Editor({
               r.kind === "mandatos"
                 ? "Activo"
                 : r.kind === "cheques"
-                  ? chequeStates(r, r.v.category)[0]
+                  ? chequeStates(r, r.v.category, canSettleCheck)[0]
                   : ["cuotas", "vencimientos"].includes(r.kind)
                     ? "Registrado"
                     : "Por confirmar",
@@ -626,7 +628,7 @@ export function Editor({
                   ...Object.fromEntries(["vehicleId", "brand", "model", "modelVersion", "year", "gear", "fuel", "plate", "body", "chassis"].filter(k => r.v[k] != null).map(k => [k, r.v[k]])),
                 }))}>Registrar reingreso</button>
               )}
-            <EntryType r={r} draft={draft} setDraft={setDraft} />
+            <EntryType r={r} draft={draft} setDraft={setDraft} canManageMandates={canCreate("mandatos")} />
             {client && !back && (
               <div className="clientProfile">
                 <p>{[r.v.city, r.v.phone].filter(Boolean).join(" · ")}</p>
@@ -754,6 +756,7 @@ export function Editor({
             )}
             <VehiclePhotos
               r={r}
+              canUpload={!confirmed && has("publicaciones.editar")}
               photoRequired={photoRequired}
               activeMandate={back ? undefined : activeMandate}
               open={open}
@@ -1094,7 +1097,7 @@ export function Editor({
                 if (
                   r.kind === "vehiculos" &&
                   f === "opening" &&
-                  draft.entryType === "Mandato de venta"
+                  (draft.entryType === "Mandato de venta" || !has("stock.ver_costos"))
                 )
                   return null;
                 if (
@@ -1122,7 +1125,7 @@ export function Editor({
                   opts0 = options(r.kind, f),
                   opts =
                     r.kind === "cheques" && f === "status"
-                      ? chequeStates(r, draft.category)
+                      ? chequeStates(r, draft.category, canSettleCheck)
                       : f === "method" &&
                           (r.kind !== "gastos" || expensePayment)
                         ? opts0?.filter((o) => o !== "Pendiente")

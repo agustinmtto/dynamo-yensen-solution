@@ -19,6 +19,13 @@ export function access(store: Store) {
     codes.every((c) => store.permissions?.includes(c));
   const canCreate = (kind: string) => {
     switch (kind) {
+      case "clientes":
+      case "mecanicos":
+        return has("personas.ver", "personas.editar");
+      case "vehiculos":
+        return has("stock.ver", "stock.editar");
+      case "mandatos":
+        return has("stock.ver", "personas.ver", "mandatos.gestionar");
       case "cheques":
         return has("caja.ver", "cheques.conciliar");
       case "cuentas":
