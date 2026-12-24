@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Store } from "../../app/business";
 import { commercialUser } from "./commercial-user";
+import { execFileSync } from "node:child_process";
+import { localContainer } from "./local";
 
 for (const width of [1280, 390]) {
   test(`Gestión · titular, cliente y taller en una persona a ${width} px`, async ({
@@ -19,10 +21,10 @@ for (const width of [1280, 390]) {
       marca: "Marca",
       modelo: "Modelo",
       patente,
-      fecha_ingreso: hoy,
+      fecha_ingreso: "2024-01-01",
       tipo: "mandato",
       titular_id: persona.id,
-      desde: hoy,
+      desde: "2024-01-01",
       hasta: "2099-01-01",
       precio_acordado: "100000",
       tipo_comision: "porcentual",
@@ -59,11 +61,17 @@ for (const width of [1280, 390]) {
     };
     await open("mandatos", mandate.id);
     await expect(field("commission")).toBeEditable();
+    await field("commission").fill("10");
+    await field("agreedPrice").fill("120000");
     await field("phone").fill("2222222222");
     await field("agreement").fill("Referencia nueva");
     await save();
     await open("mandatos", mandate.id);
     await expect(field("agreement")).toHaveValue("Referencia nueva");
+    const edited: Store = await (await page.request.get("/api/panel")).json();
+    expect(edited.rows.find(r => r.id === mandate.id)?.v).toMatchObject({
+      agreedPrice: 120000, commission: 10,
+    });
     if (width === 390) {
       const pdf = Buffer.from("%PDF-1.4\n% sintético\n%%EOF");
       await field("agreementFile").setInputFiles({
@@ -113,10 +121,33 @@ for (const width of [1280, 390]) {
     await open("clientes", persona.id);
     await expect(field("note")).toHaveValue("Actualizada");
     await expect(field("phone")).toHaveValue("2222222222");
+    if (width === 1280) {
+      // Simular el paso del tiempo solo para el acuerdo de esta prueba.
+      expect(hoy > "2024-01-02").toBeTruthy();
+      const changed = execFileSync("docker", [
+        "exec", localContainer, "psql", "-U", "postgres", "-XqAt", "-v", "ON_ERROR_STOP=1",
+        "-c", `update negocio.mandatos set hasta='2024-01-02'
+          where id='${mandate.id}' and ingreso_id='${unit.id}' and estado='activo' returning id`,
+      ], { encoding: "utf8" }).trim();
+      expect(changed).toBe(mandate.id);
+      await page.goto("/gestion#vehiculos");
+      await page.reload();
+      await page.getByPlaceholder("Buscar en esta sección").fill("#" + unit.id);
+      await expect(page.locator(".vehicleRow .reserveIcon")).toBeDisabled();
+      await expect(page.locator(".vehicleRow .sellIcon")).toBeDisabled();
+    }
     await open("vehiculos", unit.id);
+    if (width === 1280) await expect(dialog.getByText(/Mandato vencido/)).toBeVisible();
     await field("state").selectOption("Fuera de stock");
     await field("withdrawalReason").fill("Devuelto al titular");
     await save();
+    const closed: Store = await (await page.request.get("/api/panel")).json();
+    expect(closed.rows.find(r => r.id === mandate.id)?.v.mandateState).toBe(
+      width === 1280 ? "vencido" : "devuelto",
+    );
+    await open("mandatos", mandate.id);
+    await expect(field("commission")).toHaveAttribute("type", "hidden");
+    await expect(dialog.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
     await open("vehiculos", unit.id);
     await dialog.getByText(/Cambios guardados/).click();
     await expect(

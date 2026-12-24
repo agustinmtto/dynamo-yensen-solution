@@ -63,6 +63,52 @@ const rows: Item[] = [
   },
 ];
 
+test("Listado real de stock · filtro, orden, dos páginas y recarga", async ({ page }) => {
+  const { run, email, password, patente } = await commercialUser(page);
+  const prefix = "Lote" + patente;
+  const models = Array.from({ length: 31 }, (_, i) =>
+    prefix + " " + String(31 - i).padStart(2, "0"),
+  );
+  for (const model of models) {
+    await run("operar_stock", "ingresar", {
+      tipo: "propio", marca: "Ford", modelo: model,
+      fecha_ingreso: "2024-01-" + model.slice(-2),
+    });
+  }
+  const extra = await run("operar_stock", "ingresar", {
+    tipo: "propio", marca: "Ford", modelo: prefix + " reservado", fecha_ingreso: "2024-01-01",
+  });
+  await run("operar_stock", "reservar", { id: extra.id, version: 1 });
+  const login = await page.request.post("/api/panel", {
+    data: { action: "login", email, key: password },
+  });
+  expect(login.ok()).toBeTruthy();
+  await page.goto("/gestion#vehiculos");
+  const entries = page.locator(".record-entry .mainText");
+  const nav = page.getByRole("navigation", { name: "Paginación de registros" });
+  const search = page.getByPlaceholder("Buscar en esta sección");
+  const filter = page.getByLabel("Filtrar", { exact: true });
+  for (let pass = 0; pass < 2; pass++) {
+    if (pass) await page.reload();
+    await search.fill(prefix);
+    await expect(nav).toContainText("32 registros");
+    await filter.selectOption("En preparación");
+    await expect(nav).toContainText("Página 1 de 2 · 31 registros");
+    await expect(entries).toHaveCount(30);
+    await expect(entries).toContainText(models.slice(0, 30));
+    await nav.getByText("Siguiente").click();
+    await expect(entries).toHaveCount(1);
+    await expect(entries).toContainText(models[30]);
+    await expect(nav.getByText("Siguiente")).toBeDisabled();
+    await nav.getByText("Anterior").click();
+    await expect(entries).toHaveCount(30);
+    await filter.selectOption("Reservado");
+    await expect(entries).toHaveCount(1);
+    await expect(entries).toContainText(prefix + " reservado");
+    await expect(nav).toHaveCount(0);
+  }
+});
+
 for (const width of [390, 1280]) {
   test(`Incidencias · orden, fichas, modales y precios de mandato a ${width}px`, async ({
     page,
