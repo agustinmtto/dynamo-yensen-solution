@@ -41,6 +41,11 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
     };
     await run("apertura", entry, "operar_caja");
     await assert.rejects(
+      run("ajuste", { ...entry, fecha: "2099-01-01" }, "operar_caja"),
+      /fecha_operacion_futura/,
+    );
+    assert.equal(await balance(), "500000.00");
+    await assert.rejects(
       run("apertura", entry, "operar_caja"),
       /apertura_tardia/,
     );
@@ -301,6 +306,10 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
       categoria: "Variable",
     });
     await assert.rejects(
+      run("pagar_gasto", { ...cash, id: future, fecha: "2099-01-01", importe: "120" }),
+      /fecha_operacion_futura/,
+    );
+    await assert.rejects(
       run("pagar_gasto", {
         id: future,
         cuenta_id,
@@ -308,6 +317,7 @@ test("Jornada independiente · apertura, cargo, anulación, gastos y mandato", a
         importe: "120",
         medio: "efectivo",
       }),
+      /fecha_anterior_obligacion/,
     );
     await db.exec("reset role");
     assert.equal(

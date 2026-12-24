@@ -871,6 +871,44 @@ test("Cheque vencido sin venta, edición, cobro único y cuenta renombrada", asy
   await expect(button("Guardar cambios")).toHaveCount(0);
 });
 
+test("Conciliación con dos asientos iguales y anulación de un cheque libre", async ({ page }) => {
+  const { run, bank, balance, hoy, open, field, save, panel, button, patente } =
+    await setup(page);
+  const amount = "321.75";
+  const statement = (motivo: string) =>
+    run("operar_caja", "bancario", {
+      cuenta_id: bank.id, fecha: hoy, sentido: "ingreso", importe: amount, motivo,
+    });
+  const first = await statement("Extracto A");
+  const second = await statement("Extracto B");
+  const check = (numero: string) =>
+    run("operar_caja", "tercero", {
+      numero, banco: "Prueba", importe: amount, vencimiento: hoy,
+    });
+  const paid = await check(patente + "1");
+  const cancelled = await check(patente + "2");
+  expect(await balance(bank.id)).toBe(643.5);
+  await open("cheques", paid.id);
+  await field("status").selectOption("Cobrado");
+  await field("settlementAccount").selectOption(bank.id);
+  const candidates = field("settlementMovement");
+  await expect(candidates.locator("option")).toHaveCount(3);
+  await expect(candidates).toHaveValue("");
+  expect(await candidates.evaluate((el: HTMLSelectElement) => el.validity.valueMissing)).toBe(true);
+  await candidates.selectOption(second.id);
+  expect((await save()).v.bankMovement).toBe(second.id);
+  const rows = (await panel()).rows;
+  expect(rows.find(r => r.id === first.id)?.v.reversible).toBe(1);
+  expect(rows.find(r => r.id === second.id)?.v.reversible).toBe(0);
+  await open("cheques", cancelled.id);
+  await field("status").selectOption("Anulado");
+  await field("chequeReason").fill("Error de carga sintético");
+  expect((await save()).v.status).toBe("Anulado");
+  await open("cheques", cancelled.id);
+  await expect(button("Guardar cambios")).toHaveCount(0);
+  expect(await balance(bank.id)).toBe(643.5);
+});
+
 test("Gasto futuro pendiente y egreso rechazado sin fondos", async ({
   page,
 }) => {
