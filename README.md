@@ -2,6 +2,8 @@
 
 ## Piloto técnico de Gestión
 
+[Definition of Done de producción y decisiones pendientes](docs/infraestructura/definition-of-done-produccion.md)
+
 Usar Node 24, npm y Docker con contenedores Linux. En una copia nueva ejecutar `npm ci`, preparar Supabase y el [primer administrador](supabase/README.md#primer-administrador-y-equipo), luego ejecutar `npm run dev`. Abrir [Gestión local](http://127.0.0.1:3120/gestion). Usar datos sintéticos. La aceptación y la apertura productiva siguen pendientes.
 
 [Versión candidata y jornada](docs/desarrollo/piloto-gestion.md) · [Estabilización y evidencia](docs/desarrollo/estabilizacion-gestion.md) · [Referencia histórica de SQLite](docs/desarrollo/prototipo-historico.md)

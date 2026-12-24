@@ -1,5 +1,7 @@
 # Yensen Automotores · Candidata de Gestión para pruebas
 
+La [validación de producción](../infraestructura/definition-of-done-produccion.md) actualiza la evidencia para `codex/pruebas-funcionales-yensen`. La jornada inicial que sigue se conserva como antecedente.
+
 **23/12/2026 · Rama `codex/estabilizacion-gestion`**. Código de aplicación [8c817a7](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51216107775), con 65 pruebas y 22 casos de navegador aprobados. La revisión [4a63e85](https://github.com/agustinmtto/dynamo-yensen-solution/actions/runs/51216740107) amplía la prueba de Storage sin cambiar la aplicación. Identificar la versión por el SHA de la rama que haya completado [Validación de Yensen](https://github.com/agustinmtto/dynamo-yensen-solution/actions/workflows/validacion.yml?query=branch%3Acodex%2Festabilizacion-gestion). El [registro](estabilizacion-gestion.md) conserva los enlaces de cada avance. El alcance es una jornada sintética. No se creó un despliegue, una etiqueta ni un proyecto remoto.
 
 ## Preparación y recorrido
@@ -35,6 +37,6 @@ Consultar [vehículos](campos-stock.md), [personas y mandatos](campos-mandatos.m
 
 Ante una respuesta perdida, mantener la pestaña y reintentar con los mismos datos. Si el recibo está confirmado, revisar el historial antes de marcarlo revisado. Tras cerrar la pestaña o cambiar de dispositivo cotejar la operación y el libro antes de iniciar otra. Los cortes de pago y acuerdo se ensayan en navegador. Otros cortes se simulan en el transporte común. Una carga interrumpida antes del vínculo puede dejar un objeto privado. No eliminarlo sin verificar referencias e historial.
 
-**Recuperación.** Desde a3897ed no se agregaron migraciones. Ante una regresión detener escrituras y volver al último build compatible probado, por ejemplo a83e318, conservando las 32 migraciones. Verificar sesiones, recibos pendientes, saldos y adjuntos. No reiniciar bases ni corregir movimientos por edición directa. El ensayo de recuperación restaura a otra base y bucket del mismo clúster. Falta un ensayo independiente antes de producción.
+**Recuperación.** La rama de pruebas incluye 40 migraciones hasta `20261225070000`. Ante una regresión detener las escrituras afectadas y usar únicamente un build probado con el esquema instalado. Verificar sesiones, recibos pendientes, saldos y adjuntos. No reiniciar bases operativas ni editar movimientos confirmados. El ensayo local restaura a otra base y otro bucket del mismo clúster. Falta el ensayo independiente antes de producción.
 
 **Decisiones pendientes.** SEG-01 y permisos por empleado siguen diferidos. También quedan comprobantes, reversión de ventas cobradas, rechazos y endosos, número comercial, derechos de medios, capacitación y las seis aprobaciones del acta. No se habilita carga real.

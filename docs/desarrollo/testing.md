@@ -9,6 +9,15 @@ La [validación automática](../../.github/workflows/validacion.yml) usa Node 24
 - [Arranque completo](../../tests/migrate.ts) aplica las migraciones SQL en orden con Auth y Storage simulados. Lo usan Comercio, Jornada, Portal, mandatos y regresiones del panel. [Reintentos](../../tests/retry.test.ts) simula el transporte. El [ensayo REN-01](../../tests/integration/rendimiento.ts) se ejecuta aparte.
 - Playwright usa Auth, Storage y Mailpit locales en el proyecto descartable. Portal aislado con catálogo simulado cubre WhatsApp. Comercio contrasta fotos y datos reales del stack sintético. La recuperación compara base restaurada y archivos en otro bucket del mismo clúster.
 
+## Repetir la validación de producción
+
+Usar la [secuencia de CI](../../.github/workflows/validacion.yml) en una copia de trabajo aislada. El [informe de la candidata](../infraestructura/definition-of-done-produccion.md) incluye versiones, evidencia y límites.
+
+1. Para ensayar la actualización, preparar el proyecto descartable con las migraciones hasta `20261224010000`. Confirmar el nombre `Yensen_E2E_<sufijo>`, la API 55321, PostgreSQL 55322 y las 33 versiones instaladas. Añadir las siete migraciones restantes en esa copia y ejecutar `npx supabase migration up`. Verificar las 40 versiones y los tipos de `api`. Para el arranque limpio, crear un proyecto descartable vacío con toda la serie.
+2. Ejecutar los chequeos, la compilación y `npx tsx tests/integration/comercio.ts`. La prueba crea una base temporal sin alterar los usuarios del proyecto. Deben comprobarse ocho conflictos esperados y los saldos finales.
+3. Ejecutar `npm run test:e2e` con un solo trabajador. Acceso requiere Auth y Personas vacíos. El resto de los recorridos genera sus propias referencias. Mantener los objetos sintéticos de fotos y acuerdos para la recuperación. La prueba de mandatos acorta únicamente la vigencia de su propia fila para simular el paso del tiempo.
+4. Sin escrituras concurrentes, ejecutar `npx tsx tests/integration/recuperacion.ts`. Comprobar las 29 tablas, los privilegios, el catálogo y la igualdad de archivos. El ensayo retira su copia temporal de archivos, base y volcado. El número de objetos depende de los recorridos realizados.
+
 ## Línea de base actual
 
 Usar Node 24 para coincidir con integración continua. Desde la raíz, ejecutar `npm ci` en una copia nueva, `npm run check` para tipos, `npm test` para la suite existente y `npm run build` para compilación de la aplicación. El prototipo utiliza `node:test` con `tsx` y SQLite en memoria para las reglas de negocio. Las pruebas automatizadas deben aislarse de la base local del operador.

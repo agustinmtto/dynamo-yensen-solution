@@ -46,12 +46,15 @@ Abrir [Cuentas de Gestión](http://127.0.0.1:3120/gestion#cuentas). En bases exi
 | Consultar saldos, libro y eventos | `caja.ver` |
 | Crear cuentas, abrir saldo, ajustar, registrar movimientos bancarios y revertir | Lectura y `caja.ajustar` |
 | Recibir, emitir, depositar, entregar y anular cheques en estado inicial | Lectura y `cheques.conciliar` |
+| Cobrar o debitar un cheque y vincular el asiento bancario | `caja.ver`, `cheques.conciliar` y `comercio.ver` |
 | Dar de baja una cuenta sin saldo ni obligaciones | Lectura, ajuste y `registros.dar_baja` |
 | Restaurar cuentas | Lectura, ajuste, `registros.ver_papelera` y `registros.restaurar` |
 
-En Gestión, verificar el asiento y su referencia antes de revertir una apertura. Si se perdió la respuesta del servidor, consultar el libro antes de generar otra solicitud. La tabla describe los permisos existentes, incluidas operaciones sin formulario en Gestión.
+En Gestión, verificar el asiento y su referencia antes de revertir una apertura. Si ya hay movimientos bancarios compatibles con el cheque, elegir explícitamente el asiento correcto. No revertir directamente un movimiento conciliado. Si se perdió la respuesta del servidor, consultar el libro antes de generar otra solicitud. La tabla describe los permisos existentes, incluidas operaciones sin formulario en Gestión.
 
 ## Validación integral del piloto
+
+Revisar el [Definition of Done](../docs/infraestructura/definition-of-done-produccion.md) antes de planificar la apertura. Los ensayos E2E y PostgreSQL requieren el sufijo de siete caracteres hexadecimales en minúscula en `YENSEN_TEST_STACK`, la API descartable explícita en `SUPABASE_URL` y las claves de ese proyecto en el proceso. No utilizar las credenciales de desarrollo.
 
 Para repetir la jornada completa seguir el [workflow](../.github/workflows/validacion.yml) y la [guía de pruebas](../docs/desarrollo/testing.md). Debe usarse una copia descartable con nombre Yensen_E2E seguido del sufijo de prueba, puerto API 55321 y variables de proceso de esa misma instancia. Comprobar el destino antes de crear identidades sintéticas. Ejecutar en orden `npx tsx tests/integration/comercio.ts`, `npm run test:e2e` y `npx tsx tests/integration/recuperacion.ts` después del build. Conservar los archivos de prueba entre los dos últimos pasos. El ensayo de restauración comparte clúster.
 

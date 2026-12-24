@@ -1,5 +1,19 @@
 # Resultados de pruebas end to end de Gestión
 
+## Revalidación desde `ebe99e3`
+
+Consultar la [evaluación de producción](../infraestructura/definition-of-done-produccion.md) para la ejecución actual. La matriz de 62 aprobaciones y 8 casos parciales y los recorridos manuales de este documento corresponden a la ronda anterior. En la revalidación se utilizó exclusivamente un entorno descartable con datos sintéticos.
+
+| Brecha de la matriz original | Evidencia de seguimiento |
+|---|---|
+| PER-07 y PER-08 | [Baja, desaparición de la lista, papelera y restauración](../../tests/e2e/incidencias.spec.ts) y [conflicto de identidad y auditoría](../../tests/personas.test.ts). |
+| INV-07 e INV-09 | [Edición de importe y comisión, adjunto, vencimiento, bloqueo de reserva y venta, retiro y consulta cerrada](../../tests/e2e/panel-mandatos.spec.ts). Se simula el vencimiento solo en el acuerdo sintético identificado por ingreso e ID. |
+| FIN-04 | [Ajuste y pago futuros, pago anterior a la obligación](../../tests/jornada.test.ts) y [mensaje de fecha efectiva sin asiento nuevo](../../tests/e2e/incidencias.spec.ts). |
+| TES-07 a TES-10 | [Entrega y débito de propio, depósito y cobro de tercero, anulación libre y elección entre dos asientos](../../tests/e2e/gestion.spec.ts). [Conflicto entre dos cheques por el mismo asiento](../../tests/integration/comercio.ts). |
+| REP-02 y REP-05 | [Mes, últimos tres meses y año](../../tests/e2e/gestion.spec.ts) frente a informes SQL. [Búsqueda de 32 unidades, filtro a 31, orden por fecha, páginas de 30 y 1, regreso y repetición al recargar](../../tests/e2e/incidencias.spec.ts). |
+
+Los casos de la matriz combinan interfaz, API y base. Un recorrido de Playwright puede verificar varios criterios. La recarga repite la búsqueda y el filtro desde la primera página. La corrección de asientos conciliados requiere un procedimiento aprobado y la reversión directa queda bloqueada.
+
 ## Alcance y entorno
 
 Validación manual de recorridos operativos usando la interfaz de Gestión local en `http://127.0.0.1:3120`, con contraste de las escrituras mediante consultas de solo lectura a PostgreSQL. La aplicación estaba conectada a `Yensen_Software` (API local 54321), que ya contenía registros previos. No se borró ni reinició ninguna base. Se agregaron registros sintéticos identificables con el prefijo `E2E`, porque el usuario autorizó usarlos para probar. Los valores de personas, patentes, importes y referencias creados para estos recorridos son de prueba.
@@ -97,6 +111,6 @@ Esta matriz amplía los diez recorridos iniciales. Cada caso tiene una afirmaci�
 - No se repitió en esta ronda la comprobación de publicación nueva con carga manual de foto desde el flujo manual; sí hay cobertura automatizada de carga/lectura de adjuntos y portal.
 - Los registros sintéticos permanecen en `Yensen_Software`; no se borraron. Se distinguen por `E2E` en marca/modelo/concepto y por las cuentas `Caja E2E 23-12` y `Banco E2E 23-12`. Si se quiere limpiar, revisar esas fichas y sus dependencias antes de eliminar; no ejecutar un reset indiscriminado sobre la base compartida.
 
-## Conclusión
+## Conclusión histórica de la primera ronda
 
 Las suites de esta ronda pasaron, y la base E2E conservó la integridad de las transacciones cubiertas. La evidencia revisó 70 casos de nueve módulos: 62 pasan y 8 quedan parciales por límites de interfaz, funciones no implementadas o recorridos visuales pendientes. El problema del aviso genérico de cheque persiste, editar condiciones del mandato no está soportado y la baja/restauración de personas no está disponible desde Gestión. No se modificó código de aplicación. La base compartida `Yensen_Software` quedó intacta; la matriz ampliada usó el stack descartable `Yensen_E2E_346e332`.
