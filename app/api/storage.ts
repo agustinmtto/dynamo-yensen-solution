@@ -223,18 +223,18 @@ export function change(
     paidCheck?: string;
   },
 ) {
-  const fail = (error: string, code = 400) => {
-    if (db.isTransaction) db.exec("ROLLBACK");
-    return reply({ error }, code);
-  };
   if (
     !input ||
     !Object.hasOwn(sections, input.kind) ||
     typeof input.v !== "object" ||
     !input.v
   )
-    return fail("Datos incorrectos");
+    return reply({ error: "Datos incorrectos" }, 400);
   db.exec("BEGIN IMMEDIATE");
+  const fail = (error: string, code = 400) => {
+    db.exec("ROLLBACK");
+    return reply({ error }, code);
+  };
   const { kind } = input,
     all = rows(db),
     old = all.find((x) => x.id === input.id);
