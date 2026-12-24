@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import "./tests/e2e/local";
 export default defineConfig({
   testDir: "tests/e2e",
   workers: 1,

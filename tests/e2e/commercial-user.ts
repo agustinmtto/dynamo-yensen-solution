@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
@@ -7,10 +7,6 @@ import { localUrl, localContainer } from "./local";
 
 export async function commercialUser(page: Page) {
   page.setDefaultTimeout(15000);
-  test.skip(
-    !process.env.YENSEN_TEST_STACK,
-    "Requiere una instancia local temporal",
-  );
   expect(process.env.SUPABASE_URL).toBe(localUrl);
   const admin = createClient(localUrl, process.env.SUPABASE_SECRET_KEY!, {
     auth: { persistSession: false },

@@ -5,7 +5,6 @@ import { randomUUID } from "node:crypto";
 import { login, confirmPanel } from "./gestion-ui";
 
 import { localUrl as url, localContainer, inbox } from "./local";
-if (!process.env.SUPABASE_URL) process.loadEnvFile(".env.local");
 const sql = (query: string) =>
   execFileSync(
     "docker",
